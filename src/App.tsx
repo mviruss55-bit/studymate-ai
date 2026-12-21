@@ -103,7 +103,6 @@ export default function App() {
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
-  const [remindersExpanded, setRemindersExpanded] = useState(false);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
