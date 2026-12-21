@@ -1503,7 +1503,11 @@ export default function App() {
                   {libraryMaterials.filter(item => {
                     const term = librarySearch.trim().toLowerCase();
                     return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
-                  }).map(item => {
+                  }).sort((a, b) =>
+                    compareStudyOrder(a.courses?.title, b.courses?.title)
+                    || compareStudyOrder(a.week_label || a.title, b.week_label || b.title)
+                    || studyCollator.compare(a.title || '', b.title || '')
+                  ).map(item => {
                     return (
                       <article className="tile glass-hover library-material-card" key={item.id}>
                         <div className="tileicon"><FileText /></div>
