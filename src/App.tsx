@@ -1578,6 +1578,9 @@ export default function App() {
                       <h3>{item.title}</h3>
                       <p>{item.courses?.title || 'Course'}{item.description ? ` · ${item.description}` : ''}</p>
                       <small className="muted">Due: {formatDate(item.due_at)}</small>
+                      <label className="settings-label">Set / correct deadline
+                        <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
+                      </label>
                       <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
                       <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
                         <option value="not_started">Not started</option>
@@ -1659,7 +1662,7 @@ export default function App() {
                 <div className="gridcards">
                   {libraryMaterials.filter(item => {
                     const term = librarySearch.trim().toLowerCase();
-                    return !term || [item.title, item.material_type, item.week_label, item.courses?.title].some(value => String(value || '').toLowerCase().includes(term));
+                    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
                   }).map(item => {
                     const resourceUrl = safeMoodleResourceUrl(item.source_url);
                     return (
