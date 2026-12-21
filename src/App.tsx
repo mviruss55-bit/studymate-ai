@@ -375,12 +375,31 @@ export default function App() {
           ? await supabase.auth.signInWithPassword({ email, password })
           : await supabase.auth.signUp({ email, password });
 
-      setMessage(
-        result.error?.message ??
-        (mode === 'up'
-          ? 'Account created. Check your email if confirmation is enabled.'
-          : 'Signed in successfully.')
-      );
+      if (result.error) {
+        setMessage(result.error.message);
+        return;
+      }
+
+      if (mode === 'up') {
+        // Always return newly registered students to the sign-in screen.
+        // If email confirmation is disabled and Supabase creates a session,
+        // sign out so registration does not skip the sign-in step.
+        if (result.data.session) {
+          await supabase.auth.signOut();
+        }
+
+        setSession(false);
+        setUserId(null);
+        setAuthMode('in');
+        setPassword('');
+        setMessage(
+          result.data.user && !result.data.session
+            ? 'Account created! Please check your email to verify your account, then sign in.'
+            : 'Account created successfully. Please sign in with your new account.'
+        );
+      } else {
+        setMessage('Signed in successfully.');
+      }
     } catch {
       setMessage('Something went wrong. Please try again.');
     } finally {
