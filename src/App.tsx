@@ -144,25 +144,37 @@ function detectWeekLabel(fileName: string, text = ''): string | null {
 
 function detectCourseMatch(fileName: string, text: string, availableCourses: Course[]): { course: Course | null; ambiguous: boolean } {
   const haystack = (fileName + ' ' + text.slice(0, 20000)).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const compact = haystack.replace(/[^a-z0-9]+/g, '');
+  const knownSubjects = [
+    { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'ict skills', 'information and communication technology skills for business'] },
+    { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing', 'eng101'] },
+    { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics', 'eco102'] },
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development', 'hrm101'] }
+  ];
   const matches = availableCourses.map(course => {
     const title = course.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const code = String(course.course_code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const acronym = course.title.split(/[^a-z0-9]+/i).filter(Boolean).map(word => word[0]).join('').toLowerCase();
-    const compact = haystack.replace(/[^a-z0-9]+/g, '');
+    const known = knownSubjects.find(subject =>
+      title.includes(subject.title.toLowerCase()) ||
+      code.includes(subject.code.toLowerCase()) ||
+      haystack.includes(subject.title.toLowerCase())
+    );
     const exactCode = !!code && compact.includes(code);
+    const knownCodeMatch = !!known && compact.includes(known.code.toLowerCase());
     const exactTitle = !!title && (' ' + haystack + ' ').includes(' ' + title + ' ');
+    const knownTitleMatch = !!known && known.aliases.some(alias => (' ' + haystack + ' ').includes(' ' + alias + ' '));
+    const acronym = course.title.split(/[^a-z0-9]+/i).filter(Boolean).map(word => word[0]).join('').toLowerCase();
     const exactAcronym = acronym.length >= 3 && (' ' + haystack + ' ').includes(' ' + acronym + ' ');
     const titleWords = title.split(' ').filter(word => word.length > 2);
     const sharedWords = titleWords.filter(word => haystack.includes(word));
     const strongWordMatch = titleWords.length >= 2 && sharedWords.length >= 2 && sharedWords.length / titleWords.length >= 0.6;
-    const score = exactCode ? 100 : exactTitle ? 90 : exactAcronym ? 80 : strongWordMatch ? 60 + sharedWords.length : 0;
+    const score = exactCode || knownCodeMatch ? 110 : exactTitle || knownTitleMatch ? 100 : exactAcronym ? 80 : strongWordMatch ? 60 + sharedWords.length : 0;
     return { course, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   if (!matches.length) return { course: null, ambiguous: false };
   if (matches.length > 1 && matches[0].score === matches[1].score) return { course: null, ambiguous: true };
   return { course: matches[0].course, ambiguous: false };
 }
-
 function detectExplicitDueDate(text: string): string | null {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const keyword = '(?:due date|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
