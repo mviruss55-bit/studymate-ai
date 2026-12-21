@@ -87,6 +87,9 @@ export default function App() {
   const [moodleConnected, setMoodleConnected] = useState(false);
   const [moodleMessage, setMoodleMessage] = useState('');
   const [moodleLastSync, setMoodleLastSync] = useState<string | null>(null);
+  const [moodleSyncing, setMoodleSyncing] = useState(false);
+  const syncInProgressRef = useRef(false);
+  const [syncRevision, setSyncRevision] = useState(0);
 
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
@@ -212,7 +215,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, syncRevision]);
 
   // Load the signed-in student's editable profile.
   useEffect(() => {
@@ -265,6 +268,56 @@ export default function App() {
     };
   }, [userId]);
 
+  async function syncMoodle() {
+    if (!supabase || !userId || syncInProgressRef.current) return;
+    syncInProgressRef.current = true;
+    setMoodleSyncing(true);
+    setMoodleMessage('');
+    try {
+      const { data, error } = await supabase.functions.invoke('moodle-sync', { body: {} });
+      if (error) {
+        let detail = error.message;
+        const context = (error as any).context;
+        if (context instanceof Response) {
+          const payload = await context.clone().json().catch(() => null);
+          if (typeof payload?.error === 'string') detail = payload.error;
+        }
+        setMoodleMessage('Sync could not finish: ' + detail);
+        return;
+      }
+      if (!data?.success) {
+        setMoodleMessage(data?.error || 'Moodle sync could not finish.');
+        return;
+      }
+      setMoodleLastSync(data.synced_at || new Date().toISOString());
+      setMoodleMessage('Synced ' + data.courses + ' courses, ' + data.materials + ' learning items and ' + data.assignments + ' assignments.');
+      setSyncRevision(value => value + 1);
+    } catch {
+      setMoodleMessage('A connection problem interrupted Moodle sync. Please try again.');
+    } finally {
+      syncInProgressRef.current = false;
+      setMoodleSyncing(false);
+    }
+  }
+
+  // Refresh Moodle data every 15 minutes while StudyMate is open.
+  useEffect(() => {
+    if (!userId || !moodleConnected) return;
+    const isStale = () => !moodleLastSync || Date.now() - new Date(moodleLastSync).getTime() >= 15 * 60 * 1000;
+    if (isStale()) void syncMoodle();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && isStale()) void syncMoodle();
+    }, 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && isStale()) void syncMoodle();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId, moodleConnected, moodleLastSync]);
+
   async function connectMoodle() {
     if (!supabase) {
       setMoodleMessage('StudyMate backend is not configured.');
@@ -300,6 +353,7 @@ export default function App() {
       setMoodleConnected(true);
       setMoodleToken('');
       setMoodleMessage(data.message || 'Moodle connected successfully.');
+      await syncMoodle();
     } else {
       setMoodleMessage(data?.error || 'Moodle could not be connected.');
     }
@@ -352,7 +406,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [userId, selectedCourseId]);
+  }, [userId, selectedCourseId, syncRevision]);
 
   // Load real assignment and lecture-library records for the current student.
   useEffect(() => {
@@ -383,7 +437,7 @@ export default function App() {
     }
     loadWorkspacePage();
     return () => { cancelled = true; };
-  }, [userId, page]);
+  }, [userId, page, syncRevision]);
 
   // Browser navigation.
   useEffect(() => {
@@ -920,8 +974,10 @@ export default function App() {
                         ? 'Your authorised Zikura Moodle account is connected.'
                         : 'Connect with the Personal Access Token generated inside your own Moodle account.'}
                     </p>
-                    {moodleConnected && moodleLastSync && (
-                      <small className="muted">Last synced: {formatDate(moodleLastSync)}</small>
+                    {moodleConnected && (
+                      <small className="muted">
+                        {moodleLastSync ? 'Last synced: ' + formatDate(moodleLastSync) : 'First sync pending'}
+                      </small>
                     )}
                   </div>
                   <span className="pill">{moodleConnected ? 'Connected' : 'Not connected'}</span>
@@ -940,7 +996,13 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                  {moodleMessage && <small className="message">{moodleMessage}</small>}
+                  {moodleConnected && (
+                    <button className="secondary" type="button" onClick={syncMoodle} disabled={moodleSyncing}>
+                      <RefreshCw size={16} />
+                      {moodleSyncing ? 'Syncing Moodle…' : 'Sync now'}
+                    </button>
+                  )}
+                  {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
 
                   {!moodleConnected && (
