@@ -959,7 +959,7 @@ export default function App() {
                   )}
                 </section>
 
-                <div className="moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}">
+                <div className={`moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}`}>
                 <div className="connect glass-hover moodle-key-card">
                   <div>
                     <div className="connecttitle">
@@ -1001,8 +1001,6 @@ export default function App() {
                   )}
                   {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
-
-}
                 </div>
                   {!moodleConnected && (
                     <div className="moodle-steps moodle-guide-wide">
@@ -1032,7 +1030,7 @@ export default function App() {
                       </a>
                       <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
                     </div>
-                  )
+                  )}
                 <div className="gridcards">
 
                   <article className="tile glass-hover">
