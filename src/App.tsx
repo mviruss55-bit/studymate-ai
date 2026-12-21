@@ -568,12 +568,16 @@ export default function App() {
           !result.data.session &&
           (result.data.user.identities === undefined || result.data.user.identities.length > 0);
 
+        const emailVerificationNotEnabled = !!result.data.user && !!result.data.session;
+
         setMessage(
           confirmationRequested
-            ? 'Account created! Please check your email to verify your account, then sign in.'
-            : 'Account created successfully. Please sign in with your new account.'
+            ? 'Your account has been created and a verification email has been requested. Check your inbox and spam folder, verify your email, then sign in.'
+            : emailVerificationNotEnabled
+              ? 'Your account was created, but Moodle-style email verification is not enabled for this app. No verification email was sent. Please ask the StudyMate administrator to enable email confirmations in Supabase Auth.'
+              : 'This email may already be registered. Try signing in or use password recovery.'
         );
-        if (confirmationRequested) setAuthNotification(true);
+        if (result.data.user) setAuthNotification(true);
       } else {
         setMessage('Signed in successfully.');
       }
@@ -689,8 +693,8 @@ export default function App() {
               <span className="ios-notification-topline">
                 <b>StudyMate AI</b><small>NOW</small>
               </span>
-              <strong>Confirmation email sent</strong>
-              <span>Check your inbox and confirm your email address to activate your account.</span>
+              <strong>{authNotification && message.includes('No verification email was sent') ? 'Email verification needs setup' : 'Check your email for verification'}</strong>
+              <span>{message}</span>
             </span>
             <span className="ios-notification-check">✓</span>
           </button>
