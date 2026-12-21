@@ -2046,3 +2046,129 @@ select:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Compact cards without clipping their content; keep menu copy crisp. */
+.tile {
+  padding: 16px 18px;
+  min-width: 0;
+}
+.tileicon {
+  width: 39px;
+  height: 39px;
+  border-radius: 14px;
+}
+.tile h3 {
+  margin: 12px 0 5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tile p {
+  min-height: 0;
+  margin: 0 0 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.tile small {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.authcard {
+  padding: 22px;
+}
+.connect {
+  padding: 16px 18px;
+  margin: 20px 0 28px;
+}
+.sectiongrid button {
+  padding: 16px;
+  gap: 8px;
+  min-width: 0;
+}
+.sectiongrid button small {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.notice {
+  padding: 12px 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Profile menu: readable text, predictable spacing, no overlapping. */
+.profile-menu {
+  width: min(320px, calc(100vw - 28px));
+  padding: 12px;
+  background: linear-gradient(145deg,rgba(239,244,252,.97),rgba(222,232,246,.96));
+  color: #293a55;
+}
+.profile-menu-heading {
+  align-items: center;
+  gap: 12px;
+  padding: 10px 9px 13px;
+}
+.profile-menu-heading > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 5px;
+}
+.profile-menu-heading strong {
+  display: block;
+  max-width: 100%;
+  color: #263954;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.profile-menu-heading small {
+  display: block;
+  max-width: 100%;
+  color: #596b85;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.profile-menu > button {
+  min-height: 44px;
+  padding: 0 12px;
+  color: #344762;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+}
+.profile-menu > button svg {
+  flex: 0 0 auto;
+}
+.profile-menu > button:hover,
+.profile-menu > button:focus-visible {
+  color: #285db7;
+  background: rgba(255,255,255,.78);
+}
+.dark .profile-menu {
+  background: linear-gradient(145deg,rgba(44,59,81,.98),rgba(27,41,61,.98));
+}
+.dark .profile-menu-heading strong {
+  color: #f4f7ff;
+}
+.dark .profile-menu-heading small {
+  color: #d0dced;
+}
+.dark .profile-menu > button {
+  color: #edf3ff;
+}
+.dark .profile-menu > button:hover,
+.dark .profile-menu > button:focus-visible {
+  color: #ffffff;
+  background: rgba(255,255,255,.13);
+}
+@media (max-width: 700px) {
+  .tile {
+    padding: 15px 16px;
+  }
+  .authcard {
+    padding: 19px;
+  }
+  .profile-menu {
+    right: -3px;
+  }
+}
