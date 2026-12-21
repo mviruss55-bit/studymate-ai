@@ -59,6 +59,7 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
+  const [authNotification, setAuthNotification] = useState(false);
 
   const [moodleToken, setMoodleToken] = useState('');
   const [moodleConnecting, setMoodleConnecting] = useState(false);
@@ -113,6 +114,13 @@ export default function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Dismiss the iOS-style confirmation notification automatically.
+  useEffect(() => {
+    if (!authNotification) return;
+    const timer = window.setTimeout(() => setAuthNotification(false), 5200);
+    return () => window.clearTimeout(timer);
+  }, [authNotification]);
 
   // Load only the signed-in student's courses.
   // Supabase RLS enforces ownership.
@@ -392,11 +400,17 @@ export default function App() {
         setUserId(null);
         setAuthMode('in');
         setPassword('');
+        const confirmationRequested =
+          !!result.data.user &&
+          !result.data.session &&
+          (result.data.user.identities === undefined || result.data.user.identities.length > 0);
+
         setMessage(
-          result.data.user && !result.data.session
+          confirmationRequested
             ? 'Account created! Please check your email to verify your account, then sign in.'
             : 'Account created successfully. Please sign in with your new account.'
         );
+        if (confirmationRequested) setAuthNotification(true);
       } else {
         setMessage('Signed in successfully.');
       }
@@ -457,6 +471,26 @@ export default function App() {
   if (!session) {
     return (
       <div className="auth-screen">
+        {authNotification && (
+          <button
+            type="button"
+            className="ios-auth-notification"
+            onClick={() => setAuthNotification(false)}
+            role="status"
+            aria-live="polite"
+            aria-label="Confirmation email notification. Dismiss."
+          >
+            <span className="ios-notification-icon"><GraduationCap size={21} /></span>
+            <span className="ios-notification-copy">
+              <span className="ios-notification-topline">
+                <b>StudyMate AI</b><small>NOW</small>
+              </span>
+              <strong>Confirmation email sent</strong>
+              <span>Check your inbox and confirm your email address to activate your account.</span>
+            </span>
+            <span className="ios-notification-check">✓</span>
+          </button>
+        )}
         <div className="auth-glow auth-glow-one" />
         <div className="auth-glow auth-glow-two" />
         <div className="auth-layout">
