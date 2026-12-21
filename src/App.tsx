@@ -987,7 +987,7 @@ export default function App() {
                       <input
                         type="password"
                         value={moodleToken}
-                        onChange={event => setMoodleToken(event.target.value)}
+                        onChange={event => setMoodleToken(event.target.value.replace(/\s/g, ''))}
                         placeholder="Paste your Moodle security token"
                         autoComplete="off"
                         aria-label="Moodle security token"
