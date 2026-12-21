@@ -74,6 +74,23 @@ export default function App() {
     }
   }
 
+  function handleNavTouch(event: React.TouchEvent<HTMLElement>) {
+    const touch = event.touches[0];
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    if (!touch || rect.width === 0) return;
+
+    const index = Math.max(
+      0,
+      Math.min(
+        4,
+        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
+      )
+    );
+
+    setPage(mobileNav[index].name);
+  }
+
   return (
     <div className={dark ? 'app dark' : 'app'}>
       <aside className="sidebar">
@@ -297,45 +314,36 @@ export default function App() {
         </section>
       </main>
 
-<nav
-  className="mobile-nav liquid-nav"
-  onTouchMove={(event) => {
-    const touch = event.touches[0];
-    const rect = event.currentTarget.getBoundingClientRect();
-    const index = Math.max(
-      0,
-      Math.min(
-        4,
-        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
-      )
-    );
-    setPage(mobileNav[index].name);
-  }}
->
-  <span
-    className="nav-glider"
-    style={{ left: `${mobileIndex * 20}%` } as CSSProperties}
-  />
+      <nav
+        className="mobile-nav liquid-nav"
+        onTouchStart={handleNavTouch}
+        onTouchMove={handleNavTouch}
+      >
+        <span
+          className="nav-glider"
+          style={{ left: `${mobileIndex * 20}%` } as CSSProperties}
+        />
 
-  {mobileNav.map(item => (
-    <button
-      key={item.name}
-      onClick={() => setPage(item.name)}
-      className={page === item.name ? 'selected' : ''}
-      aria-current={page === item.name ? 'page' : undefined}
-    >
-      <item.icon size={19} />
-      <small>
-        {item.name === 'My Courses'
-          ? 'Courses'
-          : item.name === 'Lecture Library'
-          ? 'Library'
-          : item.name === 'Study Room'
-          ? 'Study'
-          : item.name}
-      </small>
-    </button>
-  ))}
-</nav>
-
-    
+        {mobileNav.map(item => (
+          <button
+            key={item.name}
+            onClick={() => setPage(item.name)}
+            className={page === item.name ? 'selected' : ''}
+            aria-current={page === item.name ? 'page' : undefined}
+          >
+            <item.icon size={19} />
+            <small>
+              {item.name === 'My Courses'
+                ? 'Courses'
+                : item.name === 'Lecture Library'
+                ? 'Library'
+                : item.name === 'Study Room'
+                ? 'Study'
+                : item.name}
+            </small>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
