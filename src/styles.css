@@ -2703,3 +2703,25 @@ select:focus-visible {
 .moodle-guide-disclosure[open] .moodle-guide-wide {
   display: block;
 }
+
+
+/* Keep the token creation guide inside the Moodle connection card. */
+.moodle-home-layout .moodle-key-card > .moodle-guide-disclosure {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0 0;
+  box-shadow: none;
+  background: rgba(239, 245, 253, .72);
+}
+.moodle-home-layout .moodle-key-card > .moodle-guide-disclosure .moodle-guide-wide {
+  padding: 16px 18px 18px;
+}
+.dark .moodle-home-layout .moodle-key-card > .moodle-guide-disclosure {
+  background: rgba(17, 29, 46, .42);
+}
+@media (orientation: landscape) and (min-width: 650px) {
+  .moodle-home-layout .moodle-key-card > .moodle-guide-disclosure {
+    grid-column: 1 / -1;
+  }
+}
