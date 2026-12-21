@@ -117,6 +117,28 @@ function detectWeekLabel(fileName: string, text = ''): string | null {
   return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
 }
 
+
+function detectCourseMatch(fileName: string, text: string, availableCourses: Course[]): { course: Course | null; ambiguous: boolean } {
+  const haystack = (fileName + ' ' + text.slice(0, 20000)).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const matches = availableCourses.map(course => {
+    const title = course.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const code = String(course.course_code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const acronym = course.title.split(/[^a-z0-9]+/i).filter(Boolean).map(word => word[0]).join('').toLowerCase();
+    const compact = haystack.replace(/[^a-z0-9]+/g, '');
+    const exactCode = !!code && compact.includes(code);
+    const exactTitle = !!title && (' ' + haystack + ' ').includes(' ' + title + ' ');
+    const exactAcronym = acronym.length >= 3 && (' ' + haystack + ' ').includes(' ' + acronym + ' ');
+    const titleWords = title.split(' ').filter(word => word.length > 2);
+    const sharedWords = titleWords.filter(word => haystack.includes(word));
+    const strongWordMatch = titleWords.length >= 2 && sharedWords.length >= 2 && sharedWords.length / titleWords.length >= 0.6;
+    const score = exactCode ? 100 : exactTitle ? 90 : exactAcronym ? 80 : strongWordMatch ? 60 + sharedWords.length : 0;
+    return { course, score };
+  }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
+  if (!matches.length) return { course: null, ambiguous: false };
+  if (matches.length > 1 && matches[0].score === matches[1].score) return { course: null, ambiguous: true };
+  return { course: matches[0].course, ambiguous: false };
+}
+
 function detectExplicitDueDate(text: string): string | null {
   const match = text.match(/(?:due date|submission deadline|deadline|submit by|due on)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
   if (!match) return null;
@@ -341,51 +363,73 @@ export default function App() {
 
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !userId || !selectedFile || !uploadCourseId) return;
+    if (!supabase || !userId || !selectedFile) return;
     const extension = selectedFile.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
     if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
-    setUploadingFile(true); setProcessingStep('Checking whether this document is already in your library…'); setUploadMessage('');
-    const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
-    const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
-    const { data: duplicate } = await supabase.from('course_materials').select('id').eq('user_id', userId).eq('course_id', uploadCourseId).eq('content_hash', contentHash).maybeSingle();
-    if (duplicate) { setUploadMessage('This document is already saved in this course.'); setUploadingFile(false); setProcessingStep(''); return; }
-    setProcessingStep('Uploading your document securely…');
-    const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
-    const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, { cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream' });
-    if (storageError) { setUploadMessage(storageError.message); setUploadingFile(false); setProcessingStep(''); return; }
-    const course = courses.find(item => item.id === uploadCourseId);
-    const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-    const initialMaterialType = detectMaterialType(selectedFile.name);
-    const effectiveWeekLabel = detectWeekLabel(selectedFile.name);
-    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: initialMaterialType, week_label: effectiveWeekLabel, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', classification: 'filename' } }).select('id').single();
-    if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
-    if (initialMaterialType === 'Assignment brief') {
-      const { error: assignmentError } = await supabase.from('assignments').upsert({
-        user_id: userId,
-        course_id: uploadCourseId,
-        source_material_id: material.id,
-        title: documentTitle,
-        description: 'Imported from an uploaded assignment brief. Processing is still in progress; please verify the official deadline.',
-        due_at: null,
-        status: 'not_started'
-      }, { onConflict: 'source_material_id' });
-      if (assignmentError) {
-        setUploadMessage('The file was uploaded, but its assignment entry could not be created: ' + assignmentError.message);
-      }
-    }
+
+    setUploadingFile(true);
+    setProcessingStep('Reading the document to identify its course, type and important dates…');
+    setUploadMessage('');
+    let storagePath = '';
+    let materialId: string | null = null;
     try {
-      setProcessingStep('Reading document text and identifying its structure…');
       const extractedText = await extractStudyText(selectedFile);
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
+
+      const courseMatch = detectCourseMatch(selectedFile.name, extractedText, courses);
+      const matchedCourse = courseMatch.course || courses.find(item => item.id === uploadCourseId) || null;
+      if (!matchedCourse) {
+        setUploadMessage(courseMatch.ambiguous
+          ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
+          : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
+        return;
+      }
+      setUploadCourseId(matchedCourse.id);
+      const course = matchedCourse;
+      const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
       const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
       const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
-      setProcessingStep('Recognising document type and organising your course materials…');
-      const { error: classificationError } = await supabase.from('course_materials').update({ material_type: detectedMaterialType, week_label: detectedWeekLabel, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', classification: 'filename_and_content' } }).eq('id', material.id).eq('user_id', userId);
-      if (classificationError) throw classificationError;
+      const detectedDueAt = detectedMaterialType === 'Assignment brief' ? detectExplicitDueDate(extractedText) : null;
+
+      setProcessingStep('Checking for duplicate documents…');
+      const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
+      const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+      const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
+        .select('id').eq('user_id', userId).eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
+      if (duplicateError) throw duplicateError;
+      if (duplicate) {
+        setUploadMessage('This document is already saved in ' + course.title + '.');
+        return;
+      }
+
+      setProcessingStep('Uploading your document securely…');
+      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
+      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
+        cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream'
+      });
+      if (storageError) throw storageError;
+
+      const { data: material, error: recordError } = await supabase.from('course_materials').insert({
+        user_id: userId, course_id: course.id, title: documentTitle, material_type: detectedMaterialType,
+        week_label: detectedWeekLabel, source_url: null, storage_path: storagePath,
+        content_text: extractedText.slice(0, 500000), content_hash: contentHash,
+        processing_status: 'processing',
+        detected_metadata: {
+          originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload',
+          classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
+          courseCode: course.course_code, characterCount: extractedText.length,
+          wordCount: extractedText.split(/\s+/).filter(Boolean).length
+        }
+      }).select('id').single();
+      if (recordError || !material) throw recordError || new Error('Could not save the document record.');
+      materialId = material.id;
+
+      setProcessingStep('Organising the document and updating your course…');
       const noteSection = buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id);
-      const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes').select('id, title, body, revision').eq('user_id', userId).eq('course_id', uploadCourseId).maybeSingle();
+      const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes')
+        .select('id, title, body, revision').eq('user_id', userId).eq('course_id', course.id).maybeSingle();
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
@@ -393,37 +437,46 @@ export default function App() {
         String(section.sourceTitle || '').trim().replace(/\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
         && String(section.materialType || '') === detectedMaterialType
         && String(section.weekLabel || '') === String(detectedWeekLabel || '');
-      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection].sort(compareNoteSections);
+      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section), noteSection]
+        .sort(compareNoteSections);
       const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
-      const { error: noteSaveError } = await supabase.from('master_notes').upsert({ user_id: userId, course_id: uploadCourseId, title: (course?.title || 'Course') + ' — Master Notes', body: noteBody, revision: (existingNotes?.revision || 0) + 1 }, { onConflict: 'user_id,course_id' });
+      const { error: noteSaveError } = await supabase.from('master_notes').upsert({
+        user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
+        body: noteBody, revision: (existingNotes?.revision || 0) + 1
+      }, { onConflict: 'user_id,course_id' });
       if (noteSaveError) throw noteSaveError;
-      const { error: textSaveError } = await supabase.from('course_materials').update({ content_text: extractedText.slice(0, 500000), processing_status: 'completed', processing_error: null, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', characterCount: extractedText.length, wordCount: extractedText.split(/\s+/).filter(Boolean).length, generatedNotes: true } }).eq('id', material.id).eq('user_id', userId);
-      if (textSaveError) throw textSaveError;
+
       if (detectedMaterialType === 'Assignment brief') {
-        const detectedDueAt = detectExplicitDueDate(extractedText);
         const assignmentDescription = detectedDueAt
           ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
           : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.';
-        const { error: assignmentUpdateError } = await supabase.from('assignments').upsert({
-          user_id: userId,
-          course_id: uploadCourseId,
-          source_material_id: material.id,
-          title: documentTitle,
-          description: assignmentDescription,
-          due_at: detectedDueAt,
-          status: 'not_started'
+        const { error: assignmentError } = await supabase.from('assignments').upsert({
+          user_id: userId, course_id: course.id, source_material_id: material.id,
+          title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
         }, { onConflict: 'source_material_id' });
-        if (assignmentUpdateError) throw assignmentUpdateError;
+        if (assignmentError) throw assignmentError;
       }
+
+      const { error: completionError } = await supabase.from('course_materials').update({
+        processing_status: 'completed', processing_error: null
+      }).eq('id', material.id).eq('user_id', userId);
+      if (completionError) throw completionError;
+
       setSelectedFile(null);
-      setUploadMessage('Document organised and added to your course Master Notes. Please review the automatically prepared draft.');
+      setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
+        (detectedMaterialType === 'Assignment brief' ? (detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
+        ' Master Notes have also been updated.');
       setSyncRevision(value => value + 1);
     } catch (error) {
-      const message = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
-      await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: message }).eq('id', material.id).eq('user_id', userId);
-      setUploadMessage('Your file is safely uploaded, but automatic processing needs attention: ' + message);
+      const errorMessage = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
+      if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
+      if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
+      setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
-    } finally { setUploadingFile(false); setProcessingStep(''); }
+    } finally {
+      setUploadingFile(false);
+      setProcessingStep('');
+    }
   }
   async function openLibraryFile(storagePath: string) {
     if (!supabase) return;
