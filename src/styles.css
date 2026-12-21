@@ -2536,3 +2536,55 @@ select:focus-visible {
 .dark .reminders-panel-icon,.dark .reminders-panel-count{color:#d9e7ff;background:rgba(118,151,204,.22)}
 .dark .reminders-view-all{color:#a9c8ff}
 @media(max-width:520px){.reminders-panel{padding:15px;border-radius:18px}.reminders-panel-toggle{gap:10px}.reminders-panel-icon{flex-basis:39px;width:39px;height:39px}.reminders-panel-heading strong{font-size:14px}.reminders-panel-heading small{font-size:11px}.reminders-glance,.reminders-expanded-list{margin-left:49px}.reminder-expanded-item{align-items:flex-start}}
+
+
+/* Home Moodle layout: compact token card, full-width step-by-step guide. */
+.moodle-home-layout{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);grid-template-areas:"key guide" "tiles tiles";gap:18px;align-items:start;margin-top:2px}
+.moodle-home-layout .moodle-key-card{grid-area:key;display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;margin:0;padding:18px;border-radius:20px}
+.moodle-home-layout .moodle-key-card>div:first-child{min-width:0}
+.moodle-home-layout .moodle-key-card>.pill{align-self:flex-start}
+.moodle-home-layout .moodle-connect-form{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;width:100%}
+.moodle-home-layout .moodle-connect-form input{width:100%;min-width:0;max-width:100%;padding:13px 12px;border:1px solid rgba(119,145,184,.35);border-radius:12px;background:rgba(255,255,255,.9);color:#263750;font:12px 'DM Sans',sans-serif}
+.moodle-home-layout .moodle-connect-form button,.moodle-home-layout .moodle-key-card>.secondary{width:100%;justify-content:center}
+.moodle-home-layout .moodle-key-card>.muted{margin-top:0}
+.moodle-guide-wide{grid-area:guide;min-width:0;margin:0;padding:21px 22px}
+.moodle-guide-wide .moodle-permissions{margin-top:15px}
+.moodle-home-layout .gridcards{grid-area:tiles;min-width:0}
+.moodle-home-layout.is-connected{grid-template-columns:minmax(0,1fr);grid-template-areas:"key" "tiles" "guide"}
+.moodle-home-layout.is-connected .moodle-key-card{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.moodle-home-layout.is-connected .moodle-key-card .moodle-connect-form{grid-column:1/-1}
+.moodle-home-layout.is-connected .moodle-guide-wide{margin-top:3px}
+.dark .moodle-home-layout .moodle-connect-form input{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#f1f5ff}
+.dark .moodle-home-layout .moodle-connect-form input::placeholder{color:#aebdd2}
+@media (max-width:900px){
+ .moodle-home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"key" "guide" "tiles"}
+ .moodle-home-layout.is-connected{grid-template-areas:"key" "tiles" "guide"}
+ .moodle-home-layout .moodle-key-card{max-width:none}
+}
+@media (orientation:landscape) and (min-width:650px){
+ .content{max-width:100%;padding-left:clamp(22px,3vw,42px);padding-right:clamp(22px,3vw,42px)}
+ .main{min-width:0}
+ .gridcards{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,16px)}
+ .tile{min-width:0;padding:clamp(12px,1.3vw,18px)}
+ .tile h3{font-size:clamp(13px,1.15vw,16px)}
+ .tile p{font-size:clamp(11px,.95vw,12px)}
+ .moodle-home-layout{grid-template-columns:minmax(210px,25%) minmax(0,1fr)}
+ .moodle-home-layout.is-connected{grid-template-columns:minmax(0,1fr);grid-template-areas:"key" "tiles" "guide"}
+}
+@media (orientation:landscape) and (max-width:900px){
+ .sidebar{width:190px;padding:18px 12px}
+ .main{margin-left:214px}
+ header{height:64px;padding:0 20px}
+ .content{padding-top:24px;padding-bottom:90px}
+ h1{font-size:clamp(25px,3.5vw,34px)}
+ .brand{margin-bottom:26px}
+ .navitem{padding:10px 11px;font-size:12px}
+ .gridcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .moodle-home-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"key" "guide" "tiles"}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .sidebar{inset:8px auto 8px 8px}
+ header{height:56px}
+ .content{padding-top:18px;padding-bottom:82px}
+ .mobile-nav{bottom:8px}
+}
