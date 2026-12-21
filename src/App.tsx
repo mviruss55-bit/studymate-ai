@@ -57,6 +57,8 @@ export default function App() {
   const [session, setSession] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
 
   const [moodleToken, setMoodleToken] = useState('');
   const [moodleConnecting, setMoodleConnecting] = useState(false);
@@ -95,12 +97,14 @@ export default function App() {
 
       setSession(!!data.session);
       setUserId(data.session?.user.id ?? null);
+      setAuthReady(true);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, currentSession) => {
         setSession(!!currentSession);
         setUserId(currentSession?.user.id ?? null);
+        setAuthReady(true);
       }
     );
 
@@ -419,6 +423,125 @@ export default function App() {
     });
   }
 
+  if (!authReady) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-loading">
+          <div className="auth-brandmark"><GraduationCap size={27} /></div>
+          <b>StudyMate AI</b>
+          <span>Preparing your learning space…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-glow auth-glow-one" />
+        <div className="auth-glow auth-glow-two" />
+        <div className="auth-layout">
+          <section className="auth-welcome">
+            <div className="auth-brand">
+              <div className="auth-brandmark"><GraduationCap size={27} /></div>
+              <span>StudyMate <b>AI</b></span>
+            </div>
+            <div className="auth-welcome-copy">
+              <span className="auth-kicker">YOUR PERSONAL LEARNING SPACE</span>
+              <h1>Make every study session<br /><em>count.</em></h1>
+              <p>Bring your courses, assignments and study tools together in one calm, organised space.</p>
+              <div className="auth-feature"><BookOpen size={17} /> Your courses, all in one place</div>
+              <div className="auth-feature"><Sparkles size={17} /> A smarter way to study</div>
+            </div>
+            <span className="auth-footnote">Built for focused learning · Zikura students</span>
+          </section>
+
+          <section className="auth-panel-wrap">
+            <div className="auth-panel">
+              <div className="auth-panel-heading">
+                <span className="auth-panel-icon"><LogIn size={21} /></span>
+                <div>
+                  <h2>{authMode === 'in' ? 'Welcome back' : 'Create your account'}</h2>
+                  <p>{authMode === 'in' ? 'Sign in to continue to StudyMate AI.' : 'Set up your personal StudyMate account.'}</p>
+                </div>
+              </div>
+
+              <div className="auth-tabs" role="tablist" aria-label="Account access">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'in'}
+                  className={authMode === 'in' ? 'active' : ''}
+                  onClick={() => { setAuthMode('in'); setMessage(''); }}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={authMode === 'up'}
+                  className={authMode === 'up' ? 'active' : ''}
+                  onClick={() => { setAuthMode('up'); setMessage(''); }}
+                >
+                  Create account
+                </button>
+              </div>
+
+              <form className="auth-form" onSubmit={event => { event.preventDefault(); auth(authMode); }}>
+                <label htmlFor="study-email">Email address</label>
+                <input
+                  id="study-email"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  type="email"
+                  autoComplete="email"
+                  required
+                />
+
+                <div className="auth-password-label">
+                  <label htmlFor="study-password">Password</label>
+                </div>
+                <input
+                  id="study-password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  placeholder="Enter your password"
+                  type="password"
+                  autoComplete={authMode === 'in' ? 'current-password' : 'new-password'}
+                  minLength={6}
+                  required
+                />
+
+                <button className="auth-submit" type="submit" disabled={loading}>
+                  {loading
+                    ? 'Please wait…'
+                    : authMode === 'in'
+                    ? 'Sign in'
+                    : 'Create account'}
+                  {!loading && <span>→</span>}
+                </button>
+              </form>
+
+              {message && <div className="auth-message" role="status">{message}</div>}
+
+              <p className="auth-switch">
+                {authMode === 'in' ? "Don't have an account?" : 'Already have an account?'}
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode(authMode === 'in' ? 'up' : 'in'); setMessage(''); }}
+                >
+                  {authMode === 'in' ? 'Create account' : 'Sign in'}
+                </button>
+              </p>
+              <p className="auth-privacy">Your account and study data are private to you.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={dark ? 'app dark' : 'app'}>
 
@@ -515,51 +638,7 @@ export default function App() {
                 : 'Your StudyMate workspace.'}
             </p>
 
-            {/* SIGN IN */}
-            {!session && (
-              <div className="authcard glass-hover">
-                <div className="authicon"><LogIn /></div>
-
-                <h2>Welcome to StudyMate AI</h2>
-                <p>Sign in or create your student account to get started.</p>
-
-                <input
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  placeholder="Email address"
-                  type="email"
-                  autoComplete="email"
-                />
-
-                <input
-                  value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  placeholder="Password"
-                  type="password"
-                  autoComplete="current-password"
-                />
-
-                <div className="authactions">
-                  <button
-                    className="primary"
-                    onClick={() => auth('in')}
-                    disabled={loading}
-                  >
-                    {loading ? 'Please wait…' : 'Sign in'}
-                  </button>
-
-                  <button
-                    className="secondary"
-                    onClick={() => auth('up')}
-                    disabled={loading}
-                  >
-                    Create account
-                  </button>
-                </div>
-
-                {message && <small className="message">{message}</small>}
-              </div>
-            )}
+            {/* AUTHENTICATION IS SHOWN ON ITS OWN SCREEN BEFORE THE APP */}
 
             {/* HOME */}
             {page === 'Home' && (
