@@ -58,6 +58,12 @@ export default function App() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [moodleToken, setMoodleToken] = useState('');
+  const [moodleConnecting, setMoodleConnecting] = useState(false);
+  const [moodleConnected, setMoodleConnected] = useState(false);
+  const [moodleMessage, setMoodleMessage] = useState('');
+  const [moodleLastSync, setMoodleLastSync] = useState<string | null>(null);
+
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [coursesError, setCoursesError] = useState('');
@@ -145,6 +151,77 @@ export default function App() {
       cancelled = true;
     };
   }, [userId]);
+
+  // Read only the current student's Moodle connection status.
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setMoodleConnected(false);
+      setMoodleLastSync(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadMoodleConnection() {
+      if (!supabase) return;
+      const { data } = await supabase
+        .from('moodle_connections')
+        .select('connection_status, last_sync_at')
+        .maybeSingle();
+
+      if (cancelled) return;
+      setMoodleConnected(data?.connection_status === 'connected');
+      setMoodleLastSync(data?.last_sync_at ?? null);
+    }
+
+    loadMoodleConnection();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  async function connectMoodle() {
+    if (!supabase) {
+      setMoodleMessage('StudyMate backend is not configured.');
+      return;
+    }
+
+    const token = moodleToken.trim();
+    if (!token) {
+      setMoodleMessage('Enter your Moodle security token first.');
+      return;
+    }
+
+    setMoodleConnecting(true);
+    setMoodleMessage('');
+
+    const { data, error } = await supabase.functions.invoke('moodle-connect', {
+      body: { token },
+    });
+
+    if (error) {
+      let detail = error.message;
+      const context = (error as any).context;
+      if (context instanceof Response) {
+        const payload = await context.clone().json().catch(() => null);
+        if (typeof payload?.error === 'string') detail = payload.error;
+      }
+      setMoodleMessage(detail);
+      setMoodleConnecting(false);
+      return;
+    }
+
+    if (data?.connected) {
+      setMoodleConnected(true);
+      setMoodleToken('');
+      setMoodleMessage(data.message || 'Moodle connected successfully.');
+    } else {
+      setMoodleMessage(data?.error || 'Moodle could not be connected.');
+    }
+
+    setMoodleConnecting(false);
+  }
 
   // Load the selected course's own content.
   useEffect(() => {
@@ -530,14 +607,36 @@ export default function App() {
                 <div className="connect glass-hover">
                   <div>
                     <div className="connecttitle">
-                      <WifiOff size={18} /> Moodle connection
+                      {moodleConnected ? <GraduationCap size={18} /> : <WifiOff size={18} />}
+                      Moodle connection
                     </div>
                     <p>
-                      Connect your authorised Zikura Moodle account
-                      to retrieve your real courses and learning materials.
+                      {moodleConnected
+                        ? 'Your authorised Zikura Moodle account is connected.'
+                        : 'Connect with the Personal Access Token generated inside your own Moodle account.'}
                     </p>
+                    {moodleConnected && moodleLastSync && (
+                      <small className="muted">Last synced: {formatDate(moodleLastSync)}</small>
+                    )}
                   </div>
-                  <span className="pill">Not connected</span>
+                  <span className="pill">{moodleConnected ? 'Connected' : 'Not connected'}</span>
+                  {!moodleConnected && (
+                    <div className="moodle-connect-form">
+                      <input
+                        type="password"
+                        value={moodleToken}
+                        onChange={event => setMoodleToken(event.target.value)}
+                        placeholder="Paste your Moodle security token"
+                        autoComplete="off"
+                        aria-label="Moodle security token"
+                      />
+                      <button className="primary" onClick={connectMoodle} disabled={moodleConnecting || !moodleToken.trim()}>
+                        {moodleConnecting ? 'Verifying…' : 'Connect Moodle'}
+                      </button>
+                    </div>
+                  )}
+                  {moodleMessage && <small className="message">{moodleMessage}</small>}
+                  <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
                 </div>
               </>
             )}
