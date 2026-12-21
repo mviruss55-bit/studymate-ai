@@ -143,9 +143,9 @@ function detectExplicitDueDate(text: string): string | null {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const keyword = '(?:due date|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
   const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*(' +
-    '\d{4}-\d{2}-\d{2}|\d{1,2}[\\/.-]\d{1,2}[\\/.-]\d{2,4}|' +
-    '\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\d{4}|' +
-    '(?:' + monthNames + ')\\s+\d{1,2}(?:st|nd|rd|th)?,?\\s+\d{4})', 'i');
+    '\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|' +
+    '\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|' +
+    '(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})', 'i');
   const match = text.match(datePattern);
   if (!match) return null;
   const value = match[1].replace(/(\d)(st|nd|rd|th)/i, '$1').replace(',', '').trim();
@@ -157,12 +157,12 @@ function detectExplicitDueDate(text: string): string | null {
     if (numeric) {
       day = Number(numeric[1]); month = Number(numeric[2]); year = Number(numeric[3]);
     } else {
-      const named = value.match(/^(\d{1,2})\\s+([a-z]+)\\s+(\d{4})$/i);
+      const named = value.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i);
       if (!named) return null;
       day = Number(named[1]); month = new Date(named[2] + ' 1, 2000').getMonth() + 1; year = Number(named[3]);
     }
   } else {
-    const named = value.match(/^([a-z]+)\\s+(\d{1,2})\\s+(\d{4})$/i);
+    const named = value.match(/^([a-z]+)\s+(\d{1,2})\s+(\d{4})$/i);
     if (!named) return null;
     month = new Date(named[1] + ' 1, 2000').getMonth() + 1; day = Number(named[2]); year = Number(named[3]);
   }
