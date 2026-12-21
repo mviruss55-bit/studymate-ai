@@ -1,21 +1,10 @@
 
 import { useEffect, useState } from 'react';
 import {
-  BookOpen,
-  CalendarDays,
-  FileText,
-  GraduationCap,
-  Home,
-  Library,
-  LogIn,
-  Moon,
-  Plus,
-  Search,
-  Settings,
-  Sparkles,
-  Sun,
-  WifiOff,
-  ChevronLeft
+  BookOpen, CalendarDays, FileText, GraduationCap,
+  Home, Library, LogIn, Moon, Plus, Search,
+  Settings, Sparkles, Sun, WifiOff, ChevronLeft,
+  Clock, RefreshCw, NotebookPen
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -26,62 +15,217 @@ type Page =
   | 'Assignments'
   | 'Lecture Library'
   | 'Study Room'
-  | 'Settings';
+  | 'Settings'
+  | 'Course Workspace';
+
+type Course = {
+  id: string;
+  title: string;
+  course_code: string | null;
+  description: string | null;
+  source: string;
+  last_synced_at: string | null;
+};
+
+type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
 
 const nav = [
-  { name: 'Home', icon: Home },
-  { name: 'My Courses', icon: GraduationCap },
-  { name: 'Assignments', icon: CalendarDays },
-  { name: 'Lecture Library', icon: Library },
-  { name: 'Study Room', icon: Sparkles },
-  { name: 'Settings', icon: Settings }
-] as const;
+  { name: 'Home' as Page, icon: Home },
+  { name: 'My Courses' as Page, icon: GraduationCap },
+  { name: 'Assignments' as Page, icon: CalendarDays },
+  { name: 'Lecture Library' as Page, icon: Library },
+  { name: 'Study Room' as Page, icon: Sparkles },
+  { name: 'Settings' as Page, icon: Settings }
+];
 
 const mobileNav = nav.slice(0, 5);
 
 function isValidPage(value: unknown): value is Page {
-  return (
-    typeof value === 'string' &&
-    nav.some(item => item.name === value)
-  );
+  return [
+    ...nav.map(item => item.name),
+    'Course Workspace'
+  ].includes(value as Page);
 }
 
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
   const [dark, setDark] = useState(false);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [session, setSession] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [coursesLoading, setCoursesLoading] = useState(false);
+  const [coursesError, setCoursesError] = useState('');
+
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [courseSection, setCourseSection] = useState<CourseSection>('overview');
+
+  const [assignments, setAssignments] = useState<any[]>([]);
+  const [tutorials, setTutorials] = useState<any[]>([]);
+  const [masterNotes, setMasterNotes] = useState<any | null>(null);
+  const [sectionLoading, setSectionLoading] = useState(false);
 
   const mobileIndex = Math.max(
     0,
     mobileNav.findIndex(item => item.name === page)
   );
 
-  // Browser navigation
+  const selectedCourse =
+    courses.find(course => course.id === selectedCourseId) ?? null;
+
+  // Restore and monitor the Supabase login session.
+  useEffect(() => {
+    if (!supabase) return;
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+
+      setSession(!!data.session);
+      setUserId(data.session?.user.id ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, currentSession) => {
+        setSession(!!currentSession);
+        setUserId(currentSession?.user.id ?? null);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Load only the signed-in student's courses.
+  // Supabase RLS enforces ownership.
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setCourses([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadCourses() {
+      if (!supabase) return;
+
+      setCoursesLoading(true);
+      setCoursesError('');
+
+      const { data, error } = await supabase
+        .from('courses')
+        .select(
+          'id, title, course_code, description, source, last_synced_at'
+        )
+        .order('title', { ascending: true });
+
+      if (cancelled) return;
+
+      if (error) {
+        setCoursesError(error.message);
+        setCourses([]);
+      } else {
+        setCourses(data ?? []);
+      }
+
+      setCoursesLoading(false);
+    }
+
+    loadCourses();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Load the selected course's own content.
+  useEffect(() => {
+    if (!supabase || !userId || !selectedCourseId) return;
+
+    let cancelled = false;
+
+    async function loadCourseContent() {
+      if (!supabase || !selectedCourseId) return;
+
+      setSectionLoading(true);
+
+      const [assignmentResult, tutorialResult, notesResult] =
+        await Promise.all([
+          supabase
+            .from('assignments')
+            .select('id, title, description, due_at, status')
+            .eq('course_id', selectedCourseId)
+            .order('due_at', { ascending: true }),
+
+          supabase
+            .from('tutorials')
+            .select('id, title, instructions, week_label, due_at, status')
+            .eq('course_id', selectedCourseId)
+            .order('created_at', { ascending: true }),
+
+          supabase
+            .from('master_notes')
+            .select('id, title, body, revision, updated_at')
+            .eq('course_id', selectedCourseId)
+            .maybeSingle()
+        ]);
+
+      if (cancelled) return;
+
+      setAssignments(assignmentResult.data ?? []);
+      setTutorials(tutorialResult.data ?? []);
+      setMasterNotes(notesResult.data ?? null);
+      setSectionLoading(false);
+    }
+
+    loadCourseContent();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, selectedCourseId]);
+
+  // Browser navigation.
   useEffect(() => {
     const currentPage = window.history.state?.studyMatePage;
 
     if (!isValidPage(currentPage)) {
       window.history.replaceState(
-        { ...window.history.state, studyMatePage: 'Home' },
+        {
+          ...window.history.state,
+          studyMatePage: 'Home',
+          studyMateCourseId: null
+        },
         '',
         window.location.href
       );
     } else {
       setPage(currentPage);
+      setSelectedCourseId(
+        window.history.state?.studyMateCourseId ?? null
+      );
     }
 
     const handlePopState = (event: PopStateEvent) => {
       const previousPage = event.state?.studyMatePage;
 
       setPage(
-        isValidPage(previousPage)
-          ? previousPage
-          : 'Home'
+        isValidPage(previousPage) ? previousPage : 'Home'
       );
+
+      setSelectedCourseId(
+        event.state?.studyMateCourseId ?? null
+      );
+
+      setCourseSection('overview');
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -91,37 +235,53 @@ export default function App() {
     };
   }, []);
 
-  // Navigate between sections
   function navigate(nextPage: Page) {
-    if (nextPage === page) return;
+    if (nextPage === page && nextPage !== 'Course Workspace') return;
 
     window.history.pushState(
-      { ...window.history.state, studyMatePage: nextPage },
+      {
+        ...window.history.state,
+        studyMatePage: nextPage,
+        studyMateCourseId: null
+      },
       '',
       window.location.href
     );
 
     setPage(nextPage);
+    setSelectedCourseId(null);
   }
 
-  // Back navigation
+  function openCourse(course: Course) {
+    window.history.pushState(
+      {
+        ...window.history.state,
+        studyMatePage: 'Course Workspace',
+        studyMateCourseId: course.id
+      },
+      '',
+      window.location.href
+    );
+
+    setSelectedCourseId(course.id);
+    setCourseSection('overview');
+    setPage('Course Workspace');
+  }
+
   function goBack() {
     if (page !== 'Home') {
       window.history.back();
     }
   }
 
-  // Supabase authentication
   async function auth(mode: 'in' | 'up') {
     if (!supabase) {
-      setMessage(
-        'Add your Supabase URL and publishable key in the environment settings first.'
-      );
+      setMessage('Supabase is not configured yet.');
       return;
     }
 
     if (!email || !password) {
-      setMessage('Please enter your email address and password.');
+      setMessage('Please enter your email and password.');
       return;
     }
 
@@ -131,25 +291,15 @@ export default function App() {
     try {
       const result =
         mode === 'in'
-          ? await supabase.auth.signInWithPassword({
-              email,
-              password
-            })
-          : await supabase.auth.signUp({
-              email,
-              password
-            });
+          ? await supabase.auth.signInWithPassword({ email, password })
+          : await supabase.auth.signUp({ email, password });
 
       setMessage(
         result.error?.message ??
         (mode === 'up'
           ? 'Account created. Check your email if confirmation is enabled.'
-          : 'Signed in.')
+          : 'Signed in successfully.')
       );
-
-      if (result.data.session) {
-        setSession(true);
-      }
     } catch {
       setMessage('Something went wrong. Please try again.');
     } finally {
@@ -157,7 +307,14 @@ export default function App() {
     }
   }
 
-  // Mobile navigation touch support
+  async function signOut() {
+    if (!supabase) return;
+
+    await supabase.auth.signOut();
+    setPage('Home');
+    setSelectedCourseId(null);
+  }
+
   function handleNavTouch(event: React.TouchEvent<HTMLElement>) {
     const touch = event.touches[0];
     const rect = event.currentTarget.getBoundingClientRect();
@@ -168,13 +325,21 @@ export default function App() {
       0,
       Math.min(
         4,
-        Math.floor(
-          ((touch.clientX - rect.left) / rect.width) * 5
-        )
+        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
       )
     );
 
     navigate(mobileNav[index].name);
+  }
+
+  function formatDate(value: string | null) {
+    if (!value) return 'No due date';
+
+    return new Date(value).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    });
   }
 
   return (
@@ -184,10 +349,7 @@ export default function App() {
       <aside className="sidebar">
 
         <div className="brand">
-          <div className="brandmark">
-            <GraduationCap />
-          </div>
-
+          <div className="brandmark"><GraduationCap /></div>
           <div>
             <b>StudyMate AI</b>
             <small>Your learning space</small>
@@ -199,11 +361,7 @@ export default function App() {
         {nav.map(item => (
           <button
             key={item.name}
-            className={
-              page === item.name
-                ? 'navitem active'
-                : 'navitem'
-            }
+            className={page === item.name ? 'navitem active' : 'navitem'}
             onClick={() => navigate(item.name)}
           >
             <item.icon size={18} />
@@ -213,20 +371,18 @@ export default function App() {
 
         <div className="sidebottom">
           <span className="statusdot" />
-          Moodle not connected
-          <small>Connect after account setup</small>
+          {session ? 'Student account active' : 'Not signed in'}
+          <small>Zikura Moodle workspace</small>
         </div>
 
       </aside>
 
-      {/* MAIN CONTENT */}
+      {/* MAIN */}
       <main className="main">
 
         <header>
-
           <div className="mobilebrand">
-            <GraduationCap />
-            StudyMate AI
+            <GraduationCap /> StudyMate AI
           </div>
 
           <div className="search">
@@ -242,15 +398,15 @@ export default function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
 
-          <button className="profile">S</button>
-
+          <button className="profile">
+            {email ? email.charAt(0).toUpperCase() : 'S'}
+          </button>
         </header>
 
-        <section className="content" key={page}>
-
+        <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
           <div className="page-motion">
 
-            {/* ICON-ONLY IOS STYLE BACK BUTTON */}
+            {/* ICON-ONLY BACK CONTROL */}
             {page !== 'Home' && (
               <div className="back-row">
                 <button
@@ -259,43 +415,36 @@ export default function App() {
                   aria-label="Go back"
                   title="Go back"
                 >
-                  <ChevronLeft
-                    size={25}
-                    strokeWidth={2}
-                  />
+                  <ChevronLeft size={25} strokeWidth={2} />
                 </button>
               </div>
             )}
 
-            <div className="eyebrow">
-              STUDY SMARTER
-            </div>
+            <div className="eyebrow">STUDY SMARTER</div>
 
             <h1>
               {page === 'Home'
                 ? 'Your learning, in one place'
+                : page === 'Course Workspace'
+                ? selectedCourse?.title ?? 'Course Workspace'
                 : page}
             </h1>
 
             <p className="sub">
               {page === 'Home'
                 ? 'A calmer, more organised way to stay on top of your studies.'
+                : page === 'Course Workspace'
+                ? selectedCourse?.course_code ?? 'Your individual course workspace.'
                 : 'Your StudyMate workspace.'}
             </p>
 
-            {/* AUTHENTICATION */}
+            {/* SIGN IN */}
             {!session && (
               <div className="authcard glass-hover">
-
-                <div className="authicon">
-                  <LogIn />
-                </div>
+                <div className="authicon"><LogIn /></div>
 
                 <h2>Welcome to StudyMate AI</h2>
-
-                <p>
-                  Sign in or create your student account to get started.
-                </p>
+                <p>Sign in or create your student account to get started.</p>
 
                 <input
                   value={email}
@@ -314,7 +463,6 @@ export default function App() {
                 />
 
                 <div className="authactions">
-
                   <button
                     className="primary"
                     onClick={() => auth('in')}
@@ -330,195 +478,355 @@ export default function App() {
                   >
                     Create account
                   </button>
+                </div>
+
+                {message && <small className="message">{message}</small>}
+              </div>
+            )}
+
+            {/* HOME */}
+            {page === 'Home' && (
+              <>
+                <div className="gridcards">
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><GraduationCap /></div>
+                    <h3>My Courses</h3>
+                    <p>Open your individual course workspaces.</p>
+                    <button onClick={() => navigate('My Courses')}>
+                      Open courses <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><CalendarDays /></div>
+                    <h3>Assignments</h3>
+                    <p>Keep track of deadlines and progress.</p>
+                    <button onClick={() => navigate('Assignments')}>
+                      View assignments <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><NotebookPen /></div>
+                    <h3>Master Notes</h3>
+                    <p>One continuous document for each course.</p>
+                    <button onClick={() => navigate('My Courses')}>
+                      Explore notes <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><Sparkles /></div>
+                    <h3>AI Study Room</h3>
+                    <p>Study explanations, summaries and revision.</p>
+                    <button onClick={() => navigate('Study Room')}>
+                      Open study room <span>→</span>
+                    </button>
+                  </article>
 
                 </div>
 
-                {message && (
-                  <small className="message">
-                    {message}
-                  </small>
+                <div className="connect glass-hover">
+                  <div>
+                    <div className="connecttitle">
+                      <WifiOff size={18} /> Moodle connection
+                    </div>
+                    <p>
+                      Connect your authorised Zikura Moodle account
+                      to retrieve your real courses and learning materials.
+                    </p>
+                  </div>
+                  <span className="pill">Not connected</span>
+                </div>
+              </>
+            )}
+
+            {/* MY COURSES */}
+            {page === 'My Courses' && (
+              <>
+                <div className="sectionhead">
+                  <div>
+                    <h2>Your enrolled courses</h2>
+                    <p>Choose a course to open its workspace.</p>
+                  </div>
+
+                  <button
+                    className="secondary"
+                    onClick={() => window.location.reload()}
+                  >
+                    <RefreshCw size={16} /> Refresh
+                  </button>
+                </div>
+
+                {coursesLoading && (
+                  <div className="notice">
+                    <RefreshCw size={18} />
+                    Loading your courses...
+                  </div>
                 )}
 
-                <small className="muted">
-                  Supabase connection: {
-                    supabase
-                      ? 'configured'
-                      : 'waiting for environment settings'
-                  }
-                </small>
+                {coursesError && (
+                  <div className="notice">
+                    Could not load courses: {coursesError}
+                  </div>
+                )}
 
+                {!coursesLoading && !coursesError && courses.length === 0 && (
+                  <div className="authcard glass-hover">
+                    <div className="authicon"><GraduationCap /></div>
+                    <h2>No courses available yet</h2>
+                    <p>
+                      Your course list will appear here after your
+                      authorised Moodle connection and first sync.
+                    </p>
+                    <small className="muted">
+                      No sample or invented courses are being displayed.
+                    </small>
+                  </div>
+                )}
+
+                <div className="gridcards">
+                  {courses.map(course => (
+                    <article className="tile glass-hover" key={course.id}>
+                      <div className="tileicon"><BookOpen /></div>
+                      <h3>{course.title}</h3>
+
+                      <p>
+                        {course.course_code || 'Course'}
+                        {course.description
+                          ? ` · ${course.description}`
+                          : ''}
+                      </p>
+
+                      <small className="muted">
+                        {course.last_synced_at
+                          ? `Synced ${formatDate(course.last_synced_at)}`
+                          : 'Waiting for sync'}
+                      </small>
+
+                      <button onClick={() => openCourse(course)}>
+                        Open workspace <span>→</span>
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* COURSE WORKSPACE */}
+            {page === 'Course Workspace' && selectedCourse && (
+              <>
+                <div className="connect glass-hover">
+                  <div>
+                    <div className="connecttitle">
+                      <GraduationCap size={18} />
+                      {selectedCourse.title}
+                    </div>
+                    <p>
+                      {selectedCourse.description ||
+                        'Your personal workspace for this course.'}
+                    </p>
+                  </div>
+                  <span className="pill">
+                    {selectedCourse.source === 'moodle'
+                      ? 'Moodle'
+                      : 'Personal course'}
+                  </span>
+                </div>
+
+                <div className="sectiongrid">
+                  <button onClick={() => setCourseSection('assignments')}>
+                    <CalendarDays />
+                    Assignments
+                    <small>{assignments.length} available</small>
+                  </button>
+
+                  <button onClick={() => setCourseSection('tutorials')}>
+                    <Library />
+                    Tutorials
+                    <small>{tutorials.length} available</small>
+                  </button>
+
+                  <button onClick={() => setCourseSection('notes')}>
+                    <NotebookPen />
+                    Master Notes
+                    <small>Continuous course document</small>
+                  </button>
+                </div>
+
+                <div className="sectionhead">
+                  <div>
+                    <h2>
+                      {courseSection === 'overview'
+                        ? 'Course overview'
+                        : courseSection === 'assignments'
+                        ? 'Course assignments'
+                        : courseSection === 'tutorials'
+                        ? 'Course tutorials'
+                        : 'Master Notes'}
+                    </h2>
+                    <p>
+                      All information is scoped to this course.
+                    </p>
+                  </div>
+                </div>
+
+                {sectionLoading && (
+                  <div className="notice">
+                    <RefreshCw size={18} /> Loading course content...
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'overview' && (
+                  <div className="gridcards">
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><CalendarDays /></div>
+                      <h3>Assignments</h3>
+                      <p>{assignments.length} course assignments.</p>
+                      <button onClick={() => setCourseSection('assignments')}>
+                        Open assignments →
+                      </button>
+                    </article>
+
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><Library /></div>
+                      <h3>Tutorials</h3>
+                      <p>{tutorials.length} course tutorials.</p>
+                      <button onClick={() => setCourseSection('tutorials')}>
+                        Open tutorials →
+                      </button>
+                    </article>
+
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><NotebookPen /></div>
+                      <h3>Master Notes</h3>
+                      <p>One continuous document for this course.</p>
+                      <button onClick={() => setCourseSection('notes')}>
+                        Open notes →
+                      </button>
+                    </article>
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'assignments' && (
+                  <div className="gridcards">
+                    {assignments.length === 0 && (
+                      <div className="authcard">
+                        <h3>No assignments synced</h3>
+                        <p>Assignments will appear after Moodle sync.</p>
+                      </div>
+                    )}
+
+                    {assignments.map(item => (
+                      <article className="tile glass-hover" key={item.id}>
+                        <h3>{item.title}</h3>
+                        <p>{item.description || 'No description available.'}</p>
+                        <small className="muted">
+                          <Clock size={13} /> Due: {formatDate(item.due_at)}
+                        </small>
+                        <span className="pill">{item.status}</span>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'tutorials' && (
+                  <div className="gridcards">
+                    {tutorials.length === 0 && (
+                      <div className="authcard">
+                        <h3>No tutorials synced</h3>
+                        <p>Weekly tutorials will appear after Moodle sync.</p>
+                      </div>
+                    )}
+
+                    {tutorials.map(item => (
+                      <article className="tile glass-hover" key={item.id}>
+                        <div className="tileicon"><BookOpen /></div>
+                        <h3>{item.title}</h3>
+                        <p>{item.instructions || 'Tutorial material.'}</p>
+                        <small className="muted">
+                          {item.week_label || 'Course tutorial'}
+                        </small>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'notes' && (
+                  <div className="authcard glass-hover">
+                    <div className="authicon"><NotebookPen /></div>
+                    <h2>{masterNotes?.title || 'Master Notes'}</h2>
+
+                    <p>
+                      {masterNotes
+                        ? 'Your continuous course notes document is available.'
+                        : 'Your single continuous Master Notes document will be created for this course.'}
+                    </p>
+
+                    {masterNotes && (
+                      <small className="muted">
+                        Revision {masterNotes.revision} · Updated{' '}
+                        {formatDate(masterNotes.updated_at)}
+                      </small>
+                    )}
+
+                    <small className="muted">
+                      Notes editing and approved AI additions are the next
+                      implementation stage.
+                    </small>
+                  </div>
+                )}
+
+                {courseSection !== 'overview' && (
+                  <button
+                    className="secondary"
+                    onClick={() => setCourseSection('overview')}
+                  >
+                    <ChevronLeft size={17} /> Course overview
+                  </button>
+                )}
+              </>
+            )}
+
+            {page === 'Course Workspace' && !selectedCourse && (
+              <div className="notice">
+                Course not found. Return to My Courses and select a course.
+              </div>
+            )}
+
+            {/* OTHER WORKSPACE PAGES */}
+            {['Assignments', 'Lecture Library', 'Study Room', 'Settings'].includes(page) && (
+              <div className="authcard glass-hover">
+                <div className="authicon"><Sparkles /></div>
+                <h2>{page}</h2>
+                <p>
+                  This section will be connected to your course data
+                  as we complete the next implementation stages.
+                </p>
               </div>
             )}
 
             {session && (
-              <div className="notice">
-                <span className="statusdot" />
-                Signed in. Your personal workspace is ready to configure.
-              </div>
+              <button className="secondary" onClick={signOut}>
+                Sign out
+              </button>
             )}
-
-            {/* DASHBOARD CARDS */}
-            <div className="gridcards">
-
-              <article className="tile glass-hover">
-                <div className="tileicon">
-                  <GraduationCap />
-                </div>
-
-                <h3>My Courses</h3>
-
-                <p>
-                  Your enrolled Moodle courses will appear here after secure connection.
-                </p>
-
-                <button onClick={() => navigate('My Courses')}>
-                  Open courses <span>→</span>
-                </button>
-              </article>
-
-              <article className="tile glass-hover">
-                <div className="tileicon">
-                  <CalendarDays />
-                </div>
-
-                <h3>Assignments</h3>
-
-                <p>
-                  Keep track of due dates, progress and study priorities.
-                </p>
-
-                <button onClick={() => navigate('Assignments')}>
-                  View assignments <span>→</span>
-                </button>
-              </article>
-
-              <article className="tile glass-hover">
-                <div className="tileicon">
-                  <BookOpen />
-                </div>
-
-                <h3>Master Notes</h3>
-
-                <p>
-                  One continuous, editable notes document for each course.
-                </p>
-
-                <button onClick={() => navigate('My Courses')}>
-                  Explore notes <span>→</span>
-                </button>
-              </article>
-
-              <article className="tile glass-hover">
-                <div className="tileicon">
-                  <Sparkles />
-                </div>
-
-                <h3>AI Study Room</h3>
-
-                <p>
-                  Summaries, explanations and revision quizzes grounded in your materials.
-                </p>
-
-                <button onClick={() => navigate('Study Room')}>
-                  Open study room <span>→</span>
-                </button>
-              </article>
-
-            </div>
-
-            {/* MOODLE CONNECTION */}
-            <div className="connect glass-hover">
-
-              <div>
-                <div className="connecttitle">
-                  <WifiOff size={18} />
-                  Moodle connection
-                </div>
-
-                <p>
-                  Zikura Moodle is not connected yet.
-                  No courses or assignments are being shown as real data.
-                </p>
-              </div>
-
-              <span className="pill">
-                Not connected
-              </span>
-
-            </div>
-
-            {/* WORKSPACE SECTIONS */}
-            <div className="sectionhead">
-
-              <div>
-                <h2>
-                  {page === 'My Courses'
-                    ? 'Course workspace'
-                    : page === 'Assignments'
-                    ? 'Assignment centre'
-                    : page === 'Lecture Library'
-                    ? 'Lecture library'
-                    : page === 'Study Room'
-                    ? 'AI study room'
-                    : page === 'Settings'
-                    ? 'Account settings'
-                    : 'Your workspace'}
-                </h2>
-
-                <p>
-                  Choose a section to continue building your study space.
-                </p>
-              </div>
-
-              <button
-                className="secondary"
-                onClick={() => navigate('My Courses')}
-              >
-                <Plus size={16} />
-                Course sections
-              </button>
-
-            </div>
-
-            <div className="sectiongrid">
-
-              <button onClick={() => navigate('Assignments')}>
-                <CalendarDays />
-                Assignments
-                <small>Deadlines and status</small>
-              </button>
-
-              <button onClick={() => navigate('Lecture Library')}>
-                <Library />
-                Tutorials & materials
-                <small>Resources and weekly topics</small>
-              </button>
-
-              <button onClick={() => navigate('My Courses')}>
-                <FileText />
-                Notes
-                <small>Continuous Master Notes</small>
-              </button>
-
-            </div>
 
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
 
           </div>
-
         </section>
-
       </main>
 
-      {/* FLOATING LIQUID GLASS NAVIGATION */}
+      {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav
         className="mobile-nav liquid-nav"
         onTouchStart={handleNavTouch}
         onTouchMove={handleNavTouch}
       >
-
         <span
           className="nav-glider"
           style={{ left: `${mobileIndex * 20}%` }}
@@ -528,15 +836,10 @@ export default function App() {
           <button
             key={item.name}
             onClick={() => navigate(item.name)}
-            className={
-              page === item.name ? 'selected' : ''
-            }
-            aria-current={
-              page === item.name ? 'page' : undefined
-            }
+            className={page === item.name ? 'selected' : ''}
+            aria-current={page === item.name ? 'page' : undefined}
           >
             <item.icon size={19} />
-
             <small>
               {item.name === 'My Courses'
                 ? 'Courses'
@@ -546,10 +849,8 @@ export default function App() {
                 ? 'Study'
                 : item.name}
             </small>
-
           </button>
         ))}
-
       </nav>
 
     </div>
