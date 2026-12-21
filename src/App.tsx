@@ -311,48 +311,48 @@ export default function App() {
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !userId || !selectedFile || !uploadCourseId) return;
-    if (!/\.(pdf|doc|docx|ppt|pptx|txt|png|jpe?g)$/i.test(selectedFile.name)) {
-      setUploadMessage('Choose a PDF, Word, PowerPoint, TXT or image file.');
-      return;
-    }
-    if (selectedFile.size > 25 * 1024 * 1024) {
-      setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.');
-      return;
-    }
-    setUploadingFile(true);
-    setUploadMessage('');
+    const extension = selectedFile.name.split('.').pop()?.toLowerCase();
+    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
+    if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
+    setUploadingFile(true); setProcessingStep('Uploading your document securely…'); setUploadMessage('');
     const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
-    const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
-      cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream'
-    });
-    if (storageError) {
-      setUploadMessage(storageError.message);
-      setUploadingFile(false);
-      return;
-    }
-    const { error: recordError } = await supabase.from('course_materials').insert({
-      user_id: userId,
-      course_id: uploadCourseId,
-      title: selectedFile.name.replace(/\.[^.]+$/, ''),
-      material_type: uploadType,
-      week_label: uploadWeek.trim() || null,
-      source_url: null,
-      storage_path: storagePath,
-      content_text: null
-    });
-    if (recordError) {
-      await supabase.storage.from('studymate-files').remove([storagePath]);
-      setUploadMessage(recordError.message);
-    } else {
-      setSelectedFile(null);
-      setUploadWeek('');
-      setUploadMessage('Upload complete. Your document is saved in your private library.');
+    const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, { cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream' });
+    if (storageError) { setUploadMessage(storageError.message); setUploadingFile(false); setProcessingStep(''); return; }
+    const course = courses.find(item => item.id === uploadCourseId);
+    const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
+    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: uploadWeek.trim() || null, source_url: null, storage_path: storagePath, content_text: null, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
+    if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
+    try {
+      setProcessingStep('Reading document text and identifying its structure…');
+      const extractedText = await extractStudyText(selectedFile);
+      if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
+      setProcessingStep('Building your course Master Notes…');
+      const noteSection = buildStudyNotes(extractedText, documentTitle, uploadType, uploadWeek.trim() || null, material.id);
+      const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes').select('id, title, body, revision').eq('user_id', userId).eq('course_id', uploadCourseId).maybeSingle();
+      if (notesReadError) throw notesReadError;
+      const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
+      const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
+      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id), noteSection];
+      const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
+      const { error: noteSaveError } = await supabase.from('master_notes').upsert({ user_id: userId, course_id: uploadCourseId, title: (course?.title || 'Course') + ' — Master Notes', body: noteBody, revision: (existingNotes?.revision || 0) + 1 }, { onConflict: 'user_id,course_id' });
+      if (noteSaveError) throw noteSaveError;
+      const { error: textSaveError } = await supabase.from('course_materials').update({ content_text: extractedText.slice(0, 500000), processing_status: 'completed', processing_error: null, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', characterCount: extractedText.length, wordCount: extractedText.split(/\s+/).filter(Boolean).length, generatedNotes: true } }).eq('id', material.id).eq('user_id', userId);
+      if (textSaveError) throw textSaveError;
+      if (uploadType === 'Assignment brief') {
+        const { error: assignmentError } = await supabase.from('assignments').upsert({ user_id: userId, course_id: uploadCourseId, source_material_id: material.id, title: documentTitle, description: 'Imported from an uploaded assignment brief. Review the original document and add the official deadline.', due_at: null, status: 'not_started' }, { onConflict: 'source_material_id' });
+        if (assignmentError) throw assignmentError;
+      }
+      setSelectedFile(null); setUploadWeek('');
+      setUploadMessage('Document organised and added to your course Master Notes. Please review the automatically prepared draft.');
       setSyncRevision(value => value + 1);
-    }
-    setUploadingFile(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Document processing failed.';
+      await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: message }).eq('id', material.id).eq('user_id', userId);
+      setUploadMessage('Your file is safely uploaded, but automatic processing needs attention: ' + message);
+      setSyncRevision(value => value + 1);
+    } finally { setUploadingFile(false); setProcessingStep(''); }
   }
-
   async function openLibraryFile(storagePath: string) {
     if (!supabase) return;
     const { data, error } = await supabase.storage.from('studymate-files').createSignedUrl(storagePath, 60);
@@ -1590,7 +1590,7 @@ export default function App() {
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
-                    <div><h3>Upload a document</h3><p>PDF, Word, PowerPoint, TXT or image · up to 25 MB</p></div>
+                    <div><h3>Upload a document</h3><p>PDF, DOCX, PPTX or TXT · up to 25 MB</p></div>
                   </div>
                   {courses.length === 0 && !coursesLoading ? (
                     <div className="library-empty-course">
@@ -1616,7 +1616,7 @@ export default function App() {
                         </label>
                       </div>
                       <label className="library-file-picker">Choose a file
-                        <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" onChange={event => setSelectedFile(event.target.files?.[0] ?? null)} required />
+                        <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => setSelectedFile(event.target.files?.[0] ?? null)} required />
                       </label>
                       {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
                       <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile || !uploadCourseId}>
@@ -1624,7 +1624,7 @@ export default function App() {
                       </button>
                     </form>
                   )}
-                  {uploadMessage && <p className="library-feedback" role="status">{uploadMessage}</p>}
+                  {processingStep && <p className="library-feedback"><RefreshCw size={15} className="spin" /> {processingStep}</p>}{uploadMessage && <p className="library-feedback" role="status">{uploadMessage}</p>}
                 </section>
                 <section className="library-course-tools">
                   <div><h3>Your courses</h3><p>Keep manually added courses alongside Moodle courses.</p></div>
@@ -1658,7 +1658,7 @@ export default function App() {
                         <h3>{item.title}</h3>
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
-                        {item.storage_path && <button type="button" className="material-link library-open-button" onClick={() => openLibraryFile(item.storage_path)}><Download size={15} /> Open / download</button>}
+                        {item.storage_path && <button type="button" className="material-link library-open-button" onClick={() => openLibraryFile(item.storage_path)}><Download size={15} /> Open / download</button>}<small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
                         {resourceUrl && <a className="material-link" href={resourceUrl} target="_blank" rel="noopener noreferrer">Open Moodle resource ↗</a>}
                       </article>
                     );
