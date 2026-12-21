@@ -258,7 +258,7 @@ export default function App() {
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !userId || !selectedFile || !uploadCourseId) return;
-    if (!/\\.(pdf|doc|docx|ppt|pptx|txt|png|jpe?g)$/i.test(selectedFile.name)) {
+    if (!/\.(pdf|doc|docx|ppt|pptx|txt|png|jpe?g)$/i.test(selectedFile.name)) {
       setUploadMessage('Choose a PDF, Word, PowerPoint, TXT or image file.');
       return;
     }
@@ -281,7 +281,7 @@ export default function App() {
     const { error: recordError } = await supabase.from('course_materials').insert({
       user_id: userId,
       course_id: uploadCourseId,
-      title: selectedFile.name.replace(/\\.[^.]+$/, ''),
+      title: selectedFile.name.replace(/\.[^.]+$/, ''),
       material_type: uploadType,
       week_label: uploadWeek.trim() || null,
       source_url: null,
