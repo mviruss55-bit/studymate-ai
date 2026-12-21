@@ -48,6 +48,27 @@ const mobileNav = nav.slice(0, 5);
 
 type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
+const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function compareStudyOrder(a: string | null | undefined, b: string | null | undefined) {
+  const left = String(a || '').trim();
+  const right = String(b || '').trim();
+  const leftNumber = left.match(/(?:week|topic|module)\\s*(\\d+)/i);
+  const rightNumber = right.match(/(?:week|topic|module)\\s*(\\d+)/i);
+  if (leftNumber && rightNumber) {
+    const difference = Number(leftNumber[1]) - Number(rightNumber[1]);
+    if (difference) return difference;
+  } else if (leftNumber) return -1;
+  else if (rightNumber) return 1;
+  return studyCollator.compare(left, right);
+}
+
+function compareNoteSections(a: GeneratedNoteSection, b: GeneratedNoteSection) {
+  return compareStudyOrder(a.weekLabel || a.title || a.sourceTitle, b.weekLabel || b.title || b.sourceTitle)
+    || studyCollator.compare(a.sourceTitle || '', b.sourceTitle || '');
+}
+
+
 async function extractStudyText(file: File): Promise<string> {
   const extension = file.name.split('.').pop()?.toLowerCase();
   if (extension === 'txt') return (await file.text()).trim();
@@ -337,7 +358,11 @@ export default function App() {
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
-      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id), noteSection];
+      const sameDocument = (section: GeneratedNoteSection) =>
+        String(section.sourceTitle || '').trim().replace(/\\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
+        && String(section.materialType || '') === uploadType
+        && String(section.weekLabel || '') === String(effectiveWeekLabel || '');
+      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection].sort(compareNoteSections);
       const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
       const { error: noteSaveError } = await supabase.from('master_notes').upsert({ user_id: userId, course_id: uploadCourseId, title: (course?.title || 'Course') + ' — Master Notes', body: noteBody, revision: (existingNotes?.revision || 0) + 1 }, { onConflict: 'user_id,course_id' });
       if (noteSaveError) throw noteSaveError;
@@ -408,7 +433,7 @@ export default function App() {
 
       setSectionLoading(true);
 
-      const [assignmentResult, tutorialResult, notesResult] =
+      const [assignmentResult, tutorialResult, materialResult, notesResult] =
         await Promise.all([
           supabase
             .from('assignments')
@@ -423,6 +448,12 @@ export default function App() {
             .order('created_at', { ascending: true }),
 
           supabase
+            .from('course_materials')
+            .select('id, title, material_type, week_label, content_text, created_at')
+            .eq('course_id', selectedCourseId)
+            .order('created_at', { ascending: true }),
+
+          supabase
             .from('master_notes')
             .select('id, title, body, revision, updated_at')
             .eq('course_id', selectedCourseId)
@@ -432,7 +463,18 @@ export default function App() {
       if (cancelled) return;
 
       setAssignments(assignmentResult.data ?? []);
-      setTutorials(tutorialResult.data ?? []);
+      const uploadedLearningMaterials = (materialResult.data ?? [])
+        .filter(item => item.material_type !== 'Assignment brief')
+        .map(item => ({
+          id: 'material-' + item.id,
+          title: item.title,
+          instructions: item.content_text ? item.content_text.slice(0, 260) : 'Uploaded ' + (item.material_type || 'learning material') + '. Open it from the Lecture Library.',
+          week_label: item.week_label || item.material_type || 'Learning material',
+          due_at: null,
+          status: 'available'
+        }));
+      setTutorials([...(tutorialResult.data ?? []), ...uploadedLearningMaterials]
+        .sort((a, b) => compareStudyOrder(a.week_label || a.title, b.week_label || b.title) || studyCollator.compare(a.title || '', b.title || '')));
       setMasterNotes(notesResult.data ?? null);
       setSectionLoading(false);
     }
