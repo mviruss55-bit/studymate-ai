@@ -1804,7 +1804,6 @@ footer span {
   --glass-edge: rgba(255,255,255,.72);
   --glass-highlight: rgba(255,255,255,.58);
   --glass-shadow: 0 18px 48px rgba(35,52,82,.13);
-  --glass-blur:  thirty;
 }
 body {
   background:
