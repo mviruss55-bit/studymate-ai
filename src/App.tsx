@@ -1005,14 +1005,19 @@ export default function App() {
                     <span className="moodle-guide-summary-mark">＋</span>
                   </summary>
                   <div className="moodle-steps moodle-guide-wide">
-                      <h4>Connect StudyMate AI to Zikura Moodle</h4>
+                      <h4>Get your Zikura Moodle token — follow these steps</h4>
+                      <p>First, sign in to your student Moodle account. Then open the token page using the button below.</p>
+                      <a className="moodle-token-link moodle-token-link-primary" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">
+                        1. Open Zikura Moodle — Create token page ↗
+                      </a>
                       <ol>
-                        <li>Open <a href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle</a> and sign in with your own student username and password.</li>
-                        <li>On this page, tap <strong>Open Moodle token settings</strong> below. It opens the token page in Moodle.</li>
-                        <li>On the token page, tap <strong>Create token</strong> (or the equivalent button shown by Moodle).</li>
-                        <li>For the token name, enter <strong>StudyMate AI</strong>.</li>
-                        <li>In the <strong>Service</strong> list, select <strong>StudyMate AI</strong>. Do not choose a different service.</li>
-                        <li>Save/create the token. Copy the token Moodle displays, return to StudyMate, paste it into the Moodle connection box above, then tap <strong>Connect Moodle</strong>.</li>
+                        <li>Sign in with your <strong>Zikura student username and password</strong> if Moodle asks you to log in.</li>
+                        <li>On the <strong>Manage tokens</strong> page, tap <strong>Create token</strong>.</li>
+                        <li>In <strong>Token name</strong>, type <strong>StudyMate AI</strong>.</li>
+                        <li>Open the <strong>Service</strong> dropdown and choose <strong>StudyMate AI</strong>.</li>
+                        <li>Tap <strong>Save</strong> or <strong>Create token</strong> to generate it.</li>
+                        <li>Moodle will show your new token. Tap <strong>Copy</strong> (or select and copy the full token).</li>
+                        <li>Return to StudyMate AI, paste the token into the <strong>Moodle connection</strong> box at the top of Home, then tap <strong>Connect Moodle</strong>.</li>
                       </ol>
                       <div className="moodle-permissions">
                         <h4>What must be enabled for StudyMate AI</h4>
@@ -1026,9 +1031,6 @@ export default function App() {
                         </ul>
                         <p className="moodle-security-note">If StudyMate AI is missing from the Service list, or Moodle says a required function is not authorised, the Moodle administrator must configure the external service and enable the functions above. Students cannot enable these permissions themselves.</p>
                       </div>
-                      <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">
-                        Open Moodle token settings ↗
-                      </a>
                       <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
                   </div>
                 </details>
