@@ -190,13 +190,12 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
 }
 function detectExplicitDueDate(text: string): string | null {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
-  const keyword = '(?:due date|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
-  const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*(' +
-    '\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|' +
-    '\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|' +
-    '(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})', 'i');
-  const match = text.match(datePattern);
-  if (!match) return null;
+  const keyword = '(?:due dates?|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
+  const dateValue = '(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})';
+  const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*' + dateValue, 'ig');
+  const matches = Array.from(text.matchAll(datePattern));
+  if (matches.length !== 1) return null;
+  const match = matches[0];
   const value = match[1].replace(/(\d)(st|nd|rd|th)/i, '$1').replace(',', '').trim();
   let year: number, month: number, day: number;
   if (/^\d{4}-/.test(value)) {
@@ -310,7 +309,7 @@ export default function App() {
       assignmentsAdded++;
     }
 
-    const materialById = new Map(materials.map(material => [material.id, material]));
+    const materialById = new Map(materials.map(material => [material.id, material] as const));
     for (const note of notesResult.data ?? []) {
       const body = note.body && typeof note.body === 'object' ? note.body as any : {};
       const sections = Array.isArray(body.sections) ? body.sections : [];
@@ -595,8 +594,10 @@ export default function App() {
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
-      const eligibleExistingSections = existingSections.filter(section => isMasterNotesMaterialType(String(section.materialType || '')));
-      const shouldAddToMasterNotes = isMasterNotesMaterialType(detectedMaterialType);
+      const eligibleExistingSections = existingSections.filter(section =>
+        isMasterNotesMaterialType(String(section.materialType || ''), String(section.sourceTitle || section.title || ''), '')
+      );
+      const shouldAddToMasterNotes = isMasterNotesMaterialType(detectedMaterialType, documentTitle, extractedText);
       const noteSection = shouldAddToMasterNotes
         ? buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id)
         : null;
