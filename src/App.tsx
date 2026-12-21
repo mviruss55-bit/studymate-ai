@@ -606,7 +606,7 @@ export default function App() {
           confirmationRequested
             ? 'Your account has been created and a verification email has been requested. Check your inbox and spam folder, verify your email, then sign in.'
             : emailVerificationNotEnabled
-              ? 'Your account was created, but Moodle-style email verification is not enabled for this app. No verification email was sent. Please ask the StudyMate administrator to enable email confirmations in Supabase Auth.'
+              ? 'Your account was created, but email verification is not enabled for this app. No verification email was sent. Please ask the StudyMate administrator to enable email confirmations in Supabase Auth.'
               : 'This email may already be registered. Try signing in or use password recovery.'
         );
         if (result.data.user) setAuthNotification(true);
@@ -895,7 +895,7 @@ export default function App() {
         <div className="sidebottom">
           <span className="statusdot" />
           {session ? 'Student account active' : 'Not signed in'}
-          <small>Zikura Moodle workspace</small>
+          <small>Your personal learning workspace</small>
         </div>
 
       </aside>
