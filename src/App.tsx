@@ -404,10 +404,15 @@ export default function App() {
         const assignmentDescription = detectedDueAt
           ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
           : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.';
-        const { error: assignmentUpdateError } = await supabase.from('assignments')
-          .update({ description: assignmentDescription, due_at: detectedDueAt })
-          .eq('source_material_id', material.id)
-          .eq('user_id', userId);
+        const { error: assignmentUpdateError } = await supabase.from('assignments').upsert({
+          user_id: userId,
+          course_id: uploadCourseId,
+          source_material_id: material.id,
+          title: documentTitle,
+          description: assignmentDescription,
+          due_at: detectedDueAt,
+          status: 'not_started'
+        }, { onConflict: 'source_material_id' });
         if (assignmentUpdateError) throw assignmentUpdateError;
       }
       setSelectedFile(null);
