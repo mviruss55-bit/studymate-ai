@@ -4,7 +4,7 @@ import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
-  Clock, RefreshCw, NotebookPen
+  Clock, RefreshCw, NotebookPen, UserRound, Mail, Save, ShieldCheck
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -60,6 +60,14 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
   const [authNotification, setAuthNotification] = useState(false);
+  const [userEmail, setUserEmail] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
 
   const [moodleToken, setMoodleToken] = useState('');
   const [moodleConnecting, setMoodleConnecting] = useState(false);
@@ -98,6 +106,7 @@ export default function App() {
 
       setSession(!!data.session);
       setUserId(data.session?.user.id ?? null);
+      setUserEmail(data.session?.user.email ?? '');
       setAuthReady(true);
     });
 
@@ -105,6 +114,8 @@ export default function App() {
       (_event, currentSession) => {
         setSession(!!currentSession);
         setUserId(currentSession?.user.id ?? null);
+        setUserEmail(currentSession?.user.email ?? '');
+        setProfileOpen(false);
         setAuthReady(true);
       }
     );
@@ -162,6 +173,28 @@ export default function App() {
     return () => {
       cancelled = true;
     };
+  }, [userId]);
+
+  // Load the signed-in student's editable profile.
+  useEffect(() => {
+    if (!supabase || !userId) {
+      setProfileName('');
+      return;
+    }
+    let cancelled = false;
+    async function loadProfile() {
+      if (!supabase) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', userId)
+        .maybeSingle();
+      if (!cancelled) {
+        setProfileName(data?.display_name ?? '');
+      }
+    }
+    loadProfile();
+    return () => { cancelled = true; };
   }, [userId]);
 
   // Read only the current student's Moodle connection status.
@@ -421,6 +454,33 @@ export default function App() {
     }
   }
 
+  async function saveProfile() {
+    if (!supabase || !userId) return;
+    setProfileSaving(true);
+    setProfileMessage('');
+    const { error } = await supabase.from('profiles').upsert({
+      id: userId,
+      display_name: profileName.trim() || null,
+      updated_at: new Date().toISOString()
+    });
+    setProfileMessage(error ? `Could not save profile: ${error.message}` : 'Profile saved successfully.');
+    setProfileSaving(false);
+  }
+
+  async function updatePassword() {
+    if (!supabase) return;
+    if (newPassword.length < 8) {
+      setPasswordMessage('Use at least 8 characters for your new password.');
+      return;
+    }
+    setPasswordSaving(true);
+    setPasswordMessage('');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordMessage(error ? `Could not update password: ${error.message}` : 'Password updated successfully.');
+    if (!error) setNewPassword('');
+    setPasswordSaving(false);
+  }
+
   async function signOut() {
     if (!supabase) return;
 
@@ -651,9 +711,33 @@ export default function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
 
-          <button className="profile">
-            {email ? email.charAt(0).toUpperCase() : 'S'}
-          </button>
+          <div className="profile-area">
+            <button
+              className="profile"
+              type="button"
+              onClick={() => setProfileOpen(open => !open)}
+              aria-label="Open profile menu"
+              aria-haspopup="menu"
+              aria-expanded={profileOpen}
+              title="My profile"
+            >
+              {(profileName || userEmail || 'S').charAt(0).toUpperCase()}
+            </button>
+            {profileOpen && (
+              <div className="profile-menu" role="menu">
+                <div className="profile-menu-heading">
+                  <span className="profile-menu-avatar">{(profileName || userEmail || 'S').charAt(0).toUpperCase()}</span>
+                  <span><strong>{profileName || 'Student account'}</strong><small>{userEmail}</small></span>
+                </div>
+                <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); setProfileMessage(''); navigate('Settings'); }}>
+                  <UserRound size={16} /> My profile & settings
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); signOut(); }}>
+                  <LogIn size={16} /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </header>
 
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
@@ -1027,13 +1111,48 @@ export default function App() {
             )}
 
             {/* OTHER WORKSPACE PAGES */}
-            {['Assignments', 'Lecture Library', 'Study Room', 'Settings'].includes(page) && (
+            {page === 'Settings' && (
+              <div className="settings-stack">
+                <section className="authcard glass-hover settings-card">
+                  <div className="settings-card-heading">
+                    <div className="authicon"><UserRound /></div>
+                    <div><h2>Personal profile</h2><p>Manage the name shown in your StudyMate account.</p></div>
+                  </div>
+                  <label className="settings-label" htmlFor="profile-display-name">Display name</label>
+                  <input id="profile-display-name" className="settings-input" value={profileName} onChange={event => setProfileName(event.target.value)} placeholder="Enter your name" maxLength={80} />
+                  <label className="settings-label" htmlFor="profile-email">Account email</label>
+                  <div className="settings-readonly" id="profile-email"><Mail size={16} /> {userEmail || 'Email unavailable'}</div>
+                  <button className="primary settings-save" type="button" onClick={saveProfile} disabled={profileSaving}>
+                    <Save size={16} /> {profileSaving ? 'Saving…' : 'Save profile'}
+                  </button>
+                  {profileMessage && <p className="settings-feedback" role="status">{profileMessage}</p>}
+                </section>
+                <section className="authcard glass-hover settings-card">
+                  <div className="settings-card-heading">
+                    <div className="authicon"><ShieldCheck /></div>
+                    <div><h2>Security</h2><p>Change your StudyMate account password.</p></div>
+                  </div>
+                  <label className="settings-label" htmlFor="new-account-password">New password</label>
+                  <input id="new-account-password" className="settings-input" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 8 characters" />
+                  <button className="secondary settings-save" type="button" onClick={updatePassword} disabled={passwordSaving || !newPassword}>
+                    {passwordSaving ? 'Updating…' : 'Update password'}
+                  </button>
+                  {passwordMessage && <p className="settings-feedback" role="status">{passwordMessage}</p>}
+                </section>
+                <section className="authcard glass-hover settings-card settings-signout">
+                  <div><h2>Sign out</h2><p>End this session on this device.</p></div>
+                  <button className="secondary" type="button" onClick={signOut}>Sign out</button>
+                </section>
+              </div>
+            )}
+
+            {['Assignments', 'Lecture Library', 'Study Room'].includes(page) && (
               <div className="authcard glass-hover">
                 <div className="authicon"><Sparkles /></div>
                 <h2>{page}</h2>
                 <p>
-                  This section will be connected to your course data
-                  as we complete the next implementation stages.
+                  This section is not connected to live course data yet.
+                  Connect and sync Moodle before using these tools.
                 </p>
               </div>
             )}
