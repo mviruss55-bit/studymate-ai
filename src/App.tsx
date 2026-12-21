@@ -333,32 +333,38 @@ export default function App() {
     setMoodleConnecting(true);
     setMoodleMessage('');
 
-    const { data, error } = await supabase.functions.invoke('moodle-connect', {
-      body: { token },
-    });
+    try {
+      const { data, error } = await supabase.functions.invoke('moodle-connect', {
+        body: { token },
+      });
 
-    if (error) {
-      let detail = error.message;
-      const context = (error as any).context;
-      if (context instanceof Response) {
-        const payload = await context.clone().json().catch(() => null);
-        if (typeof payload?.error === 'string') detail = payload.error;
+      if (error) {
+        let detail = error.message || 'Moodle connection failed.';
+        const context = (error as any).context;
+        if (context instanceof Response) {
+          const payload = await context.clone().json().catch(() => null);
+          if (typeof payload?.error === 'string') detail = payload.error;
+          else if (typeof payload?.message === 'string') detail = payload.message;
+        }
+        setMoodleMessage(detail);
+        return;
       }
-      setMoodleMessage(detail);
-      setMoodleConnecting(false);
-      return;
-    }
 
-    if (data?.connected) {
+      if (!data?.connected) {
+        setMoodleMessage(data?.error || 'Moodle could not be connected. Check the token and authorised Moodle service functions.');
+        return;
+      }
+
       setMoodleConnected(true);
       setMoodleToken('');
       setMoodleMessage(data.message || 'Moodle connected successfully.');
       await syncMoodle();
-    } else {
-      setMoodleMessage(data?.error || 'Moodle could not be connected.');
+    } catch (error) {
+      console.error('Moodle connection request failed:', error);
+      setMoodleMessage('A network or server error interrupted the connection. Check your internet connection and try again.');
+    } finally {
+      setMoodleConnecting(false);
     }
-
-    setMoodleConnecting(false);
   }
 
   // Load the selected course's own content.
