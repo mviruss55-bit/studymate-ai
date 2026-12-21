@@ -40,6 +40,18 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+function safeMoodleResourceUrl(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.origin === 'https://moodle.zikura.edu.mv'
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 function isValidPage(value: unknown): value is Page {
   return [
     ...nav.map(item => item.name),
@@ -86,6 +98,10 @@ export default function App() {
   const [tutorials, setTutorials] = useState<any[]>([]);
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
+  const [allAssignments, setAllAssignments] = useState<any[]>([]);
+  const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
+  const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState('');
 
   const mobileIndex = Math.max(
     0,
@@ -315,6 +331,37 @@ export default function App() {
     };
   }, [userId, selectedCourseId]);
 
+  // Load real assignment and lecture-library records for the current student.
+  useEffect(() => {
+    if (!supabase || !userId || !['Assignments', 'Lecture Library'].includes(page)) return;
+    let cancelled = false;
+    async function loadWorkspacePage() {
+      if (!supabase) return;
+      setWorkspaceLoading(true);
+      setWorkspaceError('');
+      if (page === 'Assignments') {
+        const { data, error } = await supabase
+          .from('assignments')
+          .select('id, title, description, due_at, status, personal_notes, course_id, courses(title)')
+          .order('due_at', { ascending: true, nullsFirst: false });
+        if (cancelled) return;
+        if (error) setWorkspaceError(error.message);
+        setAllAssignments(data ?? []);
+      } else {
+        const { data, error } = await supabase
+          .from('course_materials')
+          .select('id, title, material_type, week_label, source_url, content_text, course_id, courses(title)')
+          .order('created_at', { ascending: false });
+        if (cancelled) return;
+        if (error) setWorkspaceError(error.message);
+        setLibraryMaterials(data ?? []);
+      }
+      setWorkspaceLoading(false);
+    }
+    loadWorkspacePage();
+    return () => { cancelled = true; };
+  }, [userId, page]);
+
   // Browser navigation.
   useEffect(() => {
     const currentPage = window.history.state?.studyMatePage;
@@ -452,6 +499,16 @@ export default function App() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function updateAssignmentStatus(id: string, status: string) {
+    if (!supabase) return;
+    const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
+    if (error) {
+      setWorkspaceError(`Could not update assignment: ${error.message}`);
+      return;
+    }
+    setAllAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
   }
 
   async function saveProfile() {
@@ -1146,14 +1203,70 @@ export default function App() {
               </div>
             )}
 
-            {['Assignments', 'Lecture Library', 'Study Room'].includes(page) && (
+            {page === 'Assignments' && (
+              <>
+                <div className="sectionhead">
+                  <div><h2>Your assignments</h2><p>Deadlines and progress saved to your StudyMate account.</p></div>
+                  <span className="pill">{allAssignments.length} total</span>
+                </div>
+                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
+                {workspaceError && <div className="notice">{workspaceError}</div>}
+                {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Assignments will appear here after they are synced from your Moodle courses.</p></div>
+                )}
+                <div className="gridcards">
+                  {allAssignments.map(item => (
+                    <article className="tile glass-hover" key={item.id}>
+                      <div className="tileicon"><CalendarDays /></div>
+                      <h3>{item.title}</h3>
+                      <p>{item.courses?.title || 'Course'}{item.description ? ` · ${item.description}` : ''}</p>
+                      <small className="muted">Due: {formatDate(item.due_at)}</small>
+                      <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
+                      <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
+                        <option value="not_started">Not started</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="completed">Completed</option>
+                      </select>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {page === 'Lecture Library' && (
+              <>
+                <div className="sectionhead">
+                  <div><h2>Your lecture materials</h2><p>Resources organised by the course they belong to.</p></div>
+                  <span className="pill">{libraryMaterials.length} materials</span>
+                </div>
+                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading lecture materials…</div>}
+                {workspaceError && <div className="notice">{workspaceError}</div>}
+                {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Lecture files and resources will appear here when Moodle course materials are synced.</p></div>
+                )}
+                <div className="gridcards">
+                  {libraryMaterials.map(item => {
+                    const resourceUrl = safeMoodleResourceUrl(item.source_url);
+                    return (
+                      <article className="tile glass-hover" key={item.id}>
+                        <div className="tileicon"><FileText /></div>
+                        <h3>{item.title}</h3>
+                        <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
+                        {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
+                        {resourceUrl && <a className="material-link" href={resourceUrl} target="_blank" rel="noopener noreferrer">Open Moodle resource ↗</a>}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {page === 'Study Room' && (
               <div className="authcard glass-hover">
                 <div className="authicon"><Sparkles /></div>
-                <h2>{page}</h2>
-                <p>
-                  This section is not connected to live course data yet.
-                  Connect and sync Moodle before using these tools.
-                </p>
+                <h2>Your study room is being prepared</h2>
+                <p>AI explanations, summaries and revision tools will be enabled once the StudyMate AI service is connected. Your course content will remain private.</p>
               </div>
             )}
 
