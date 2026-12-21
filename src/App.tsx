@@ -4,7 +4,8 @@ import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
-  Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut
+  Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut,
+  UploadCloud, FolderPlus, Download
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -106,6 +107,17 @@ export default function App() {
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
+  const [newCourseTitle, setNewCourseTitle] = useState('');
+  const [newCourseCode, setNewCourseCode] = useState('');
+  const [creatingCourse, setCreatingCourse] = useState(false);
+  const [showCreateCourse, setShowCreateCourse] = useState(false);
+  const [uploadCourseId, setUploadCourseId] = useState('');
+  const [uploadType, setUploadType] = useState('Lecture notes');
+  const [uploadWeek, setUploadWeek] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [librarySearch, setLibrarySearch] = useState('');
 
   const mobileIndex = Math.max(
     0,
@@ -216,6 +228,87 @@ export default function App() {
       cancelled = true;
     };
   }, [userId, syncRevision]);
+
+
+  async function createManualCourse(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !userId || !newCourseTitle.trim()) return;
+    setCreatingCourse(true);
+    setUploadMessage('');
+    const { data, error } = await supabase.from('courses').insert({
+      user_id: userId,
+      title: newCourseTitle.trim(),
+      course_code: newCourseCode.trim() || null,
+      description: null,
+      source: 'manual',
+      last_synced_at: null
+    }).select('id, title, course_code, description, source, last_synced_at').single();
+    if (error) setUploadMessage(error.message);
+    else if (data) {
+      setCourses(current => [...current, data].sort((a, b) => a.title.localeCompare(b.title)));
+      setUploadCourseId(data.id);
+      setNewCourseTitle('');
+      setNewCourseCode('');
+      setShowCreateCourse(false);
+      setUploadMessage('Course created. You can upload its materials now.');
+    }
+    setCreatingCourse(false);
+  }
+
+  async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !userId || !selectedFile || !uploadCourseId) return;
+    if (!/\\.(pdf|doc|docx|ppt|pptx|txt|png|jpe?g)$/i.test(selectedFile.name)) {
+      setUploadMessage('Choose a PDF, Word, PowerPoint, TXT or image file.');
+      return;
+    }
+    if (selectedFile.size > 25 * 1024 * 1024) {
+      setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.');
+      return;
+    }
+    setUploadingFile(true);
+    setUploadMessage('');
+    const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
+    const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
+      cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream'
+    });
+    if (storageError) {
+      setUploadMessage(storageError.message);
+      setUploadingFile(false);
+      return;
+    }
+    const { error: recordError } = await supabase.from('course_materials').insert({
+      user_id: userId,
+      course_id: uploadCourseId,
+      title: selectedFile.name.replace(/\\.[^.]+$/, ''),
+      material_type: uploadType,
+      week_label: uploadWeek.trim() || null,
+      source_url: null,
+      storage_path: storagePath,
+      content_text: null
+    });
+    if (recordError) {
+      await supabase.storage.from('studymate-files').remove([storagePath]);
+      setUploadMessage(recordError.message);
+    } else {
+      setSelectedFile(null);
+      setUploadWeek('');
+      setUploadMessage('Upload complete. Your document is saved in your private library.');
+      setSyncRevision(value => value + 1);
+    }
+    setUploadingFile(false);
+  }
+
+  async function openLibraryFile(storagePath: string) {
+    if (!supabase) return;
+    const { data, error } = await supabase.storage.from('studymate-files').createSignedUrl(storagePath, 60);
+    if (error || !data?.signedUrl) {
+      setUploadMessage(error?.message || 'Could not open this file.');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  }
 
   // Load the signed-in student's editable profile.
   useEffect(() => {
@@ -433,7 +526,7 @@ export default function App() {
       } else {
         const { data, error } = await supabase
           .from('course_materials')
-          .select('id, title, material_type, week_label, source_url, content_text, course_id, courses(title)')
+          .select('id, title, material_type, week_label, source_url, storage_path, content_text, course_id, courses(title)')
           .order('created_at', { ascending: false });
         if (cancelled) return;
         if (error) setWorkspaceError(error.message);
@@ -1434,23 +1527,81 @@ export default function App() {
             {page === 'Lecture Library' && (
               <>
                 <div className="sectionhead">
-                  <div><h2>Your lecture materials</h2><p>Resources organised by the course they belong to.</p></div>
+                  <div><h2>Your lecture library</h2><p>Upload and organise your study materials by course.</p></div>
                   <span className="pill">{libraryMaterials.length} materials</span>
+                </div>
+                <section className="library-upload-panel">
+                  <div className="library-panel-heading">
+                    <div className="library-panel-icon"><UploadCloud size={21} /></div>
+                    <div><h3>Upload a document</h3><p>PDF, Word, PowerPoint, TXT or image · up to 25 MB</p></div>
+                  </div>
+                  {courses.length === 0 && !coursesLoading ? (
+                    <div className="library-empty-course">
+                      <p>Create a course first, then add its lecture files and resources.</p>
+                      <button type="button" className="primary-button" onClick={() => setShowCreateCourse(true)}><FolderPlus size={16} /> Create your first course</button>
+                    </div>
+                  ) : (
+                    <form className="library-upload-form" onSubmit={uploadLibraryFile}>
+                      <label>Course
+                        <select className="settings-input" value={uploadCourseId} onChange={event => setUploadCourseId(event.target.value)} required>
+                          <option value="">Choose a course</option>
+                          {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
+                        </select>
+                      </label>
+                      <div className="library-form-row">
+                        <label>Document type
+                          <select className="settings-input" value={uploadType} onChange={event => setUploadType(event.target.value)}>
+                            <option>Lecture notes</option><option>Slides</option><option>Reading material</option><option>Assignment brief</option><option>Past paper</option><option>Other</option>
+                          </select>
+                        </label>
+                        <label>Week / topic (optional)
+                          <input className="settings-input" value={uploadWeek} onChange={event => setUploadWeek(event.target.value)} placeholder="e.g. Week 1" />
+                        </label>
+                      </div>
+                      <label className="library-file-picker">Choose a file
+                        <input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" onChange={event => setSelectedFile(event.target.files?.[0] ?? null)} required />
+                      </label>
+                      {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
+                      <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile || !uploadCourseId}>
+                        {uploadingFile ? <><RefreshCw size={16} className="spin" /> Uploading…</> : <><UploadCloud size={16} /> Upload to library</>}
+                      </button>
+                    </form>
+                  )}
+                  {uploadMessage && <p className="library-feedback" role="status">{uploadMessage}</p>}
+                </section>
+                <section className="library-course-tools">
+                  <div><h3>Your courses</h3><p>Keep manually added courses alongside Moodle courses.</p></div>
+                  <button type="button" className="secondary-button" onClick={() => setShowCreateCourse(value => !value)}><FolderPlus size={16} /> Add course</button>
+                </section>
+                {showCreateCourse && (
+                  <form className="library-create-course" onSubmit={createManualCourse}>
+                    <label>Course name<input className="settings-input" value={newCourseTitle} onChange={event => setNewCourseTitle(event.target.value)} placeholder="e.g. Human Resource Development" required maxLength={120} /></label>
+                    <label>Course code (optional)<input className="settings-input" value={newCourseCode} onChange={event => setNewCourseCode(event.target.value)} placeholder="e.g. HRM101" maxLength={40} /></label>
+                    <button type="submit" className="primary-button" disabled={creatingCourse || !newCourseTitle.trim()}>{creatingCourse ? 'Creating…' : 'Create course'}</button>
+                  </form>
+                )}
+                <div className="library-search-row">
+                  <label className="library-search"><Search size={17} /><input value={librarySearch} onChange={event => setLibrarySearch(event.target.value)} placeholder="Search your documents…" /></label>
+                  <span className="muted">{libraryMaterials.length} saved</span>
                 </div>
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading lecture materials…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
                 {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Lecture files and resources will appear here when Moodle course materials are synced.</p></div>
+                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first Moodle download to start building your personal study library.</p></div>
                 )}
                 <div className="gridcards">
-                  {libraryMaterials.map(item => {
+                  {libraryMaterials.filter(item => {
+                    const term = librarySearch.trim().toLowerCase();
+                    return !term || [item.title, item.material_type, item.week_label, item.courses?.title].some(value => String(value || '').toLowerCase().includes(term));
+                  }).map(item => {
                     const resourceUrl = safeMoodleResourceUrl(item.source_url);
                     return (
-                      <article className="tile glass-hover" key={item.id}>
+                      <article className="tile glass-hover library-material-card" key={item.id}>
                         <div className="tileicon"><FileText /></div>
                         <h3>{item.title}</h3>
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
+                        {item.storage_path && <button type="button" className="material-link library-open-button" onClick={() => openLibraryFile(item.storage_path)}><Download size={15} /> Open / download</button>}
                         {resourceUrl && <a className="material-link" href={resourceUrl} target="_blank" rel="noopener noreferrer">Open Moodle resource ↗</a>}
                       </article>
                     );
