@@ -103,11 +103,21 @@ async function extractStudyText(file: File): Promise<string> {
 }
 
 
+function isAssessmentDocument(title = '', materialType = '', text = ''): boolean {
+  const name = String(title || '').toLowerCase();
+  const type = String(materialType || '').toLowerCase();
+  const content = String(text || '').slice(0, 12000).toLowerCase();
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
+  if (/assignment|coursework|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
+  if (/assignment brief|assignment task|assignment question|assessment brief|assessment task|coursework brief|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
+  if (/assignment brief|past paper|assessment|coursework|submission|answer guide/.test(type)) return true;
+  return false;
+}
+
 function detectMaterialType(fileName: string, text = ''): string {
   const name = fileName.toLowerCase();
   const content = text.slice(0, 30000).toLowerCase();
-  if (/past.?paper|exam paper|question paper|final exam|mid.?term/.test(name) || /past paper|examination paper|sample examination|practice exam/.test(content)) return 'Past paper';
-  if (/assignment|coursework|assessment|brief|written.?report|report.?assignment|presentation.?assessment|test|quiz/.test(name) || /assignment brief|assessment brief|assignment task|coursework brief|submission requirements|assessment criteria|written report assignment|presentation assessment|test assessment|quiz assessment/.test(content)) return 'Assignment brief';
+  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|exam(ination)? paper|question paper|mid.?term|final exam/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
   if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
@@ -115,10 +125,14 @@ function detectMaterialType(fileName: string, text = ''): string {
 }
 function detectAssignmentKind(title = '', description = ''): string {
   const value = (title + ' ' + description).toLowerCase();
-  if (/presentation|presenting|powerpoint|\bpptx?\b|slides/.test(value)) return 'Presentation';
-  if (/written report|report writing|research report|individual report|group report/.test(value)) return 'Written report';
-  if (/test|quiz|mid.?term|final exam|examination/.test(value)) return 'Test';
-  if (/essay|written|report|coursework|assignment/.test(value)) return 'Written report';
+  const hasPresentation = /presentation|presenting|powerpoint|\bpptx?\b|slides/.test(value);
+  const hasReport = /written report|report writing|research report|individual report|group report|essay/.test(value);
+  const hasTest = /test|quiz|mid.?term|final exam|examination/.test(value);
+  const kinds = [hasPresentation, hasReport, hasTest].filter(Boolean).length;
+  if (kinds > 1) return 'Assignment';
+  if (hasPresentation) return 'Presentation';
+  if (hasReport) return 'Written report';
+  if (hasTest) return 'Test';
   return 'Assignment';
 }
 
@@ -133,8 +147,8 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
   return dueDay < today ? 'Overdue' : dueDay.getTime() === today.getTime() ? 'Due today' : 'Upcoming';
 }
 
-function isMasterNotesMaterialType(materialType: string): boolean {
-  return !['Assignment brief', 'Past paper'].includes(materialType);
+function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
+  return !isAssessmentDocument(title, materialType, text);
 }
 
 function detectWeekLabel(fileName: string, text = ''): string | null {
@@ -250,11 +264,99 @@ export default function App() {
   const [passwordMessage, setPasswordMessage] = useState('');
 
   const [syncRevision, setSyncRevision] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState('');
 
-  function refreshWorkspace() {
+  async function reconcileWorkspaceData(targetUserId: string) {
+    if (!supabase) throw new Error('StudyMate backend is not configured.');
+
+    const [materialsResult, assignmentsResult, notesResult] = await Promise.all([
+      supabase.from('course_materials')
+        .select('id, course_id, title, material_type, week_label, content_text')
+        .eq('user_id', targetUserId),
+      supabase.from('assignments')
+        .select('id, source_material_id')
+        .eq('user_id', targetUserId),
+      supabase.from('master_notes')
+        .select('id, course_id, title, body, revision')
+        .eq('user_id', targetUserId)
+    ]);
+    if (materialsResult.error) throw materialsResult.error;
+    if (assignmentsResult.error) throw assignmentsResult.error;
+    if (notesResult.error) throw notesResult.error;
+
+    const materials = materialsResult.data ?? [];
+    const assignmentRows = assignmentsResult.data ?? [];
+    const existingSourceIds = new Set(assignmentRows.map(row => row.source_material_id).filter(Boolean));
+    let assignmentsAdded = 0;
+    let notesCleaned = 0;
+
+    for (const material of materials) {
+      if (!isAssessmentDocument(material.title, material.material_type || '', material.content_text || '')) continue;
+      if (existingSourceIds.has(material.id)) continue;
+      const kind = detectAssignmentKind(material.title, material.content_text || '');
+      const description = 'Automatically recovered from an uploaded assessment document. Type: ' + kind + '. Please check the original document and enter the official deadline.';
+      const { error } = await supabase.from('assignments').insert({
+        user_id: targetUserId,
+        course_id: material.course_id,
+        source_material_id: material.id,
+        title: material.title,
+        description,
+        due_at: null,
+        status: 'not_started'
+      });
+      if (error) throw error;
+      existingSourceIds.add(material.id);
+      assignmentsAdded++;
+    }
+
+    const materialById = new Map(materials.map(material => [material.id, material]));
+    for (const note of notesResult.data ?? []) {
+      const body = note.body && typeof note.body === 'object' ? note.body as any : {};
+      const sections = Array.isArray(body.sections) ? body.sections : [];
+      const keptSections = sections.filter((section: any) => {
+        const source = materialById.get(String(section.sourceMaterialId || ''));
+        if (source) return isMasterNotesMaterialType(source.material_type || '', source.title || '', source.content_text || '');
+        return isMasterNotesMaterialType(section.materialType || '', section.sourceTitle || section.title || '', '');
+      });
+      if (keptSections.length === sections.length) continue;
+      const cleanedBody = {
+        ...body,
+        generatedAt: new Date().toISOString(),
+        sourceCount: keptSections.length,
+        sections: keptSections
+      };
+      const { error } = await supabase.from('master_notes').update({
+        body: cleanedBody,
+        revision: (note.revision || 0) + 1
+      }).eq('id', note.id).eq('user_id', targetUserId);
+      if (error) throw error;
+      notesCleaned += sections.length - keptSections.length;
+    }
+
+    return { assignmentsAdded, notesCleaned };
+  }
+
+  async function refreshWorkspace() {
+    if (!userId || refreshing) return;
+    setRefreshing(true);
+    setRefreshMessage('Checking your documents and organising your workspace…');
     setWorkspaceError('');
     setCoursesError('');
-    setSyncRevision(value => value + 1);
+    try {
+      const result = await reconcileWorkspaceData(userId);
+      setSyncRevision(value => value + 1);
+      setRefreshMessage(
+        result.assignmentsAdded || result.notesCleaned
+          ? 'Refresh complete — recovered ' + result.assignmentsAdded + ' assignment(s) and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
+          : 'Refresh complete — your workspace is up to date.'
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Please try again.';
+      setRefreshMessage('Refresh could not finish: ' + detail);
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -458,7 +560,9 @@ export default function App() {
         .select('id').eq('user_id', userId).eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
       if (duplicateError) throw duplicateError;
       if (duplicate) {
-        setUploadMessage('This document is already saved in ' + course.title + '.');
+        await reconcileWorkspaceData(userId);
+        setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
+        setSyncRevision(value => value + 1);
         return;
       }
 
@@ -511,15 +615,25 @@ export default function App() {
         if (noteSaveError) throw noteSaveError;
       }
 
-      if (detectedMaterialType === 'Assignment brief') {
+      if (isAssessmentDocument(documentTitle, detectedMaterialType, extractedText)) {
         const assignmentDescription = 'Type: ' + (detectedAssignmentKind || 'Assignment') + '. ' + (detectedDueAt
-          ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
-          : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.');
-        const { error: assignmentError } = await supabase.from('assignments').upsert({
-          user_id: userId, course_id: course.id, source_material_id: material.id,
-          title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
-        }, { onConflict: 'source_material_id' });
-        if (assignmentError) throw assignmentError;
+          ? 'Imported from an uploaded assessment document. A deadline was detected; please verify it against the original.'
+          : 'Imported from an uploaded assessment document. No single unambiguous deadline was saved; please check the original and add the correct deadline.');
+        const { data: existingAssignment, error: assignmentReadError } = await supabase.from('assignments')
+          .select('id').eq('user_id', userId).eq('source_material_id', material.id).maybeSingle();
+        if (assignmentReadError) throw assignmentReadError;
+        if (existingAssignment) {
+          const { error: assignmentUpdateError } = await supabase.from('assignments').update({
+            title: documentTitle, description: assignmentDescription
+          }).eq('id', existingAssignment.id).eq('user_id', userId);
+          if (assignmentUpdateError) throw assignmentUpdateError;
+        } else {
+          const { error: assignmentInsertError } = await supabase.from('assignments').insert({
+            user_id: userId, course_id: course.id, source_material_id: material.id,
+            title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
+          });
+          if (assignmentInsertError) throw assignmentInsertError;
+        }
       }
 
       const { error: completionError } = await supabase.from('course_materials').update({
@@ -617,7 +731,7 @@ export default function App() {
 
       setAssignments(assignmentResult.data ?? []);
       const uploadedLearningMaterials = (materialResult.data ?? [])
-        .filter(item => item.material_type !== 'Assignment brief')
+        .filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || ''))
         .map(item => ({
           id: 'material-' + item.id,
           title: item.title,
@@ -1110,10 +1224,11 @@ export default function App() {
             className="iconbtn"
             type="button"
             onClick={refreshWorkspace}
-            aria-label="Refresh workspace"
-            title="Refresh all workspace data"
+            disabled={refreshing}
+            aria-label={refreshing ? 'Refreshing workspace' : 'Refresh workspace'}
+            title="Refresh, repair assignment records and clean Master Notes"
           >
-            <RefreshCw />
+            <RefreshCw className={refreshing ? 'spin' : ''} />
           </button>
 
           <button
@@ -1155,6 +1270,7 @@ export default function App() {
 
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
           <div className="page-motion">
+            {refreshMessage && <p className="workspace-refresh-message" role="status">{refreshMessage}</p>}
 
             <div className="eyebrow">STUDY SMARTER</div>
 
