@@ -140,18 +140,34 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
 }
 
 function detectExplicitDueDate(text: string): string | null {
-  const match = text.match(/(?:due date|submission deadline|deadline|submit by|due on)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
+  const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
+  const keyword = '(?:due date|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
+  const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*(' +
+    '\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|' +
+    '\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|' +
+    '(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})', 'i');
+  const match = text.match(datePattern);
   if (!match) return null;
-  const value = match[1];
+  const value = match[1].replace(/(\\d)(st|nd|rd|th)/i, '$1').replace(',', '').trim();
   let year: number, month: number, day: number;
-  if (/^\d{4}-/.test(value)) {
-    const parts = value.split('-').map(Number);
-    [year, month, day] = parts;
+  if (/^\\d{4}-/.test(value)) {
+    [year, month, day] = value.split('-').map(Number);
+  } else if (/^\\d/.test(value)) {
+    const numeric = value.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})$/);
+    if (numeric) {
+      day = Number(numeric[1]); month = Number(numeric[2]); year = Number(numeric[3]);
+    } else {
+      const named = value.match(/^(\\d{1,2})\\s+([a-z]+)\\s+(\\d{4})$/i);
+      if (!named) return null;
+      day = Number(named[1]); month = new Date(named[2] + ' 1, 2000').getMonth() + 1; year = Number(named[3]);
+    }
   } else {
-    const parts = value.split(/[\/.-]/).map(Number);
-    [day, month, year] = parts;
-    if (year < 100) year += 2000;
+    const named = value.match(/^([a-z]+)\\s+(\\d{1,2})\\s+(\\d{4})$/i);
+    if (!named) return null;
+    month = new Date(named[1] + ' 1, 2000').getMonth() + 1; day = Number(named[2]); year = Number(named[3]);
   }
+  if (year < 100) year += 2000;
+  if (!month || month > 12) return null;
   const date = new Date(year, month - 1, day, 23, 59, 0);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date.toISOString();
@@ -1531,13 +1547,13 @@ export default function App() {
                     </div>
                   ) : (
                     <form className="library-upload-form" onSubmit={uploadLibraryFile}>
-                      <label>Course
-                        <select className="settings-input" value={uploadCourseId} onChange={event => setUploadCourseId(event.target.value)} required>
-                          <option value="">Choose a course</option>
+                      <label>Course (optional fallback)
+                        <select className="settings-input" value={uploadCourseId} onChange={event => setUploadCourseId(event.target.value)}>
+                          <option value="">Detect automatically</option>
                           {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
                         </select>
                       </label>
-                      <p className="muted">StudyMate will recognise the document type and week/topic automatically from its name and contents.</p>
+                      <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
                       <label className="library-file-picker">Choose a file
                         <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
                           const file = event.target.files?.[0] ?? null;
