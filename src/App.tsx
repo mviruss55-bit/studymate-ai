@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
@@ -74,6 +74,7 @@ export default function App() {
   const [authNotification, setAuthNotification] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileAreaRef = useRef<HTMLDivElement | null>(null);
   const [profileName, setProfileName] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
@@ -141,6 +142,28 @@ export default function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Close the profile menu when the user taps outside it or presses Escape.
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    const handleOutsidePress = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !profileAreaRef.current?.contains(target)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setProfileOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handleOutsidePress);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsidePress);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [profileOpen]);
 
   // Dismiss the iOS-style confirmation notification automatically.
   useEffect(() => {
@@ -768,7 +791,7 @@ export default function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
 
-          <div className="profile-area">
+          <div className="profile-area" ref={profileAreaRef}>
             <button
               className="profile"
               type="button"
