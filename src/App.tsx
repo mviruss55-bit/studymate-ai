@@ -995,7 +995,7 @@ export default function App() {
                   </div>
                 </section>
 
-                <details className="moodle-guide-disclosure">
+                <details className="moodle-guide-disclosure" open>
                   <summary>
                     <span className="moodle-guide-summary-icon"><BookOpen size={20} /></span>
                     <span className="moodle-guide-summary-copy">
