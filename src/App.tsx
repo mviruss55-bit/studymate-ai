@@ -31,7 +31,6 @@ type Course = {
   course_code: string | null;
   description: string | null;
   source: string;
-  last_synced_at: string | null;
 };
 
 type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
@@ -258,7 +257,7 @@ export default function App() {
       const { data, error } = await supabase
         .from('courses')
         .select(
-          'id, title, course_code, description, source, last_synced_at'
+          'id, title, course_code, description, source'
         )
         .order('title', { ascending: true });
 
@@ -293,8 +292,7 @@ export default function App() {
       course_code: newCourseCode.trim() || null,
       description: null,
       source: 'manual',
-      last_synced_at: null
-    }).select('id, title, course_code, description, source, last_synced_at').single();
+    }).select('id, title, course_code, description, source').single();
     if (error) setUploadMessage(error.message);
     else if (data) {
       setCourses(current => [...current, data].sort((a, b) => a.title.localeCompare(b.title)));
@@ -1122,11 +1120,7 @@ export default function App() {
                           : ''}
                       </p>
 
-                      <small className="muted">
-                        {course.last_synced_at
-                          ? `Synced ${formatDate(course.last_synced_at)}`
-                          : 'Waiting for sync'}
-                      </small>
+                      <small className="muted">Personal course workspace</small>
 
                       <button onClick={() => openCourse(course)}>
                         Open workspace <span>→</span>
