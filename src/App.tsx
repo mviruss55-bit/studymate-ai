@@ -4,7 +4,7 @@ import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
-  Clock, RefreshCw, NotebookPen, UserRound, Mail, Save, ShieldCheck
+  Clock, RefreshCw, NotebookPen, UserRound, Mail, Save, ShieldCheck, LogOut
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -790,7 +790,7 @@ export default function App() {
                   <UserRound size={16} /> My profile & settings
                 </button>
                 <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); signOut(); }}>
-                  <LogIn size={16} /> Sign out
+                  <LogOut size={16} /> Sign out
                 </button>
               </div>
             )}
@@ -1268,12 +1268,6 @@ export default function App() {
                 <h2>Your study room is being prepared</h2>
                 <p>AI explanations, summaries and revision tools will be enabled once the StudyMate AI service is connected. Your course content will remain private.</p>
               </div>
-            )}
-
-            {session && (
-              <button className="secondary" onClick={signOut}>
-                Sign out
-              </button>
             )}
 
             <footer>
