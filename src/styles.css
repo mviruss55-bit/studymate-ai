@@ -3174,3 +3174,22 @@ select:focus-visible {
   .library-search-row { align-items: flex-start; flex-direction: column; }
   .library-search { width: 100%; box-sizing: border-box; }
 }
+
+
+/* Automatically prepared Master Notes */
+.master-notes-view { display: grid; gap: 16px; }
+.master-note-section {
+  padding: 22px;
+  border: 1px solid rgba(215,224,239,.8);
+  border-radius: 20px;
+}
+.master-note-section h3 { margin: 0 0 6px; font: 800 17px 'Manrope',sans-serif; }
+.master-note-section h4 { margin: 18px 0 7px; font: 800 12px 'Manrope',sans-serif; color: var(--text); }
+.master-note-section p,
+.master-note-section li,
+.master-note-section dd { color: var(--muted); font-size: 12px; line-height: 1.75; }
+.master-note-section ul { padding-left: 19px; display: grid; gap: 6px; }
+.master-note-section dl { display: grid; gap: 10px; }
+.master-note-section dt { font-size: 12px; font-weight: 800; color: var(--text); }
+.master-note-section dd { margin: 3px 0 0; }
+.dark .master-note-section { border-color: rgba(116,139,177,.2); }
