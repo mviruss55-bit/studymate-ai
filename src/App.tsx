@@ -195,6 +195,10 @@ function detectExplicitDueDate(text: string): string | null {
   const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*' + dateValue, 'ig');
   const matches = Array.from(text.matchAll(datePattern));
   if (matches.length !== 1) return null;
+  const keywordIndex = text.search(new RegExp(keyword, 'i'));
+  const dueContext = keywordIndex >= 0 ? text.slice(keywordIndex, keywordIndex + 350) : '';
+  const datesNearDeadline = dueContext.match(new RegExp(dateValue, 'ig')) || [];
+  if (datesNearDeadline.length > 1) return null;
   const match = matches[0];
   const value = match[1].replace(/(\d)(st|nd|rd|th)/i, '$1').replace(',', '').trim();
   let year: number, month: number, day: number;
