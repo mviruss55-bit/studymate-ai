@@ -1757,3 +1757,21 @@ footer span {
     flex-direction: column;
   }
 }
+
+.material-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 12px;
+  color: #4c75c8;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.material-link:hover { text-decoration: underline; }
+.assignment-status {
+  min-height: 39px;
+  margin-top: 2px;
+  cursor: pointer;
+}
+.dark .material-link { color: #a9c4ff; }
