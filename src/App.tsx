@@ -771,17 +771,6 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="auth-social" aria-label="Quick sign-in options">
-                <button type="button" className="auth-social-button" disabled={loading} onClick={() => signInWithProvider('google')}>
-                  <span className="google-mark" aria-hidden="true">G</span>
-                  <span>Continue with Google</span>
-                </button>
-                <button type="button" className="auth-social-button" disabled={loading} onClick={() => signInWithProvider('apple')}>
-                  <span className="apple-mark" aria-hidden="true">●</span>
-                  <span>Continue with Apple</span>
-                </button>
-              </div>
-              <div className="auth-divider"><span>or continue with email</span></div>
 
               <form className="auth-form" onSubmit={event => { event.preventDefault(); auth(authMode); }}>
                 <label htmlFor="study-email">Email address</label>
