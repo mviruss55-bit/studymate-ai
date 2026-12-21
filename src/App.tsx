@@ -102,6 +102,21 @@ async function extractStudyText(file: File): Promise<string> {
   throw new Error('Please upload a PDF, DOCX, PPTX or TXT document.');
 }
 
+
+function detectMaterialType(fileName: string, text = ''): string {
+  const name = fileName.toLowerCase();
+  const content = text.slice(0, 30000).toLowerCase();
+  if (/past.?paper|exam paper|question paper|final exam|mid.?term/.test(name) || /past paper|examination paper|sample examination|practice exam/.test(content)) return 'Past paper';
+  if (/assignment|coursework|assessment|brief/.test(name) || /assignment brief|assessment brief|assignment task|coursework brief|submission requirements|assessment criteria/.test(content)) return 'Assignment brief';
+  if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
+  if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
+  if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
+  return 'Reading material';
+}
+function detectWeekLabel(fileName: string, text = ''): string | null {
+  return (fileName + '\\n' + text.slice(0, 12000)).match(/\\b(?:week|topic|module)\\s*\\d+\\b/i)?.[0] || null;
+}
+
 function detectExplicitDueDate(text: string): string | null {
   const match = text.match(/(?:due date|submission deadline|deadline|submit by|due on)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
   if (!match) return null;
@@ -183,8 +198,6 @@ export default function App() {
   const [creatingCourse, setCreatingCourse] = useState(false);
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [uploadCourseId, setUploadCourseId] = useState('');
-  const [uploadType, setUploadType] = useState('Lecture notes');
-  const [uploadWeek, setUploadWeek] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -344,11 +357,11 @@ export default function App() {
     if (storageError) { setUploadMessage(storageError.message); setUploadingFile(false); setProcessingStep(''); return; }
     const course = courses.find(item => item.id === uploadCourseId);
     const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-    const detectedWeek = documentTitle.match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
-    const effectiveWeekLabel = uploadWeek.trim() || detectedWeek;
-    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: effectiveWeekLabel, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
+    const initialMaterialType = detectMaterialType(selectedFile.name);
+    const effectiveWeekLabel = detectWeekLabel(selectedFile.name);
+    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: initialMaterialType, week_label: effectiveWeekLabel, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', classification: 'filename' } }).select('id').single();
     if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
-    if (uploadType === 'Assignment brief') {
+    if (initialMaterialType === 'Assignment brief') {
       const { error: assignmentError } = await supabase.from('assignments').upsert({
         user_id: userId,
         course_id: uploadCourseId,
@@ -366,23 +379,27 @@ export default function App() {
       setProcessingStep('Reading document text and identifying its structure…');
       const extractedText = await extractStudyText(selectedFile);
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
-      setProcessingStep('Building your course Master Notes…');
-      const noteSection = buildStudyNotes(extractedText, documentTitle, uploadType, effectiveWeekLabel, material.id);
+      const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
+      const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
+      setProcessingStep('Recognising document type and organising your course materials…');
+      const { error: classificationError } = await supabase.from('course_materials').update({ material_type: detectedMaterialType, week_label: detectedWeekLabel, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', classification: 'filename_and_content' } }).eq('id', material.id).eq('user_id', userId);
+      if (classificationError) throw classificationError;
+      const noteSection = buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id);
       const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes').select('id, title, body, revision').eq('user_id', userId).eq('course_id', uploadCourseId).maybeSingle();
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
       const sameDocument = (section: GeneratedNoteSection) =>
         String(section.sourceTitle || '').trim().replace(/\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
-        && String(section.materialType || '') === uploadType
-        && String(section.weekLabel || '') === String(effectiveWeekLabel || '');
+        && String(section.materialType || '') === detectedMaterialType
+        && String(section.weekLabel || '') === String(detectedWeekLabel || '');
       const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection].sort(compareNoteSections);
       const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
       const { error: noteSaveError } = await supabase.from('master_notes').upsert({ user_id: userId, course_id: uploadCourseId, title: (course?.title || 'Course') + ' — Master Notes', body: noteBody, revision: (existingNotes?.revision || 0) + 1 }, { onConflict: 'user_id,course_id' });
       if (noteSaveError) throw noteSaveError;
       const { error: textSaveError } = await supabase.from('course_materials').update({ content_text: extractedText.slice(0, 500000), processing_status: 'completed', processing_error: null, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', characterCount: extractedText.length, wordCount: extractedText.split(/\s+/).filter(Boolean).length, generatedNotes: true } }).eq('id', material.id).eq('user_id', userId);
       if (textSaveError) throw textSaveError;
-      if (uploadType === 'Assignment brief') {
+      if (detectedMaterialType === 'Assignment brief') {
         const detectedDueAt = detectExplicitDueDate(extractedText);
         const assignmentDescription = detectedDueAt
           ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
@@ -393,11 +410,11 @@ export default function App() {
           .eq('user_id', userId);
         if (assignmentUpdateError) throw assignmentUpdateError;
       }
-      setSelectedFile(null); setUploadWeek('');
+      setSelectedFile(null);
       setUploadMessage('Document organised and added to your course Master Notes. Please review the automatically prepared draft.');
       setSyncRevision(value => value + 1);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Document processing failed.';
+      const message = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
       await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: message }).eq('id', material.id).eq('user_id', userId);
       setUploadMessage('Your file is safely uploaded, but automatic processing needs attention: ' + message);
       setSyncRevision(value => value + 1);
@@ -1462,30 +1479,12 @@ export default function App() {
                           {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
                         </select>
                       </label>
-                      <div className="library-form-row">
-                        <label>Document type
-                          <select className="settings-input" value={uploadType} onChange={event => setUploadType(event.target.value)}>
-                            <option>Lecture notes</option><option>Slides</option><option>Reading material</option><option>Assignment brief</option><option>Past paper</option><option>Other</option>
-                          </select>
-                        </label>
-                        <label>Week / topic (optional)
-                          <input className="settings-input" value={uploadWeek} onChange={event => setUploadWeek(event.target.value)} placeholder="e.g. Week 1" />
-                        </label>
-                      </div>
+                      <p className="muted">StudyMate will recognise the document type and week/topic automatically from its name and contents.</p>
                       <label className="library-file-picker">Choose a file
                         <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
                           const file = event.target.files?.[0] ?? null;
                           setSelectedFile(file);
-                          if (file) {
-                            const name = file.name.toLowerCase();
-                            if (/assignment|coursework|assessment|brief/.test(name)) setUploadType('Assignment brief');
-                            else if (/past.?paper|exam|question.?paper/.test(name)) setUploadType('Past paper');
-                            else if (/slide|presentation|lecture.?ppt/.test(name)) setUploadType('Slides');
-                            else if (/reading|chapter|article/.test(name)) setUploadType('Reading material');
-                            else setUploadType('Lecture notes');
-                            const week = file.name.match(/\b(?:week|topic|module)\s*\d+\b/i);
-                            if (week && !uploadWeek) setUploadWeek(week[0]);
-                          }
+                          if (file) setUploadMessage('Ready to upload. StudyMate will identify and organise it automatically.');
                         }} required />
                       </label>
                       {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
