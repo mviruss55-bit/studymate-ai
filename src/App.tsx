@@ -764,11 +764,17 @@ export default function App() {
   async function updateAssignmentStatus(id: string, status: string) {
     if (!supabase) return;
     const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
-    if (error) {
-      setWorkspaceError(`Could not update assignment: ${error.message}`);
-      return;
-    }
+    if (error) { setWorkspaceError(`Could not update assignment: ${error.message}`); return; }
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
+  }
+
+  async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
+    if (!supabase) return;
+    const due_at = dateValue ? new Date(dateValue + 'T23:59:00').toISOString() : null;
+    const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id);
+    if (error) { setWorkspaceError(`Could not update deadline: ${error.message}`); return; }
+    setAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
+    setAllAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
   }
 
   async function saveProfile() {
@@ -1444,6 +1450,9 @@ export default function App() {
                         <small className="muted">
                           <Clock size={13} /> Due: {formatDate(item.due_at)}
                         </small>
+                        <label className="settings-label">Set / correct deadline
+                          <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
+                        </label>
                         <span className="pill">{item.status}</span>
                       </article>
                     ))}
@@ -1473,27 +1482,23 @@ export default function App() {
                 )}
 
                 {!sectionLoading && courseSection === 'notes' && (
-                  <div className="authcard glass-hover">
-                    <div className="authicon"><NotebookPen /></div>
-                    <h2>{masterNotes?.title || 'Master Notes'}</h2>
-
-                    <p>
-                      {masterNotes
-                        ? 'Your continuous course notes document is available.'
-                        : 'Your single continuous Master Notes document will be created for this course.'}
-                    </p>
-
-                    {masterNotes && (
-                      <small className="muted">
-                        Revision {masterNotes.revision} · Updated{' '}
-                        {formatDate(masterNotes.updated_at)}
-                      </small>
+                  <div className="master-notes-view">
+                    <div className="sectionhead">
+                      <div><h2>{masterNotes?.title || 'Master Notes'}</h2><p>Automatically organised notes from your uploaded course materials. Review each draft against its original source.</p></div>
+                      {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                    </div>
+                    {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                      <article className="tile glass-hover master-note-section" key={section.sourceMaterialId || index}>
+                        <h3>{section.title || section.sourceTitle}</h3>
+                        <p className="muted">{section.sourceTitle} · {section.materialType}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
+                        <h4>Overview</h4><p>{section.summary}</p>
+                        {section.keyPoints?.length > 0 && <><h4>Key points</h4><ul>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ul></>}
+                        {section.glossary?.length > 0 && <><h4>Key terms</h4><dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl></>}
+                        <small className="muted">Automatically prepared draft from the uploaded source. Review for accuracy before relying on it.</small>
+                      </article>
+                    )) : (
+                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload PDF, DOCX, PPTX or TXT files in Lecture Library. StudyMate will extract the text and add an organised draft section here.</p></div>
                     )}
-
-                    <small className="muted">
-                      Notes editing and approved AI additions are the next
-                      implementation stage.
-                    </small>
                   </div>
                 )}
 
