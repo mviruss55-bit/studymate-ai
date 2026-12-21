@@ -437,7 +437,7 @@ export default function App() {
         String(section.sourceTitle || '').trim().replace(/\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
         && String(section.materialType || '') === detectedMaterialType
         && String(section.weekLabel || '') === String(detectedWeekLabel || '');
-      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section), noteSection]
+      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection]
         .sort(compareNoteSections);
       const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
       const { error: noteSaveError } = await supabase.from('master_notes').upsert({
