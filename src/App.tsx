@@ -4,7 +4,7 @@ import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
-  Clock, RefreshCw, NotebookPen, UserRound, Mail, Save, ShieldCheck, LogOut
+  Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -895,6 +895,15 @@ export default function App() {
                     <p>Study explanations, summaries and revision.</p>
                     <button onClick={() => navigate('Study Room')}>
                       Open study room <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover reminder-tile">
+                    <div className="tileicon"><AlarmClock /></div>
+                    <h3>Reminders</h3>
+                    <p>Review upcoming assignment deadlines and your study priorities.</p>
+                    <button onClick={() => navigate('Assignments')}>
+                      View reminders <span>→</span>
                     </button>
                   </article>
 
