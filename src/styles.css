@@ -2588,3 +2588,9 @@ select:focus-visible {
  .content{padding-top:18px;padding-bottom:82px}
  .mobile-nav{bottom:8px}
 }
+
+
+/* Reminders are always visible: no collapsing control for important deadlines. */
+.reminders-panel-toggle{cursor:default}
+.reminders-panel .reminders-expanded-list{display:grid}
+.reminders-panel .reminders-chevron{display:none}
