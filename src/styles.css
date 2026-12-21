@@ -2843,3 +2843,32 @@ select:focus-visible {
     break-inside: avoid;
   }
 }
+
+
+/* Keep Moodle connection feedback full-width and readable on narrow screens. */
+.moodle-home-layout .moodle-key-card > .muted {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  white-space: normal;
+}
+.moodle-home-layout .moodle-key-card .moodle-connect-form {
+  min-width: 0;
+}
+.moodle-home-layout .moodle-key-card .moodle-connect-form input {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .moodle-home-layout .moodle-key-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .moodle-home-layout .moodle-key-card > * {
+    min-width: 0;
+  }
+}
