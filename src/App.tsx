@@ -251,6 +251,12 @@ export default function App() {
 
   const [syncRevision, setSyncRevision] = useState(0);
 
+  function refreshWorkspace() {
+    setWorkspaceError('');
+    setCoursesError('');
+    setSyncRevision(value => value + 1);
+  }
+
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [coursesError, setCoursesError] = useState('');
@@ -1099,6 +1105,16 @@ export default function App() {
             <Search size={17} />
             <span>Search courses, notes and materials</span>
           </div>
+
+          <button
+            className="iconbtn"
+            type="button"
+            onClick={refreshWorkspace}
+            aria-label="Refresh workspace"
+            title="Refresh all workspace data"
+          >
+            <RefreshCw />
+          </button>
 
           <button
             className="iconbtn"
