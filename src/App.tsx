@@ -942,6 +942,24 @@ export default function App() {
                   )}
                   {moodleMessage && <small className="message">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
+
+                  {!moodleConnected && (
+                    <div className="moodle-steps">
+                      <h4>How to connect your Zikura Moodle account</h4>
+                      <ol>
+                        <li>Open <a href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle</a> and sign in with your own student username and password.</li>
+                        <li>Open your profile menu, then choose <strong>Preferences</strong>.</li>
+                        <li>Under User account, open <strong>Security keys</strong> or <strong>Manage tokens</strong>.</li>
+                        <li>Select <strong>Create a token</strong>. Name it <strong>StudyMate AI</strong> and choose the StudyMate AI service if it appears.</li>
+                        <li>Create the token, copy it, return here and paste it into the secure field above.</li>
+                        <li>Tap <strong>Connect Moodle</strong>. StudyMate will verify the token.</li>
+                      </ol>
+                      <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">
+                        Open Moodle token settings ↗
+                      </a>
+                      <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
+                    </div>
+                  )}
                 </div>
               </>
             )}
