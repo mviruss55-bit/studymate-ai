@@ -114,7 +114,7 @@ function detectMaterialType(fileName: string, text = ''): string {
   return 'Reading material';
 }
 function detectWeekLabel(fileName: string, text = ''): string | null {
-  return (fileName + '\\n' + text.slice(0, 12000)).match(/\\b(?:week|topic|module)\\s*\\d+\\b/i)?.[0] || null;
+  return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
 }
 
 function detectExplicitDueDate(text: string): string | null {
