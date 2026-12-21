@@ -445,3 +445,172 @@ footer { margin-top: 48px; color: #a0a8b6; font-size: 11px; }
   *,*:before,*:after { transition: none!important; }
 }
 
+/* =====================================
+   STUDYMATE AI — LIQUID GLASS MOTION
+===================================== */
+
+/* Smooth page entrance */
+.page-motion {
+  animation: pageEnter 650ms cubic-bezier(.22, 1, .36, 1) both;
+  transform-origin: center top;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(.985);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+/* Floating Liquid Glass navigation */
+@media (max-width: 700px) {
+  .mobile-nav {
+    isolation: isolate;
+    overflow: hidden;
+    justify-content: space-between;
+    padding: 7px;
+    background:
+      linear-gradient(145deg,
+        rgba(255,255,255,.78),
+        rgba(255,255,255,.38));
+    box-shadow:
+      0 18px 45px rgba(35,55,91,.16),
+      inset 0 1px 1px rgba(255,255,255,.95),
+      inset 0 -1px 1px rgba(255,255,255,.35);
+  }
+
+  .nav-glider {
+    position: absolute;
+    z-index: -1;
+    top: 6px;
+    bottom: 6px;
+    width: 20%;
+    border-radius: 21px;
+    pointer-events: none;
+    background:
+      linear-gradient(145deg,
+        rgba(255,255,255,.95),
+        rgba(218,231,255,.62));
+    border: 1px solid rgba(255,255,255,.95);
+    box-shadow:
+      0 5px 18px rgba(72,108,180,.14),
+      inset 0 1px 2px white;
+    transition:
+      left 650ms cubic-bezier(.22, 1.35, .36, 1),
+      background 300ms ease,
+      box-shadow 300ms ease;
+  }
+
+  .mobile-nav button {
+    flex: 1;
+    min-width: 0;
+    z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition:
+      color 300ms ease,
+      transform 350ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .mobile-nav button.selected {
+    color: #3868c5;
+    transform: translateY(-2px);
+  }
+
+  .mobile-nav button:active {
+    transform: scale(.88);
+  }
+
+  .mobile-nav button svg {
+    transition: transform 450ms cubic-bezier(.22, 1.4, .36, 1);
+  }
+
+  .mobile-nav button.selected svg {
+    transform: scale(1.12);
+  }
+
+  .mobile-nav:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(115deg,
+        rgba(255,255,255,.28),
+        transparent 35%,
+        transparent 70%,
+        rgba(255,255,255,.16));
+  }
+}
+
+/* Interactive glass surfaces */
+.glass-hover {
+  transition:
+    transform 450ms cubic-bezier(.22, 1, .36, 1),
+    box-shadow 450ms ease,
+    border-color 350ms ease;
+}
+
+.glass-hover:active {
+  transform: scale(.985);
+}
+
+@media (hover: hover) {
+  .glass-hover:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 20px 45px rgba(50,75,125,.13),
+      inset 0 1px 1px white;
+  }
+}
+
+/* Buttons */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+  transition-duration: 100ms;
+}
+
+/* Dark Liquid Glass */
+.dark .mobile-nav {
+  background: rgba(27,36,52,.78);
+  border-color: rgba(255,255,255,.2);
+  box-shadow:
+    0 18px 45px rgba(0,0,0,.3),
+    inset 0 1px 1px rgba(255,255,255,.2);
+}
+
+.dark .nav-glider {
+  background: linear-gradient(
+    145deg,
+    rgba(110,135,180,.42),
+    rgba(75,100,145,.25)
+  );
+  border-color: rgba(255,255,255,.22);
+}
+
+.dark .mobile-nav button.selected {
+  color: #d4e2ff;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .page-motion,
+  .nav-glider,
+  .glass-hover,
+  .mobile-nav button,
+  .mobile-nav button svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
