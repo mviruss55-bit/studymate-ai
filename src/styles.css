@@ -2255,3 +2255,55 @@ select:focus-visible {
     transition: none;
   }
 }
+
+
+/* Clear, compact Moodle connection walkthrough. */
+.moodle-steps {
+  width: 100%;
+  margin-top: 18px;
+  padding: 16px 17px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 17px;
+  background: linear-gradient(145deg,rgba(255,255,255,.48),rgba(220,231,246,.30));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.78);
+}
+.moodle-steps h4 {
+  margin: 0 0 10px;
+  color: #34445e;
+  font: 750 12px Manrope,sans-serif;
+}
+.moodle-steps ol {
+  margin: 0;
+  padding-left: 19px;
+  color: #5e6d83;
+  font: 11px/1.65 'DM Sans',sans-serif;
+}
+.moodle-steps li { padding: 2px 0 4px 3px; }
+.moodle-steps a {
+  color: #416fc4;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.moodle-token-link {
+  display: inline-flex;
+  margin-top: 10px;
+  font: 700 11px 'DM Sans',sans-serif;
+}
+.moodle-security-note {
+  margin: 11px 0 0;
+  color: #718098;
+  font: 10px/1.55 'DM Sans',sans-serif;
+}
+.dark .moodle-steps {
+  border-color: rgba(255,255,255,.17);
+  background: linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.035));
+}
+.dark .moodle-steps h4 { color: #edf3ff; }
+.dark .moodle-steps ol,
+.dark .moodle-security-note { color: #c0cde0; }
+.dark .moodle-steps a { color: #a9c4ff; }
+@media (max-width:700px) {
+  .moodle-steps { padding: 14px; }
+  .moodle-steps ol { font-size: 11px; }
+}
