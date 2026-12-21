@@ -314,14 +314,19 @@ export default function App() {
     const extension = selectedFile.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
     if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
-    setUploadingFile(true); setProcessingStep('Uploading your document securely…'); setUploadMessage('');
+    setUploadingFile(true); setProcessingStep('Checking whether this document is already in your library…'); setUploadMessage('');
+    const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
+    const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+    const { data: duplicate } = await supabase.from('course_materials').select('id').eq('user_id', userId).eq('course_id', uploadCourseId).eq('content_hash', contentHash).maybeSingle();
+    if (duplicate) { setUploadMessage('This document is already saved in this course.'); setUploadingFile(false); setProcessingStep(''); return; }
+    setProcessingStep('Uploading your document securely…');
     const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
     const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, { cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream' });
     if (storageError) { setUploadMessage(storageError.message); setUploadingFile(false); setProcessingStep(''); return; }
     const course = courses.find(item => item.id === uploadCourseId);
     const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: uploadWeek.trim() || null, source_url: null, storage_path: storagePath, content_text: null, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
+    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: uploadWeek.trim() || null, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
     if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
     try {
       setProcessingStep('Reading document text and identifying its structure…');
