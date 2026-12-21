@@ -156,8 +156,7 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     const code = String(course.course_code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     const known = knownSubjects.find(subject =>
       title.includes(subject.title.toLowerCase()) ||
-      code.includes(subject.code.toLowerCase()) ||
-      haystack.includes(subject.title.toLowerCase())
+      code.includes(subject.code.toLowerCase())
     );
     const exactCode = !!code && compact.includes(code);
     const knownCodeMatch = !!known && compact.includes(known.code.toLowerCase());
