@@ -17,5 +17,5 @@
 Project URL: `https://jjauutcqysriuqgjtdjt.supabase.co`
 Use the publishable/anon key only in the frontend. Never put a Supabase secret/service-role key, Moodle token, or Gemini API key in this project or in a public repository.
 
-## Important integration status
-This is the frontend foundation, not a finished connected product. Moodle token encryption, authorised Moodle API calls, automatic sync, Gemini server-side functions, Storage policies, Master Notes persistence, quiz generation, and deployment still need implementation and testing. Moodle is intentionally shown as not connected and no fake student data is inserted.
+## Current project status
+StudyMate currently focuses on student-managed courses, private document uploads, automatic text extraction, organised Master Notes, assignment tracking and reminders. External learning-platform integration is paused until institutional approval. Keep all provider credentials and AI secrets on a secure server; never commit them to the frontend or public repository.
