@@ -82,6 +82,24 @@ async function extractStudyText(file: File): Promise<string> {
   throw new Error('Please upload a PDF, DOCX, PPTX or TXT document.');
 }
 
+function detectExplicitDueDate(text: string): string | null {
+  const match = text.match(/(?:due date|submission deadline|deadline|submit by|due on)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
+  if (!match) return null;
+  const value = match[1];
+  let year: number, month: number, day: number;
+  if (/^\d{4}-/.test(value)) {
+    const parts = value.split('-').map(Number);
+    [year, month, day] = parts;
+  } else {
+    const parts = value.split(/[\/.-]/).map(Number);
+    [day, month, year] = parts;
+    if (year < 100) year += 2000;
+  }
+  const date = new Date(year, month - 1, day, 23, 59, 0);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return date.toISOString();
+}
+
 function buildStudyNotes(text: string, title: string, materialType: string, weekLabel: string | null, sourceMaterialId: string): GeneratedNoteSection {
   const cleaned = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
   const sentences = cleaned.match(/[^.!?\n]+[.!?]?/g)?.map(part => part.trim()).filter(part => part.length > 35) || [];
@@ -326,14 +344,16 @@ export default function App() {
     if (storageError) { setUploadMessage(storageError.message); setUploadingFile(false); setProcessingStep(''); return; }
     const course = courses.find(item => item.id === uploadCourseId);
     const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: uploadWeek.trim() || null, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
+    const detectedWeek = documentTitle.match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
+    const effectiveWeekLabel = uploadWeek.trim() || detectedWeek;
+    const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: effectiveWeekLabel, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
     if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
     try {
       setProcessingStep('Reading document text and identifying its structure…');
       const extractedText = await extractStudyText(selectedFile);
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
       setProcessingStep('Building your course Master Notes…');
-      const noteSection = buildStudyNotes(extractedText, documentTitle, uploadType, uploadWeek.trim() || null, material.id);
+      const noteSection = buildStudyNotes(extractedText, documentTitle, uploadType, effectiveWeekLabel, material.id);
       const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes').select('id, title, body, revision').eq('user_id', userId).eq('course_id', uploadCourseId).maybeSingle();
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
@@ -345,7 +365,11 @@ export default function App() {
       const { error: textSaveError } = await supabase.from('course_materials').update({ content_text: extractedText.slice(0, 500000), processing_status: 'completed', processing_error: null, detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload', characterCount: extractedText.length, wordCount: extractedText.split(/\s+/).filter(Boolean).length, generatedNotes: true } }).eq('id', material.id).eq('user_id', userId);
       if (textSaveError) throw textSaveError;
       if (uploadType === 'Assignment brief') {
-        const { error: assignmentError } = await supabase.from('assignments').upsert({ user_id: userId, course_id: uploadCourseId, source_material_id: material.id, title: documentTitle, description: 'Imported from an uploaded assignment brief. Review the original document and add the official deadline.', due_at: null, status: 'not_started' }, { onConflict: 'source_material_id' });
+        const detectedDueAt = detectExplicitDueDate(extractedText);
+        const assignmentDescription = detectedDueAt
+          ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
+          : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.';
+        const { error: assignmentError } = await supabase.from('assignments').upsert({ user_id: userId, course_id: uploadCourseId, source_material_id: material.id, title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started' }, { onConflict: 'source_material_id' });
         if (assignmentError) throw assignmentError;
       }
       setSelectedFile(null); setUploadWeek('');
