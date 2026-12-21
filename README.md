@@ -5,7 +5,7 @@
 - Supabase Auth sign-in/sign-up wiring (requires environment variables).
 - Dashboard and navigation for Courses, Assignments, Lecture Library, Study Room and Settings.
 - Course workspace entry points for Assignments, Tutorials/materials and continuous Master Notes.
-- No sample Moodle courses or fake assignment records.
+- No sample courses or fake assignment records.
 
 ## Run locally
 1. Install Node.js 20 or later.
@@ -15,7 +15,7 @@
 
 ## Supabase
 Project URL: `https://jjauutcqysriuqgjtdjt.supabase.co`
-Use the publishable/anon key only in the frontend. Never put a Supabase secret/service-role key, Moodle token, or Gemini API key in this project or in a public repository.
+Use the publishable/anon key only in the frontend. Never put a Supabase secret/service-role key, access token, or AI provider key in this project or in a public repository.
 
 ## Current project status
-StudyMate currently focuses on student-managed courses, private document uploads, automatic text extraction, organised Master Notes, assignment tracking and reminders. External learning-platform integration is paused until institutional approval. Keep all provider credentials and AI secrets on a secure server; never commit them to the frontend or public repository.
+StudyMate currently focuses on student-managed courses, private document uploads, automatic text extraction, organised Master Notes, assignment tracking and reminders. External learning-platform integration is disabled until institutional approval. Keep all provider credentials and AI secrets on a secure server; never commit them to the frontend or public repository.
