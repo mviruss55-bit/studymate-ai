@@ -103,6 +103,7 @@ export default function App() {
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
+  const [remindersExpanded, setRemindersExpanded] = useState(false);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -410,13 +411,13 @@ export default function App() {
 
   // Load real assignment and lecture-library records for the current student.
   useEffect(() => {
-    if (!supabase || !userId || !['Assignments', 'Lecture Library'].includes(page)) return;
+    if (!supabase || !userId || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
     let cancelled = false;
     async function loadWorkspacePage() {
       if (!supabase) return;
       setWorkspaceLoading(true);
       setWorkspaceError('');
-      if (page === 'Assignments') {
+      if (page === 'Assignments' || page === 'Home') {
         const { data, error } = await supabase
           .from('assignments')
           .select('id, title, description, due_at, status, personal_notes, course_id, courses(title)')
@@ -649,6 +650,10 @@ export default function App() {
       year: 'numeric'
     });
   }
+
+  const upcomingReminders = allAssignments
+    .filter(item => item.due_at && new Date(item.due_at).getTime() >= Date.now() && !['completed', 'submitted'].includes(String(item.status || '').toLowerCase()))
+    .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
 
   if (!authReady) {
     return (
@@ -914,6 +919,46 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
+                <section className={`reminders-panel${remindersExpanded ? ' expanded' : ''}`} aria-label="Upcoming reminders">
+                  <button
+                    className="reminders-panel-toggle"
+                    type="button"
+                    onClick={() => setRemindersExpanded(open => !open)}
+                    aria-expanded={remindersExpanded}
+                  >
+                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
+                    <span className="reminders-panel-heading">
+                      <strong>Upcoming reminders</strong>
+                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your upcoming deadlines will appear here'}</small>
+                    </span>
+                    <span className="reminders-panel-count">{upcomingReminders.length}</span>
+                    <ChevronLeft className="reminders-chevron" size={20} />
+                  </button>
+                  <div className="reminders-glance">
+                    {workspaceLoading && <p>Loading your reminders…</p>}
+                    {!workspaceLoading && upcomingReminders.length === 0 && (
+                      <p>{allAssignments.length === 0 ? 'Connect and sync Moodle to see your assignment deadlines.' : 'You are all caught up. No upcoming deadlines.'}</p>
+                    )}
+                    {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
+                      <div className="reminder-glance-item" key={item.id}>
+                        <span className="reminder-dot" />
+                        <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
+                      </div>
+                    ))}
+                  </div>
+                  {remindersExpanded && (
+                    <div className="reminders-expanded-list">
+                      {upcomingReminders.map(item => (
+                        <div className="reminder-expanded-item" key={item.id}>
+                          <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
+                          <span>{formatDate(item.due_at)}</span>
+                        </div>
+                      ))}
+                      <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>
+                    </div>
+                  )}
+                </section>
+
                 <div className="gridcards">
 
                   <article className="tile glass-hover">
@@ -949,15 +994,6 @@ export default function App() {
                     <p>Study explanations, summaries and revision.</p>
                     <button onClick={() => navigate('Study Room')}>
                       Open study room <span>→</span>
-                    </button>
-                  </article>
-
-                  <article className="tile glass-hover reminder-tile">
-                    <div className="tileicon"><AlarmClock /></div>
-                    <h3>Reminders</h3>
-                    <p>Review upcoming assignment deadlines and your study priorities.</p>
-                    <button onClick={() => navigate('Assignments')}>
-                      View reminders <span>→</span>
                     </button>
                   </article>
 
