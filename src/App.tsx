@@ -588,6 +588,29 @@ export default function App() {
     }
   }
 
+  async function signInWithProvider(provider: 'google' | 'apple') {
+    if (!supabase) {
+      setMessage('StudyMate backend is not configured.');
+      return;
+    }
+
+    setLoading(true);
+    setMessage('');
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) {
+        setMessage(error.message);
+        setLoading(false);
+      }
+    } catch {
+      setMessage('Could not start secure sign-in. Please try again.');
+      setLoading(false);
+    }
+  }
+
   async function updateAssignmentStatus(id: string, status: string) {
     if (!supabase) return;
     const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
@@ -747,6 +770,18 @@ export default function App() {
                   Create account
                 </button>
               </div>
+
+              <div className="auth-social" aria-label="Quick sign-in options">
+                <button type="button" className="auth-social-button" disabled={loading} onClick={() => signInWithProvider('google')}>
+                  <span className="google-mark" aria-hidden="true">G</span>
+                  <span>Continue with Google</span>
+                </button>
+                <button type="button" className="auth-social-button" disabled={loading} onClick={() => signInWithProvider('apple')}>
+                  <span className="apple-mark" aria-hidden="true">●</span>
+                  <span>Continue with Apple</span>
+                </button>
+              </div>
+              <div className="auth-divider"><span>or continue with email</span></div>
 
               <form className="auth-form" onSubmit={event => { event.preventDefault(); auth(authMode); }}>
                 <label htmlFor="study-email">Email address</label>
