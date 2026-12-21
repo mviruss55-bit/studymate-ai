@@ -310,6 +310,10 @@ export default function App() {
     window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
   }
 
+  useEffect(() => {
+    if (!uploadCourseId && courses.length > 0) setUploadCourseId(courses[0].id);
+  }, [courses, uploadCourseId]);
+
   // Load the signed-in student's editable profile.
   useEffect(() => {
     if (!supabase || !userId) {
