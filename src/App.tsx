@@ -1002,8 +1002,7 @@ export default function App() {
                   {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
                 </div>
-                  {!moodleConnected && (
-                    <div className="moodle-steps moodle-guide-wide">
+                  <div className="moodle-steps moodle-guide-wide">
                       <h4>Connect StudyMate AI to Zikura Moodle</h4>
                       <ol>
                         <li>Open <a href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle</a> and sign in with your own student username and password.</li>
@@ -1029,8 +1028,7 @@ export default function App() {
                         Open Moodle token settings ↗
                       </a>
                       <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
-                    </div>
-                  )}
+                  </div>
                 <div className="gridcards">
 
                   <article className="tile glass-hover">
