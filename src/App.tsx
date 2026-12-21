@@ -113,6 +113,26 @@ function detectMaterialType(fileName: string, text = ''): string {
   if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   return 'Reading material';
 }
+function detectAssignmentKind(title = '', description = ''): string {
+  const value = (title + ' ' + description).toLowerCase();
+  if (/presentation|presenting|powerpoint|\bpptx?\b|slides/.test(value)) return 'Presentation';
+  if (/written report|report writing|research report|individual report|group report/.test(value)) return 'Written report';
+  if (/test|quiz|mid.?term|final exam|examination/.test(value)) return 'Test';
+  if (/essay|written|report|coursework|assignment/.test(value)) return 'Written report';
+  return 'Assignment';
+}
+
+function assignmentDeadlineState(dueAt: string | null, status: string) {
+  if (['submitted', 'completed'].includes(String(status || '').toLowerCase())) return 'Submitted';
+  if (!dueAt) return 'No due date';
+  const due = new Date(dueAt);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dueDay = new Date(due);
+  dueDay.setHours(0, 0, 0, 0);
+  return dueDay < today ? 'Overdue' : dueDay.getTime() === today.getTime() ? 'Due today' : 'Upcoming';
+}
+
 function isMasterNotesMaterialType(materialType: string): boolean {
   return !['Assignment brief', 'Past paper'].includes(materialType);
 }
@@ -232,6 +252,7 @@ export default function App() {
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
+  const [expandedAssignmentId, setExpandedAssignmentId] = useState<string | null>(null);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -1107,20 +1128,6 @@ export default function App() {
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
           <div className="page-motion">
 
-            {/* ICON-ONLY BACK CONTROL */}
-            {page !== 'Home' && (
-              <div className="back-row">
-                <button
-                  className="glass-back"
-                  onClick={goBack}
-                  aria-label="Go back"
-                  title="Go back"
-                >
-                  <ChevronLeft size={25} strokeWidth={2} />
-                </button>
-              </div>
-            )}
-
             <div className="eyebrow">STUDY SMARTER</div>
 
             <h1>
@@ -1504,7 +1511,7 @@ export default function App() {
             {page === 'Assignments' && (
               <>
                 <div className="sectionhead">
-                  <div><h2>Your assignments</h2><p>Deadlines and progress saved to your StudyMate account.</p></div>
+                  <div><h2>Your assignments</h2><p>Open any item to see its type, deadline and progress.</p></div>
                   <span className="pill">{allAssignments.length} total</span>
                 </div>
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
@@ -1512,25 +1519,57 @@ export default function App() {
                 {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
                   <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Upload an assignment brief or add your assignments to organise deadlines and progress here.</p></div>
                 )}
-                <div className="gridcards">
-                  {allAssignments.map(item => (
-                    <article className="tile glass-hover" key={item.id}>
-                      <div className="tileicon"><CalendarDays /></div>
-                      <h3>{item.title}</h3>
-                      <p>{item.courses?.title || 'Course'}{item.description ? ` · ${item.description}` : ''}</p>
-                      <small className="muted">Due: {formatDate(item.due_at)}</small>
-                      <label className="settings-label">Set / correct deadline
-                        <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
-                      </label>
-                      <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
-                      <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
-                        <option value="not_started">Not started</option>
-                        <option value="in_progress">In progress</option>
-                        <option value="submitted">Submitted</option>
-                        <option value="completed">Completed</option>
-                      </select>
-                    </article>
-                  ))}
+                {!workspaceLoading && allAssignments.length > 0 && (
+                  <div className="assignment-summary-row">
+                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today').length}</b> upcoming</span>
+                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
+                    <span><b>{allAssignments.filter(item => ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
+                  </div>
+                )}
+                <div className="gridcards assignment-grid">
+                  {[...allAssignments].sort((a, b) => {
+                    const rank = (item: any) => {
+                      const state = assignmentDeadlineState(item.due_at, item.status);
+                      return state === 'Overdue' ? 0 : state === 'Due today' ? 1 : state === 'Upcoming' ? 2 : state === 'No due date' ? 3 : 4;
+                    };
+                    return rank(a) - rank(b) || (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : 0);
+                  }).map(item => {
+                    const kind = detectAssignmentKind(item.title, item.description);
+                    const deadlineState = assignmentDeadlineState(item.due_at, item.status);
+                    const isExpanded = expandedAssignmentId === item.id;
+                    return (
+                      <article className={`tile glass-hover assignment-card ${isExpanded ? 'is-expanded' : ''}`} key={item.id}>
+                        <button type="button" className="assignment-card-toggle" aria-expanded={isExpanded} onClick={() => setExpandedAssignmentId(isExpanded ? null : item.id)}>
+                          <span className="tileicon"><CalendarDays /></span>
+                          <span className="assignment-card-main">
+                            <strong>{item.title}</strong>
+                            <small>{item.courses?.title || 'Course'} · {kind}</small>
+                            <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
+                          </span>
+                          <span className="assignment-expand-icon">{isExpanded ? '−' : '+'}</span>
+                        </button>
+                        {isExpanded && (
+                          <div className="assignment-detail">
+                            <div className="assignment-detail-row"><span>Type</span><b>{kind}</b></div>
+                            <div className="assignment-detail-row"><span>Course</span><b>{item.courses?.title || 'Course'}</b></div>
+                            <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(item.due_at)}</b></div>
+                            <div className="assignment-detail-row"><span>Deadline status</span><b>{deadlineState}</b></div>
+                            {item.description && <p>{item.description}</p>}
+                            <label className="settings-label">Correct deadline
+                              <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
+                            </label>
+                            <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
+                            <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
+                              <option value="not_started">Not started</option>
+                              <option value="in_progress">In progress</option>
+                              <option value="submitted">Submitted</option>
+                              <option value="completed">Completed</option>
+                            </select>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               </>
             )}
