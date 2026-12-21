@@ -954,6 +954,18 @@ export default function App() {
                         <li>Create the token, copy it, return here and paste it into the secure field above.</li>
                         <li>Tap <strong>Connect Moodle</strong>. StudyMate will verify the token.</li>
                       </ol>
+                      <div className="moodle-permissions">
+                        <h4>What must be enabled for StudyMate AI</h4>
+                        <p><strong>When creating your token:</strong> select the <strong>StudyMate AI</strong> service from the Service list. You do not need to tick individual functions on the student token screen.</p>
+                        <p><strong>Zikura Moodle administrator:</strong> make sure the StudyMate AI external service has these functions enabled:</p>
+                        <ul>
+                          <li><code>core_webservice_get_site_info</code> — verify the Moodle account.</li>
+                          <li><code>core_enrol_get_users_courses</code> — read the student's enrolled courses.</li>
+                          <li><code>core_course_get_contents</code> — read course sections and learning materials.</li>
+                          <li><code>mod_assign_get_assignments</code> — read assignment details and due dates.</li>
+                        </ul>
+                        <p className="moodle-security-note">If StudyMate AI is missing from the Service list, or Moodle says a required function is not authorised, the Moodle administrator must configure the external service and enable the functions above. Students cannot enable these permissions themselves.</p>
+                      </div>
                       <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">
                         Open Moodle token settings ↗
                       </a>
