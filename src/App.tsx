@@ -107,7 +107,7 @@ function detectMaterialType(fileName: string, text = ''): string {
   const name = fileName.toLowerCase();
   const content = text.slice(0, 30000).toLowerCase();
   if (/past.?paper|exam paper|question paper|final exam|mid.?term/.test(name) || /past paper|examination paper|sample examination|practice exam/.test(content)) return 'Past paper';
-  if (/assignment|coursework|assessment|brief/.test(name) || /assignment brief|assessment brief|assignment task|coursework brief|submission requirements|assessment criteria/.test(content)) return 'Assignment brief';
+  if (/assignment|coursework|assessment|brief|written.?report|report.?assignment|presentation.?assessment|test|quiz/.test(name) || /assignment brief|assessment brief|assignment task|coursework brief|submission requirements|assessment criteria|written report assignment|presentation assessment|test assessment|quiz assessment/.test(content)) return 'Assignment brief';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
   if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
