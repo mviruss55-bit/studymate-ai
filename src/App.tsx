@@ -113,6 +113,10 @@ function detectMaterialType(fileName: string, text = ''): string {
   if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   return 'Reading material';
 }
+function isMasterNotesMaterialType(materialType: string): boolean {
+  return !['Assignment brief', 'Past paper'].includes(materialType);
+}
+
 function detectWeekLabel(fileName: string, text = ''): string | null {
   return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
 }
@@ -443,24 +447,30 @@ export default function App() {
       materialId = material.id;
 
       setProcessingStep('Organising the document and updating your course…');
-      const noteSection = buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id);
       const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes')
         .select('id, title, body, revision').eq('user_id', userId).eq('course_id', course.id).maybeSingle();
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
+      const eligibleExistingSections = existingSections.filter(section => isMasterNotesMaterialType(String(section.materialType || '')));
+      const shouldAddToMasterNotes = isMasterNotesMaterialType(detectedMaterialType);
+      const noteSection = shouldAddToMasterNotes
+        ? buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id)
+        : null;
       const sameDocument = (section: GeneratedNoteSection) =>
         String(section.sourceTitle || '').trim().replace(/\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
         && String(section.materialType || '') === detectedMaterialType
         && String(section.weekLabel || '') === String(detectedWeekLabel || '');
-      const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection]
-        .sort(compareNoteSections);
-      const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
-      const { error: noteSaveError } = await supabase.from('master_notes').upsert({
-        user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
-        body: noteBody, revision: (existingNotes?.revision || 0) + 1
-      }, { onConflict: 'user_id,course_id' });
-      if (noteSaveError) throw noteSaveError;
+      const baseSections = eligibleExistingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section));
+      const mergedSections = (noteSection ? [...baseSections, noteSection] : baseSections).sort(compareNoteSections);
+      if (mergedSections.length > 0 || existingNotes) {
+        const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
+        const { error: noteSaveError } = await supabase.from('master_notes').upsert({
+          user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
+          body: noteBody, revision: (existingNotes?.revision || 0) + 1
+        }, { onConflict: 'user_id,course_id' });
+        if (noteSaveError) throw noteSaveError;
+      }
 
       if (detectedMaterialType === 'Assignment brief') {
         const assignmentDescription = detectedDueAt
@@ -481,7 +491,7 @@ export default function App() {
       setSelectedFile(null);
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
-        ' Master Notes have also been updated.');
+         (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
       setSyncRevision(value => value + 1);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
