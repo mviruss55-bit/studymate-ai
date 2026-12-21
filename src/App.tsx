@@ -919,21 +919,15 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <section className={`reminders-panel${remindersExpanded ? ' expanded' : ''}`} aria-label="Upcoming reminders">
-                  <button
-                    className="reminders-panel-toggle"
-                    type="button"
-                    onClick={() => setRemindersExpanded(open => !open)}
-                    aria-expanded={remindersExpanded}
-                  >
+                <section className="reminders-panel expanded" aria-label="Upcoming reminders">
+                  <div className="reminders-panel-toggle">
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Upcoming reminders</strong>
                       <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your upcoming deadlines will appear here'}</small>
                     </span>
                     <span className="reminders-panel-count">{upcomingReminders.length}</span>
-                    <ChevronLeft className="reminders-chevron" size={20} />
-                  </button>
+                  </div>
                   <div className="reminders-glance">
                     {workspaceLoading && <p>Loading your reminders…</p>}
                     {!workspaceLoading && upcomingReminders.length === 0 && (
@@ -946,17 +940,15 @@ export default function App() {
                       </div>
                     ))}
                   </div>
-                  {remindersExpanded && (
-                    <div className="reminders-expanded-list">
-                      {upcomingReminders.map(item => (
-                        <div className="reminder-expanded-item" key={item.id}>
-                          <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                          <span>{formatDate(item.due_at)}</span>
-                        </div>
-                      ))}
-                      <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>
-                    </div>
-                  )}
+                  <div className="reminders-expanded-list">
+                    {upcomingReminders.slice(2).map(item => (
+                      <div className="reminder-expanded-item" key={item.id}>
+                        <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
+                        <span>{formatDate(item.due_at)}</span>
+                      </div>
+                    ))}
+                    {upcomingReminders.length > 0 && <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>}
+                  </div>
                 </section>
 
                 <div className={`moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}`}>
