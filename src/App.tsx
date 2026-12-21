@@ -111,18 +111,6 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
   while ((match = pattern.exec(cleaned)) && glossary.length < 12) glossary.push({ term: match[1].trim(), definition: match[2].trim() });
   return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
 }
-function safeMoodleResourceUrl(value: string | null | undefined) {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.origin === 'https://moodle.zikura.edu.mv'
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 function isValidPage(value: unknown): value is Page {
   return [
     ...nav.map(item => item.name),
@@ -153,13 +141,6 @@ export default function App() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState('');
 
-  const [moodleToken, setMoodleToken] = useState('');
-  const [moodleConnecting, setMoodleConnecting] = useState(false);
-  const [moodleConnected, setMoodleConnected] = useState(false);
-  const [moodleMessage, setMoodleMessage] = useState('');
-  const [moodleLastSync, setMoodleLastSync] = useState<string | null>(null);
-  const [moodleSyncing, setMoodleSyncing] = useState(false);
-  const syncInProgressRef = useRef(false);
   const [syncRevision, setSyncRevision] = useState(0);
 
   const [courses, setCourses] = useState<Course[]>([]);
@@ -417,134 +398,6 @@ export default function App() {
     loadProfile();
     return () => { cancelled = true; };
   }, [userId]);
-
-  // Read only the current student's Moodle connection status.
-  useEffect(() => {
-    if (!supabase || !userId) {
-      setMoodleConnected(false);
-      setMoodleLastSync(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    async function loadMoodleConnection() {
-      if (!supabase) return;
-      const { data } = await supabase
-        .from('moodle_connections')
-        .select('connection_status, last_sync_at')
-        .maybeSingle();
-
-      if (cancelled) return;
-      setMoodleConnected(data?.connection_status === 'connected');
-      setMoodleLastSync(data?.last_sync_at ?? null);
-    }
-
-    loadMoodleConnection();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  async function syncMoodle() {
-    if (!supabase || !userId || syncInProgressRef.current) return;
-    syncInProgressRef.current = true;
-    setMoodleSyncing(true);
-    setMoodleMessage('');
-    try {
-      const { data, error } = await supabase.functions.invoke('moodle-sync', { body: {} });
-      if (error) {
-        let detail = error.message;
-        const context = (error as any).context;
-        if (context instanceof Response) {
-          const payload = await context.clone().json().catch(() => null);
-          if (typeof payload?.error === 'string') detail = payload.error;
-        }
-        setMoodleMessage('Sync could not finish: ' + detail);
-        return;
-      }
-      if (!data?.success) {
-        setMoodleMessage(data?.error || 'Moodle sync could not finish.');
-        return;
-      }
-      setMoodleLastSync(data.synced_at || new Date().toISOString());
-      setMoodleMessage('Synced ' + data.courses + ' courses, ' + data.materials + ' learning items and ' + data.assignments + ' assignments.');
-      setSyncRevision(value => value + 1);
-    } catch {
-      setMoodleMessage('A connection problem interrupted Moodle sync. Please try again.');
-    } finally {
-      syncInProgressRef.current = false;
-      setMoodleSyncing(false);
-    }
-  }
-
-  // Refresh Moodle data every 15 minutes while StudyMate is open.
-  useEffect(() => {
-    if (!userId || !moodleConnected) return;
-    const isStale = () => !moodleLastSync || Date.now() - new Date(moodleLastSync).getTime() >= 15 * 60 * 1000;
-    if (isStale()) void syncMoodle();
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && isStale()) void syncMoodle();
-    }, 60 * 1000);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && isStale()) void syncMoodle();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [userId, moodleConnected, moodleLastSync]);
-
-  async function connectMoodle() {
-    if (!supabase) {
-      setMoodleMessage('StudyMate backend is not configured.');
-      return;
-    }
-
-    const token = moodleToken.trim();
-    if (!token) {
-      setMoodleMessage('Enter your Moodle security token first.');
-      return;
-    }
-
-    setMoodleConnecting(true);
-    setMoodleMessage('');
-
-    try {
-      const { data, error } = await supabase.functions.invoke('moodle-connect', {
-        body: { token },
-      });
-
-      if (error) {
-        let detail = error.message || 'Moodle connection failed.';
-        const context = (error as any).context;
-        if (context instanceof Response) {
-          const payload = await context.clone().json().catch(() => null);
-          if (typeof payload?.error === 'string') detail = payload.error;
-          else if (typeof payload?.message === 'string') detail = payload.message;
-        }
-        setMoodleMessage(detail);
-        return;
-      }
-
-      if (!data?.connected) {
-        setMoodleMessage(data?.error || 'Moodle could not be connected. Check the token and authorised Moodle service functions.');
-        return;
-      }
-
-      setMoodleConnected(true);
-      setMoodleToken('');
-      setMoodleMessage(data.message || 'Moodle connected successfully.');
-      await syncMoodle();
-    } catch (error) {
-      console.error('Moodle connection request failed:', error);
-      setMoodleMessage('A network or server error interrupted the connection. Check your internet connection and try again.');
-    } finally {
-      setMoodleConnecting(false);
-    }
-  }
 
   // Load the selected course's own content.
   useEffect(() => {
@@ -1137,102 +990,19 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <div className={`moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}`}>
-                  <div className="connect glass-hover moodle-key-card">
-                  <div>
-                    <div className="connecttitle">
-                      {moodleConnected ? <GraduationCap size={18} /> : <WifiOff size={18} />}
-                      Moodle connection
-                    </div>
-                    <p>
-                      {moodleConnected
-                        ? 'Your authorised Zikura Moodle account is connected.'
-                        : 'Connect with the Personal Access Token generated inside your own Moodle account.'}
-                    </p>
-                    {moodleConnected && (
-                      <small className="muted">
-                        {moodleLastSync ? 'Last synced: ' + formatDate(moodleLastSync) : 'First sync pending'}
-                      </small>
-                    )}
-                  </div>
-                  <span className="pill">{moodleConnected ? 'Connected' : 'Not connected'}</span>
-                  {!moodleConnected && (
-                    <div className="moodle-connect-form">
-                      <input
-                        type="password"
-                        value={moodleToken}
-                        onChange={event => setMoodleToken(event.target.value.replace(/\s/g, ''))}
-                        placeholder="Paste your Moodle security token"
-                        autoComplete="off"
-                        aria-label="Moodle security token"
-                      />
-                      <button className="primary" onClick={connectMoodle} disabled={moodleConnecting || !moodleToken.trim()}>
-                        {moodleConnecting ? 'Verifying…' : 'Connect Moodle'}
-                      </button>
-                    </div>
-                  )}
-                  {moodleConnected && (
-                    <button className="secondary" type="button" onClick={syncMoodle} disabled={moodleSyncing}>
-                      <RefreshCw size={16} />
-                      {moodleSyncing ? 'Syncing Moodle…' : 'Sync now'}
-                    </button>
-                  )}
-                  {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
-                  <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
-                  <details className="moodle-guide-disclosure">
-                    <summary>
-                      <span className="moodle-guide-summary-icon"><BookOpen size={20} /></span>
-                      <span className="moodle-guide-summary-copy">
-                        <strong>How to create your Moodle access token</strong>
-                        <small>Tap to view the exact name, description, expiry and scopes to choose.</small>
-                      </span>
-                      <span className="moodle-guide-summary-mark">＋</span>
-                    </summary>
-                    <div className="moodle-steps moodle-guide-wide">
-                      <h4>Create your Zikura Moodle personal access token</h4>
-                      <p>Sign in to the official Zikura Moodle website with your student account, then open the token page.</p>
-                      <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle — Main website ↗</a>
-                      <a className="moodle-token-link moodle-token-link-primary" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">Open the Personal Access Token page ↗</a>
-                      <ol>
-                        <li>Tap <strong>Create token</strong>.</li>
-                        <li>For <strong>Name</strong>, enter <strong>StudyMate AI</strong>.</li>
-                        <li>For <strong>Description</strong>, enter: <strong>Read-only access for syncing my Moodle courses, learning materials and assignments with StudyMate AI.</strong></li>
-                        <li>For <strong>Expiry date</strong>, choose <strong>1 year</strong> if available. Do not choose Never or an unlimited expiry.</li>
-                        <li>Under <strong>Scopes</strong>, select only the six read-only permissions listed below. Do not select write, manage, create, delete, backup or restore permissions.</li>
-                        <li>Review the settings and tap <strong>Create token</strong>.</li>
-                        <li>Copy the generated token. Return to StudyMate AI, paste it into the Moodle token field and tap <strong>Connect Moodle</strong>.</li>
-                      </ol>
-                      <div className="moodle-permissions">
-                        <h4>Select these six scopes</h4>
-                        <ul>
-                          <li><strong>View site configuration settings</strong> — <code>core_admin:config:read</code></li>
-                          <li><strong>View content within course activities and resources</strong> — <code>core_course:course:content:read</code></li>
-                          <li><strong>View courses and course categories</strong> — <code>core_course:course:read</code></li>
-                          <li><strong>View course sections, activities, and resources</strong> — <code>core_course:course:structure:read</code></li>
-                          <li><strong>View course enrolments</strong> — <code>core_enrol:enrolment:read</code></li>
-                          <li><strong>View your own user account</strong> — <code>core_user:user:read:self</code></li>
-                        </ul>
-                        <p className="moodle-security-note">Choose <strong>View your own user account</strong>, not <strong>View any user account</strong>. Do not grant site-wide access to other students' profiles.</p>
-                      </div>
-                      <p className="moodle-security-note">Keep the token private. Do not send it in a message or share a screenshot showing it. If the connection reports that a Moodle function is not authorised, the Zikura Moodle administrator must check the StudyMate AI external service. The scopes on this page cannot add missing functions to that service by themselves.</p>
-                    </div>
-                  </details>
-                </div>
-                </div>
-
                 <section className="reminders-panel expanded" aria-label="Upcoming reminders">
                   <div className="reminders-panel-toggle">
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Upcoming reminders</strong>
-                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your upcoming deadlines will appear here'}</small>
+                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your assignment deadlines will appear here'}</small>
                     </span>
                     <span className="reminders-panel-count">{upcomingReminders.length}</span>
                   </div>
                   <div className="reminders-glance">
                     {workspaceLoading && <p>Loading your reminders…</p>}
                     {!workspaceLoading && upcomingReminders.length === 0 && (
-                      <p>{allAssignments.length === 0 ? 'Connect and sync Moodle to see your assignment deadlines.' : 'You are all caught up. No upcoming deadlines.'}</p>
+                      <p>{allAssignments.length === 0 ? 'Add an assignment or upload an assignment brief to see your deadlines here.' : 'You are all caught up. No upcoming deadlines.'}</p>
                     )}
                     {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
                       <div className="reminder-glance-item" key={item.id}>
@@ -1331,8 +1101,7 @@ export default function App() {
                     <div className="authicon"><GraduationCap /></div>
                     <h2>No courses available yet</h2>
                     <p>
-                      Your course list will appear here after your
-                      authorised Moodle connection and first sync.
+                      Add your courses manually in the Lecture Library to get started.
                     </p>
                     <small className="muted">
                       No sample or invented courses are being displayed.
@@ -1383,9 +1152,7 @@ export default function App() {
                     </p>
                   </div>
                   <span className="pill">
-                    {selectedCourse.source === 'moodle'
-                      ? 'Moodle'
-                      : 'Personal course'}
+                    Personal course
                   </span>
                 </div>
 
@@ -1467,8 +1234,8 @@ export default function App() {
                   <div className="gridcards">
                     {assignments.length === 0 && (
                       <div className="authcard">
-                        <h3>No assignments synced</h3>
-                        <p>Assignments will appear after Moodle sync.</p>
+                        <h3>No assignments yet</h3>
+                        <p>Upload an assignment brief or add an assignment to get started.</p>
                       </div>
                     )}
 
@@ -1492,8 +1259,8 @@ export default function App() {
                   <div className="gridcards">
                     {tutorials.length === 0 && (
                       <div className="authcard">
-                        <h3>No tutorials synced</h3>
-                        <p>Weekly tutorials will appear after Moodle sync.</p>
+                        <h3>No learning materials yet</h3>
+                        <p>Upload your lecture notes and study materials in the Lecture Library.</p>
                       </div>
                     )}
 
@@ -1593,7 +1360,7 @@ export default function App() {
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
                 {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Assignments will appear here after they are synced from your Moodle courses.</p></div>
+                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Upload an assignment brief or add your assignments to organise deadlines and progress here.</p></div>
                 )}
                 <div className="gridcards">
                   {allAssignments.map(item => (
@@ -1677,7 +1444,7 @@ export default function App() {
                   {processingStep && <p className="library-feedback"><RefreshCw size={15} className="spin" /> {processingStep}</p>}{uploadMessage && <p className="library-feedback" role="status">{uploadMessage}</p>}
                 </section>
                 <section className="library-course-tools">
-                  <div><h3>Your courses</h3><p>Keep manually added courses alongside Moodle courses.</p></div>
+                  <div><h3>Your courses</h3><p>Create and manage your own courses.</p></div>
                   <button type="button" className="secondary-button" onClick={() => setShowCreateCourse(value => !value)}><FolderPlus size={16} /> Add course</button>
                 </section>
                 {showCreateCourse && (
@@ -1694,14 +1461,13 @@ export default function App() {
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading lecture materials…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
                 {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first Moodle download to start building your personal study library.</p></div>
+                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first lecture document to start building your personal study library.</p></div>
                 )}
                 <div className="gridcards">
                   {libraryMaterials.filter(item => {
                     const term = librarySearch.trim().toLowerCase();
                     return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
                   }).map(item => {
-                    const resourceUrl = safeMoodleResourceUrl(item.source_url);
                     return (
                       <article className="tile glass-hover library-material-card" key={item.id}>
                         <div className="tileicon"><FileText /></div>
@@ -1709,7 +1475,6 @@ export default function App() {
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
                         {item.storage_path && <button type="button" className="material-link library-open-button" onClick={() => openLibraryFile(item.storage_path)}><Download size={15} /> Open / download</button>}<small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
-                        {resourceUrl && <a className="material-link" href={resourceUrl} target="_blank" rel="noopener noreferrer">Open Moodle resource ↗</a>}
                       </article>
                     );
                   })}
