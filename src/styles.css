@@ -1794,3 +1794,256 @@ footer span {
   cursor: pointer;
 }
 .dark .material-link { color: #a9c4ff; }
+
+
+/* =========================================
+   STUDYMATE — SYSTEM-WIDE LIQUID GLASS POLISH
+   iOS-inspired layered glass, soft lighting and motion
+========================================= */
+:root {
+  --glass-edge: rgba(255,255,255,.72);
+  --glass-highlight: rgba(255,255,255,.58);
+  --glass-shadow: 0 18px 48px rgba(35,52,82,.13);
+  --glass-blur:  thirty;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 4%, rgba(216,228,248,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 42%, rgba(215,232,231,.48), transparent 36%),
+    linear-gradient(145deg,#e9edf4 0%,#edf1f6 52%,#e7edf3 100%);
+}
+.app {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(255,255,255,.45), transparent 48%);
+}
+.sidebar,
+header,
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.notice,
+.sidebottom,
+.search,
+.iconbtn,
+.profile,
+.settings-input,
+.settings-readonly {
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+  backdrop-filter: blur(30px) saturate(175%);
+}
+.sidebar,
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.notice,
+.sidebottom {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.sidebar::after,
+.tile::after,
+.authcard::after,
+.connect::after,
+.sectiongrid button::after,
+.notice::after,
+.sidebottom::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg,rgba(255,255,255,.32),transparent 36%,transparent 72%,rgba(255,255,255,.12)),
+    linear-gradient(180deg,rgba(255,255,255,.12),transparent 35%);
+}
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.notice {
+  border-color: rgba(255,255,255,.76);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.9),
+    inset 0 -1px 0 rgba(133,151,181,.08),
+    0 14px 38px rgba(42,58,86,.085);
+}
+.tile {
+  background: linear-gradient(145deg,rgba(255,255,255,.70),rgba(224,232,243,.47));
+  transition:
+    transform 500ms cubic-bezier(.2,.9,.25,1),
+    box-shadow 500ms ease,
+    border-color 350ms ease;
+}
+.authcard {
+  background: linear-gradient(145deg,rgba(255,255,255,.76),rgba(225,233,244,.55));
+}
+.connect,
+.notice {
+  background: linear-gradient(145deg,rgba(255,255,255,.67),rgba(222,231,242,.48));
+}
+.sectiongrid button {
+  background: linear-gradient(145deg,rgba(255,255,255,.75),rgba(224,233,245,.52));
+}
+header {
+  background: rgba(231,237,246,.48);
+  border-bottom-color: rgba(255,255,255,.48);
+}
+.iconbtn,
+.profile,
+.search {
+  background: linear-gradient(145deg,rgba(255,255,255,.72),rgba(220,229,241,.48));
+  border-color: rgba(255,255,255,.78);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.9),0 5px 16px rgba(42,58,86,.06);
+}
+.primary,
+.secondary,
+.auth-submit,
+.auth-tabs button.active {
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.primary,
+.auth-submit {
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.52),
+    0 9px 24px rgba(69,104,174,.22);
+}
+.secondary {
+  border-color: rgba(255,255,255,.82);
+  background: linear-gradient(145deg,rgba(255,255,255,.82),rgba(225,233,245,.62));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.95),0 5px 16px rgba(42,58,86,.07);
+}
+.profile-menu {
+  background: linear-gradient(145deg,rgba(222,231,244,.94),rgba(201,215,235,.91));
+  border-color: rgba(255,255,255,.82);
+  box-shadow:
+    0 24px 64px rgba(31,48,78,.25),
+    inset 0 1px 1px rgba(255,255,255,.95),
+    inset 0 -1px 1px rgba(103,126,163,.12);
+}
+.profile-menu > button {
+  transition: background 260ms ease,color 260ms ease,transform 350ms cubic-bezier(.2,.9,.25,1);
+}
+.profile-menu > button:active {
+  transform: scale(.975);
+  background: rgba(255,255,255,.48);
+}
+.mobile-nav {
+  background: linear-gradient(145deg,rgba(236,242,250,.76),rgba(202,216,235,.54));
+  border-color: rgba(255,255,255,.88);
+  box-shadow:
+    0 20px 52px rgba(34,51,82,.20),
+    inset 0 1px 1px rgba(255,255,255,.98),
+    inset 0 -1px 1px rgba(111,132,167,.13);
+}
+.nav-glider {
+  background: linear-gradient(145deg,rgba(255,255,255,.97),rgba(219,231,249,.74));
+  box-shadow:
+    0 7px 20px rgba(66,96,151,.16),
+    inset 0 1px 2px rgba(255,255,255,1),
+    inset 0 -1px 1px rgba(116,143,190,.12);
+}
+@media (hover:hover) {
+  .tile:hover,
+  .authcard:hover,
+  .connect:hover,
+  .sectiongrid button:hover {
+    transform: translateY(-3px) scale(1.006);
+    border-color: rgba(255,255,255,.96);
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,1),
+      0 22px 52px rgba(42,58,86,.14);
+  }
+}
+.tile:active,
+.authcard:active,
+.sectiongrid button:active {
+  transform: scale(.985);
+}
+button,
+a,
+input,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline-color: rgba(92,132,205,.52);
+}
+.dark body,
+.dark {
+  background:
+    radial-gradient(ellipse at 15% 0%,rgba(75,94,126,.22),transparent 40%),
+    radial-gradient(ellipse at 88% 50%,rgba(49,83,89,.16),transparent 38%),
+    linear-gradient(145deg,#101722,#151e2b 58%,#111a26);
+}
+.dark .sidebar,
+.dark header {
+  background: rgba(24,34,49,.72);
+  border-color: rgba(255,255,255,.13);
+}
+.dark .tile,
+.dark .authcard,
+.dark .connect,
+.dark .sectiongrid button,
+.dark .notice {
+  background: linear-gradient(145deg,rgba(43,56,76,.78),rgba(27,39,57,.72));
+  border-color: rgba(255,255,255,.17);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.15),
+    inset 0 -1px 0 rgba(0,0,0,.12),
+    0 16px 42px rgba(0,0,0,.18);
+}
+.dark .iconbtn,
+.dark .profile,
+.dark .search,
+.dark .secondary {
+  background: linear-gradient(145deg,rgba(53,68,91,.78),rgba(31,44,64,.72));
+  border-color: rgba(255,255,255,.18);
+  color: #dce6f7;
+}
+.dark .profile-menu {
+  background: linear-gradient(145deg,rgba(47,62,84,.97),rgba(27,40,59,.96));
+  border-color: rgba(255,255,255,.22);
+}
+.dark .mobile-nav {
+  background: linear-gradient(145deg,rgba(42,56,77,.88),rgba(25,37,55,.86));
+  border-color: rgba(255,255,255,.20);
+}
+.dark .nav-glider {
+  background: linear-gradient(145deg,rgba(120,147,190,.46),rgba(73,99,143,.34));
+  border-color: rgba(255,255,255,.24);
+}
+.dark .primary,
+.dark .auth-submit {
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.34),0 9px 25px rgba(0,0,0,.22);
+}
+@media (max-width:700px) {
+  body {
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(216,228,248,.72),transparent 43%),
+      linear-gradient(160deg,#e9edf4,#edf1f6 60%,#e7edf3);
+  }
+  .content {
+    padding-top: 28px;
+  }
+  .mobile-nav {
+    -webkit-backdrop-filter: blur(38px) saturate(190%);
+    backdrop-filter: blur(38px) saturate(190%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .authcard,
+  .connect,
+  .sectiongrid button,
+  .profile-menu > button {
+    transition: none !important;
+  }
+}
