@@ -297,32 +297,45 @@ export default function App() {
         </section>
       </main>
 
-      <nav className="mobile-nav liquid-nav">
-        <span
-          className="nav-glider"
-          style={{ left: `${mobileIndex * 20}%` } as CSSProperties}
-        />
+<nav
+  className="mobile-nav liquid-nav"
+  onTouchMove={(event) => {
+    const touch = event.touches[0];
+    const rect = event.currentTarget.getBoundingClientRect();
+    const index = Math.max(
+      0,
+      Math.min(
+        4,
+        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
+      )
+    );
+    setPage(mobileNav[index].name);
+  }}
+>
+  <span
+    className="nav-glider"
+    style={{ left: `${mobileIndex * 20}%` } as CSSProperties}
+  />
 
-        {mobileNav.map(item => (
-          <button
-            key={item.name}
-            onClick={() => setPage(item.name)}
-            className={page === item.name ? 'selected' : ''}
-            aria-current={page === item.name ? 'page' : undefined}
-          >
-            <item.icon size={19} />
-            <small>
-              {item.name === 'My Courses'
-                ? 'Courses'
-                : item.name === 'Lecture Library'
-                ? 'Library'
-                : item.name === 'Study Room'
-                ? 'Study'
-                : item.name}
-            </small>
-          </button>
-        ))}
-      </nav>
-    </div>
-  );
-}
+  {mobileNav.map(item => (
+    <button
+      key={item.name}
+      onClick={() => setPage(item.name)}
+      className={page === item.name ? 'selected' : ''}
+      aria-current={page === item.name ? 'page' : undefined}
+    >
+      <item.icon size={19} />
+      <small>
+        {item.name === 'My Courses'
+          ? 'Courses'
+          : item.name === 'Lecture Library'
+          ? 'Library'
+          : item.name === 'Study Room'
+          ? 'Study'
+          : item.name}
+      </small>
+    </button>
+  ))}
+</nav>
+
+    
