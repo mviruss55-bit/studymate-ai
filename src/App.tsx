@@ -348,6 +348,20 @@ export default function App() {
     const effectiveWeekLabel = uploadWeek.trim() || detectedWeek;
     const { data: material, error: recordError } = await supabase.from('course_materials').insert({ user_id: userId, course_id: uploadCourseId, title: documentTitle, material_type: uploadType, week_label: effectiveWeekLabel, source_url: null, storage_path: storagePath, content_text: null, content_hash: contentHash, processing_status: 'processing', detected_metadata: { originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload' } }).select('id').single();
     if (recordError || !material) { await supabase.storage.from('studymate-files').remove([storagePath]); setUploadMessage(recordError?.message || 'Could not save the document record.'); setUploadingFile(false); setProcessingStep(''); return; }
+    if (uploadType === 'Assignment brief') {
+      const { error: assignmentError } = await supabase.from('assignments').upsert({
+        user_id: userId,
+        course_id: uploadCourseId,
+        source_material_id: material.id,
+        title: documentTitle,
+        description: 'Imported from an uploaded assignment brief. Processing is still in progress; please verify the official deadline.',
+        due_at: null,
+        status: 'not_started'
+      }, { onConflict: 'source_material_id' });
+      if (assignmentError) {
+        setUploadMessage('The file was uploaded, but its assignment entry could not be created: ' + assignmentError.message);
+      }
+    }
     try {
       setProcessingStep('Reading document text and identifying its structure…');
       const extractedText = await extractStudyText(selectedFile);
@@ -373,8 +387,11 @@ export default function App() {
         const assignmentDescription = detectedDueAt
           ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
           : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.';
-        const { error: assignmentError } = await supabase.from('assignments').upsert({ user_id: userId, course_id: uploadCourseId, source_material_id: material.id, title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started' }, { onConflict: 'source_material_id' });
-        if (assignmentError) throw assignmentError;
+        const { error: assignmentUpdateError } = await supabase.from('assignments')
+          .update({ description: assignmentDescription, due_at: detectedDueAt })
+          .eq('source_material_id', material.id)
+          .eq('user_id', userId);
+        if (assignmentUpdateError) throw assignmentUpdateError;
       }
       setSelectedFile(null); setUploadWeek('');
       setUploadMessage('Document organised and added to your course Master Notes. Please review the automatically prepared draft.');
