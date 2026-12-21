@@ -1653,7 +1653,20 @@ export default function App() {
                         </label>
                       </div>
                       <label className="library-file-picker">Choose a file
-                        <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => setSelectedFile(event.target.files?.[0] ?? null)} required />
+                        <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
+                          const file = event.target.files?.[0] ?? null;
+                          setSelectedFile(file);
+                          if (file) {
+                            const name = file.name.toLowerCase();
+                            if (/assignment|coursework|assessment|brief/.test(name)) setUploadType('Assignment brief');
+                            else if (/past.?paper|exam|question.?paper/.test(name)) setUploadType('Past paper');
+                            else if (/slide|presentation|lecture.?ppt/.test(name)) setUploadType('Slides');
+                            else if (/reading|chapter|article/.test(name)) setUploadType('Reading material');
+                            else setUploadType('Lecture notes');
+                            const week = file.name.match(/\b(?:week|topic|module)\s*\d+\b/i);
+                            if (week && !uploadWeek) setUploadWeek(week[0]);
+                          }
+                        }} required />
                       </label>
                       {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
                       <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile || !uploadCourseId}>
