@@ -918,40 +918,8 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <section className="reminders-panel expanded" aria-label="Upcoming reminders">
-                  <div className="reminders-panel-toggle">
-                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
-                    <span className="reminders-panel-heading">
-                      <strong>Upcoming reminders</strong>
-                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your upcoming deadlines will appear here'}</small>
-                    </span>
-                    <span className="reminders-panel-count">{upcomingReminders.length}</span>
-                  </div>
-                  <div className="reminders-glance">
-                    {workspaceLoading && <p>Loading your reminders…</p>}
-                    {!workspaceLoading && upcomingReminders.length === 0 && (
-                      <p>{allAssignments.length === 0 ? 'Connect and sync Moodle to see your assignment deadlines.' : 'You are all caught up. No upcoming deadlines.'}</p>
-                    )}
-                    {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
-                      <div className="reminder-glance-item" key={item.id}>
-                        <span className="reminder-dot" />
-                        <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="reminders-expanded-list">
-                    {upcomingReminders.slice(2).map(item => (
-                      <div className="reminder-expanded-item" key={item.id}>
-                        <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                        <span>{formatDate(item.due_at)}</span>
-                      </div>
-                    ))}
-                    {upcomingReminders.length > 0 && <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>}
-                  </div>
-                </section>
-
                 <div className={`moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}`}>
-                <div className="connect glass-hover moodle-key-card">
+                  <div className="connect glass-hover moodle-key-card">
                   <div>
                     <div className="connecttitle">
                       {moodleConnected ? <GraduationCap size={18} /> : <WifiOff size={18} />}
@@ -993,6 +961,49 @@ export default function App() {
                   {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
                 </div>
+                </div>
+
+                <section className="reminders-panel expanded" aria-label="Upcoming reminders">
+                  <div className="reminders-panel-toggle">
+                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
+                    <span className="reminders-panel-heading">
+                      <strong>Upcoming reminders</strong>
+                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your upcoming deadlines will appear here'}</small>
+                    </span>
+                    <span className="reminders-panel-count">{upcomingReminders.length}</span>
+                  </div>
+                  <div className="reminders-glance">
+                    {workspaceLoading && <p>Loading your reminders…</p>}
+                    {!workspaceLoading && upcomingReminders.length === 0 && (
+                      <p>{allAssignments.length === 0 ? 'Connect and sync Moodle to see your assignment deadlines.' : 'You are all caught up. No upcoming deadlines.'}</p>
+                    )}
+                    {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
+                      <div className="reminder-glance-item" key={item.id}>
+                        <span className="reminder-dot" />
+                        <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="reminders-expanded-list">
+                    {upcomingReminders.slice(2).map(item => (
+                      <div className="reminder-expanded-item" key={item.id}>
+                        <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
+                        <span>{formatDate(item.due_at)}</span>
+                      </div>
+                    ))}
+                    {upcomingReminders.length > 0 && <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>}
+                  </div>
+                </section>
+
+                <details className="moodle-guide-disclosure">
+                  <summary>
+                    <span className="moodle-guide-summary-icon"><BookOpen size={20} /></span>
+                    <span className="moodle-guide-summary-copy">
+                      <strong>How to get your Moodle security token</strong>
+                      <small>Open these step-by-step instructions before connecting your account.</small>
+                    </span>
+                    <span className="moodle-guide-summary-mark">＋</span>
+                  </summary>
                   <div className="moodle-steps moodle-guide-wide">
                       <h4>Connect StudyMate AI to Zikura Moodle</h4>
                       <ol>
@@ -1020,6 +1031,8 @@ export default function App() {
                       </a>
                       <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
                   </div>
+                </details>
+
                 <div className="gridcards">
 
                   <article className="tile glass-hover">
@@ -1059,10 +1072,409 @@ export default function App() {
                   </article>
 
                 </div>
+              </>
+            )}
 
+            {/* MY COURSES */}
+            {page === 'My Courses' && (
+              <>
+                <div className="sectionhead">
+                  <div>
+                    <h2>Your enrolled courses</h2>
+                    <p>Choose a course to open its workspace.</p>
+                  </div>
 
+                  <button
+                    className="secondary"
+                    onClick={() => window.location.reload()}
+                  >
+                    <RefreshCw size={16} /> Refresh
+                  </button>
+                </div>
+
+                {coursesLoading && (
+                  <div className="notice">
+                    <RefreshCw size={18} />
+                    Loading your courses...
+                  </div>
+                )}
+
+                {coursesError && (
+                  <div className="notice">
+                    Could not load courses: {coursesError}
+                  </div>
+                )}
+
+                {!coursesLoading && !coursesError && courses.length === 0 && (
+                  <div className="authcard glass-hover">
+                    <div className="authicon"><GraduationCap /></div>
+                    <h2>No courses available yet</h2>
+                    <p>
+                      Your course list will appear here after your
+                      authorised Moodle connection and first sync.
+                    </p>
+                    <small className="muted">
+                      No sample or invented courses are being displayed.
+                    </small>
+                  </div>
+                )}
+
+                <div className="gridcards">
+                  {courses.map(course => (
+                    <article className="tile glass-hover" key={course.id}>
+                      <div className="tileicon"><BookOpen /></div>
+                      <h3>{course.title}</h3>
+
+                      <p>
+                        {course.course_code || 'Course'}
+                        {course.description
+                          ? ` · ${course.description}`
+                          : ''}
+                      </p>
+
+                      <small className="muted">
+                        {course.last_synced_at
+                          ? `Synced ${formatDate(course.last_synced_at)}`
+                          : 'Waiting for sync'}
+                      </small>
+
+                      <button onClick={() => openCourse(course)}>
+                        Open workspace <span>→</span>
+                      </button>
+                    </article>
+                  ))}
                 </div>
               </>
+            )}
+
+            {/* COURSE WORKSPACE */}
+            {page === 'Course Workspace' && selectedCourse && (
+              <>
+                <div className="connect glass-hover">
+                  <div>
+                    <div className="connecttitle">
+                      <GraduationCap size={18} />
+                      {selectedCourse.title}
+                    </div>
+                    <p>
+                      {selectedCourse.description ||
+                        'Your personal workspace for this course.'}
+                    </p>
+                  </div>
+                  <span className="pill">
+                    {selectedCourse.source === 'moodle'
+                      ? 'Moodle'
+                      : 'Personal course'}
+                  </span>
+                </div>
+
+                <div className="sectiongrid">
+                  <button onClick={() => setCourseSection('assignments')}>
+                    <CalendarDays />
+                    Assignments
+                    <small>{assignments.length} available</small>
+                  </button>
+
+                  <button onClick={() => setCourseSection('tutorials')}>
+                    <Library />
+                    Tutorials
+                    <small>{tutorials.length} available</small>
+                  </button>
+
+                  <button onClick={() => setCourseSection('notes')}>
+                    <NotebookPen />
+                    Master Notes
+                    <small>Continuous course document</small>
+                  </button>
+                </div>
+
+                <div className="sectionhead">
+                  <div>
+                    <h2>
+                      {courseSection === 'overview'
+                        ? 'Course overview'
+                        : courseSection === 'assignments'
+                        ? 'Course assignments'
+                        : courseSection === 'tutorials'
+                        ? 'Course tutorials'
+                        : 'Master Notes'}
+                    </h2>
+                    <p>
+                      All information is scoped to this course.
+                    </p>
+                  </div>
+                </div>
+
+                {sectionLoading && (
+                  <div className="notice">
+                    <RefreshCw size={18} /> Loading course content...
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'overview' && (
+                  <div className="gridcards">
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><CalendarDays /></div>
+                      <h3>Assignments</h3>
+                      <p>{assignments.length} course assignments.</p>
+                      <button onClick={() => setCourseSection('assignments')}>
+                        Open assignments →
+                      </button>
+                    </article>
+
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><Library /></div>
+                      <h3>Tutorials</h3>
+                      <p>{tutorials.length} course tutorials.</p>
+                      <button onClick={() => setCourseSection('tutorials')}>
+                        Open tutorials →
+                      </button>
+                    </article>
+
+                    <article className="tile glass-hover">
+                      <div className="tileicon"><NotebookPen /></div>
+                      <h3>Master Notes</h3>
+                      <p>One continuous document for this course.</p>
+                      <button onClick={() => setCourseSection('notes')}>
+                        Open notes →
+                      </button>
+                    </article>
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'assignments' && (
+                  <div className="gridcards">
+                    {assignments.length === 0 && (
+                      <div className="authcard">
+                        <h3>No assignments synced</h3>
+                        <p>Assignments will appear after Moodle sync.</p>
+                      </div>
+                    )}
+
+                    {assignments.map(item => (
+                      <article className="tile glass-hover" key={item.id}>
+                        <h3>{item.title}</h3>
+                        <p>{item.description || 'No description available.'}</p>
+                        <small className="muted">
+                          <Clock size={13} /> Due: {formatDate(item.due_at)}
+                        </small>
+                        <span className="pill">{item.status}</span>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'tutorials' && (
+                  <div className="gridcards">
+                    {tutorials.length === 0 && (
+                      <div className="authcard">
+                        <h3>No tutorials synced</h3>
+                        <p>Weekly tutorials will appear after Moodle sync.</p>
+                      </div>
+                    )}
+
+                    {tutorials.map(item => (
+                      <article className="tile glass-hover" key={item.id}>
+                        <div className="tileicon"><BookOpen /></div>
+                        <h3>{item.title}</h3>
+                        <p>{item.instructions || 'Tutorial material.'}</p>
+                        <small className="muted">
+                          {item.week_label || 'Course tutorial'}
+                        </small>
+                      </article>
+                    ))}
+                  </div>
+                )}
+
+                {!sectionLoading && courseSection === 'notes' && (
+                  <div className="authcard glass-hover">
+                    <div className="authicon"><NotebookPen /></div>
+                    <h2>{masterNotes?.title || 'Master Notes'}</h2>
+
+                    <p>
+                      {masterNotes
+                        ? 'Your continuous course notes document is available.'
+                        : 'Your single continuous Master Notes document will be created for this course.'}
+                    </p>
+
+                    {masterNotes && (
+                      <small className="muted">
+                        Revision {masterNotes.revision} · Updated{' '}
+                        {formatDate(masterNotes.updated_at)}
+                      </small>
+                    )}
+
+                    <small className="muted">
+                      Notes editing and approved AI additions are the next
+                      implementation stage.
+                    </small>
+                  </div>
+                )}
+
+                {courseSection !== 'overview' && (
+                  <button
+                    className="secondary"
+                    onClick={() => setCourseSection('overview')}
+                  >
+                    <ChevronLeft size={17} /> Course overview
+                  </button>
+                )}
+              </>
+            )}
+
+            {page === 'Course Workspace' && !selectedCourse && (
+              <div className="notice">
+                Course not found. Return to My Courses and select a course.
+              </div>
+            )}
+
+            {/* OTHER WORKSPACE PAGES */}
+            {page === 'Settings' && (
+              <div className="settings-stack">
+                <section className="authcard glass-hover settings-card">
+                  <div className="settings-card-heading">
+                    <div className="authicon"><UserRound /></div>
+                    <div><h2>Personal profile</h2><p>Manage the name shown in your StudyMate account.</p></div>
+                  </div>
+                  <label className="settings-label" htmlFor="profile-display-name">Display name</label>
+                  <input id="profile-display-name" className="settings-input" value={profileName} onChange={event => setProfileName(event.target.value)} placeholder="Enter your name" maxLength={80} />
+                  <label className="settings-label" htmlFor="profile-email">Account email</label>
+                  <div className="settings-readonly" id="profile-email"><Mail size={16} /> {userEmail || 'Email unavailable'}</div>
+                  <button className="primary settings-save" type="button" onClick={saveProfile} disabled={profileSaving}>
+                    <Save size={16} /> {profileSaving ? 'Saving…' : 'Save profile'}
+                  </button>
+                  {profileMessage && <p className="settings-feedback" role="status">{profileMessage}</p>}
+                </section>
+                <section className="authcard glass-hover settings-card">
+                  <div className="settings-card-heading">
+                    <div className="authicon"><ShieldCheck /></div>
+                    <div><h2>Security</h2><p>Change your StudyMate account password.</p></div>
+                  </div>
+                  <label className="settings-label" htmlFor="new-account-password">New password</label>
+                  <input id="new-account-password" className="settings-input" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 8 characters" />
+                  <button className="secondary settings-save" type="button" onClick={updatePassword} disabled={passwordSaving || !newPassword}>
+                    {passwordSaving ? 'Updating…' : 'Update password'}
+                  </button>
+                  {passwordMessage && <p className="settings-feedback" role="status">{passwordMessage}</p>}
+                </section>
+                <section className="authcard glass-hover settings-card settings-signout">
+                  <div><h2>Sign out</h2><p>End this session on this device.</p></div>
+                  <button className="secondary" type="button" onClick={signOut}>Sign out</button>
+                </section>
+              </div>
+            )}
+
+            {page === 'Assignments' && (
+              <>
+                <div className="sectionhead">
+                  <div><h2>Your assignments</h2><p>Deadlines and progress saved to your StudyMate account.</p></div>
+                  <span className="pill">{allAssignments.length} total</span>
+                </div>
+                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
+                {workspaceError && <div className="notice">{workspaceError}</div>}
+                {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Assignments will appear here after they are synced from your Moodle courses.</p></div>
+                )}
+                <div className="gridcards">
+                  {allAssignments.map(item => (
+                    <article className="tile glass-hover" key={item.id}>
+                      <div className="tileicon"><CalendarDays /></div>
+                      <h3>{item.title}</h3>
+                      <p>{item.courses?.title || 'Course'}{item.description ? ` · ${item.description}` : ''}</p>
+                      <small className="muted">Due: {formatDate(item.due_at)}</small>
+                      <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
+                      <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
+                        <option value="not_started">Not started</option>
+                        <option value="in_progress">In progress</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="completed">Completed</option>
+                      </select>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {page === 'Lecture Library' && (
+              <>
+                <div className="sectionhead">
+                  <div><h2>Your lecture materials</h2><p>Resources organised by the course they belong to.</p></div>
+                  <span className="pill">{libraryMaterials.length} materials</span>
+                </div>
+                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading lecture materials…</div>}
+                {workspaceError && <div className="notice">{workspaceError}</div>}
+                {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Lecture files and resources will appear here when Moodle course materials are synced.</p></div>
+                )}
+                <div className="gridcards">
+                  {libraryMaterials.map(item => {
+                    const resourceUrl = safeMoodleResourceUrl(item.source_url);
+                    return (
+                      <article className="tile glass-hover" key={item.id}>
+                        <div className="tileicon"><FileText /></div>
+                        <h3>{item.title}</h3>
+                        <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
+                        {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
+                        {resourceUrl && <a className="material-link" href={resourceUrl} target="_blank" rel="noopener noreferrer">Open Moodle resource ↗</a>}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {page === 'Study Room' && (
+              <div className="authcard glass-hover">
+                <div className="authicon"><Sparkles /></div>
+                <h2>Your study room is being prepared</h2>
+                <p>AI explanations, summaries and revision tools will be enabled once the StudyMate AI service is connected. Your course content will remain private.</p>
+              </div>
+            )}
+
+            <footer>
+              StudyMate AI <span>•</span> Built for focused learning
+            </footer>
+
+          </div>
+        </section>
+      </main>
+
+      {/* MOBILE LIQUID GLASS NAVIGATION */}
+      <nav
+        className="mobile-nav liquid-nav"
+        onTouchStart={handleNavTouch}
+        onTouchMove={handleNavTouch}
+      >
+        <span
+          className="nav-glider"
+          style={{ left: `${mobileIndex * 20}%` }}
+        />
+
+        {mobileNav.map(item => (
+          <button
+            key={item.name}
+            onClick={() => navigate(item.name)}
+            className={page === item.name ? 'selected' : ''}
+            aria-current={page === item.name ? 'page' : undefined}
+          >
+            <item.icon size={19} />
+            <small>
+              {item.name === 'My Courses'
+                ? 'Courses'
+                : item.name === 'Lecture Library'
+                ? 'Library'
+                : item.name === 'Study Room'
+                ? 'Study'
+                : item.name}
+            </small>
+          </button>
+        ))}
+      </nav>
+
+    </div>
+  );
+}
+
             )}
 
             {/* MY COURSES */}
