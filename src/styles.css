@@ -2669,3 +2669,37 @@ select:focus-visible {
 .moodle-token-link-primary:hover{filter:brightness(1.06)}
 .dark .moodle-token-link-primary{background:linear-gradient(135deg,#4d7fc9,#345f9f);color:#fff!important}
 @media(max-width:520px){.moodle-token-link-primary{width:100%;padding:12px 10px;font-size:12px}}
+
+
+/* Landscape layout: centre the Home workspace within the available screen. */
+@media (orientation: landscape) and (min-width: 650px) {
+  .content {
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .content > .page-motion {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1180px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .moodle-home-layout,
+  .reminders-panel,
+  .moodle-guide-disclosure {
+    width: 100%;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .moodle-home-layout .moodle-key-card {
+    width: 100%;
+  }
+}
+
+/* Keep the Moodle setup guide visible on first visit, while remaining collapsible. */
+.moodle-guide-disclosure[open] .moodle-guide-wide {
+  display: block;
+}
