@@ -959,47 +959,8 @@ export default function App() {
                   )}
                 </section>
 
-                <div className="gridcards">
-
-                  <article className="tile glass-hover">
-                    <div className="tileicon"><GraduationCap /></div>
-                    <h3>My Courses</h3>
-                    <p>Open your individual course workspaces.</p>
-                    <button onClick={() => navigate('My Courses')}>
-                      Open courses <span>→</span>
-                    </button>
-                  </article>
-
-                  <article className="tile glass-hover">
-                    <div className="tileicon"><CalendarDays /></div>
-                    <h3>Assignments</h3>
-                    <p>Keep track of deadlines and progress.</p>
-                    <button onClick={() => navigate('Assignments')}>
-                      View assignments <span>→</span>
-                    </button>
-                  </article>
-
-                  <article className="tile glass-hover">
-                    <div className="tileicon"><NotebookPen /></div>
-                    <h3>Master Notes</h3>
-                    <p>One continuous document for each course.</p>
-                    <button onClick={() => navigate('My Courses')}>
-                      Explore notes <span>→</span>
-                    </button>
-                  </article>
-
-                  <article className="tile glass-hover">
-                    <div className="tileicon"><Sparkles /></div>
-                    <h3>AI Study Room</h3>
-                    <p>Study explanations, summaries and revision.</p>
-                    <button onClick={() => navigate('Study Room')}>
-                      Open study room <span>→</span>
-                    </button>
-                  </article>
-
-                </div>
-
-                <div className="connect glass-hover">
+                <div className="moodle-home-layout${moodleConnected ? " is-connected" : " needs-connection"}">
+                <div className="connect glass-hover moodle-key-card">
                   <div>
                     <div className="connecttitle">
                       {moodleConnected ? <GraduationCap size={18} /> : <WifiOff size={18} />}
@@ -1041,16 +1002,18 @@ export default function App() {
                   {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
 
+}
+                </div>
                   {!moodleConnected && (
-                    <div className="moodle-steps">
-                      <h4>How to connect your Zikura Moodle account</h4>
+                    <div className="moodle-steps moodle-guide-wide">
+                      <h4>Connect StudyMate AI to Zikura Moodle</h4>
                       <ol>
                         <li>Open <a href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle</a> and sign in with your own student username and password.</li>
-                        <li>Open your profile menu, then choose <strong>Preferences</strong>.</li>
-                        <li>Under User account, open <strong>Security keys</strong> or <strong>Manage tokens</strong>.</li>
-                        <li>Select <strong>Create a token</strong>. Name it <strong>StudyMate AI</strong> and choose the StudyMate AI service if it appears.</li>
-                        <li>Create the token, copy it, return here and paste it into the secure field above.</li>
-                        <li>Tap <strong>Connect Moodle</strong>. StudyMate will verify the token.</li>
+                        <li>Tap your profile picture or name, then open <strong>Preferences</strong>.</li>
+                        <li>Find the <strong>Security keys</strong> or <strong>Manage tokens</strong> option under your account settings.</li>
+                        <li>Tap <strong>Create token</strong>. Enter <strong>StudyMate AI</strong> as the name and select <strong>StudyMate AI</strong> in the Service list.</li>
+                        <li>Save/create the token. Copy the token shown by Moodle, then return to this page.</li>
+                        <li>Paste the token into the secure rectangle above and tap <strong>Connect Moodle</strong>.</li>
                       </ol>
                       <div className="moodle-permissions">
                         <h4>What must be enabled for StudyMate AI</h4>
@@ -1069,7 +1032,48 @@ export default function App() {
                       </a>
                       <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
                     </div>
-                  )}
+                  )
+                <div className="gridcards">
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><GraduationCap /></div>
+                    <h3>My Courses</h3>
+                    <p>Open your individual course workspaces.</p>
+                    <button onClick={() => navigate('My Courses')}>
+                      Open courses <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><CalendarDays /></div>
+                    <h3>Assignments</h3>
+                    <p>Keep track of deadlines and progress.</p>
+                    <button onClick={() => navigate('Assignments')}>
+                      View assignments <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><NotebookPen /></div>
+                    <h3>Master Notes</h3>
+                    <p>One continuous document for each course.</p>
+                    <button onClick={() => navigate('My Courses')}>
+                      Explore notes <span>→</span>
+                    </button>
+                  </article>
+
+                  <article className="tile glass-hover">
+                    <div className="tileicon"><Sparkles /></div>
+                    <h3>AI Study Room</h3>
+                    <p>Study explanations, summaries and revision.</p>
+                    <button onClick={() => navigate('Study Room')}>
+                      Open study room <span>→</span>
+                    </button>
+                  </article>
+
+                </div>
+
+
                 </div>
               </>
             )}
