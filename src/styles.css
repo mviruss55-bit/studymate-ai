@@ -1570,13 +1570,21 @@ footer span {
   top: calc(100% + 12px);
   right: 0;
   width: min(310px, calc(100vw - 28px));
-  padding: 10px;
-  border: 1px solid rgba(255,255,255,.9);
-  border-radius: 20px;
-  background: rgba(255,255,255,.88);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
-  box-shadow: 0 18px 48px rgba(35,55,91,.18), inset 0 1px 1px #fff;
+  padding: 11px;
+  border: 1px solid rgba(255,255,255,.76);
+  border-radius: 23px;
+  background: linear-gradient(
+    145deg,
+    rgba(224,232,245,.91),
+    rgba(205,218,237,.84)
+  );
+  -webkit-backdrop-filter: blur(38px) saturate(195%);
+  backdrop-filter: blur(38px) saturate(195%);
+  box-shadow:
+    0 22px 58px rgba(31,48,78,.24),
+    0 5px 16px rgba(48,67,101,.10),
+    inset 0 1px 1px rgba(255,255,255,.92),
+    inset 0 -1px 1px rgba(95,119,157,.10);
   animation: profileMenuIn .22s cubic-bezier(.2,.8,.2,1) both;
 }
 @keyframes profileMenuIn {
@@ -1610,12 +1618,12 @@ footer span {
   gap: 4px;
 }
 .profile-menu-heading strong {
-  color: #53627a;
+  color: #34445f;
   font: 700 12px Manrope,sans-serif;
 }
 .profile-menu-heading small {
   overflow: hidden;
-  color: #9aa4b3;
+  color: #718098;
   font: 10px 'DM Sans',sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1629,7 +1637,7 @@ footer span {
   padding: 0 11px;
   border: 0;
   border-radius: 12px;
-  color: #778397;
+  color: #52627b;
   background: transparent;
   text-align: left;
   font: 600 12px 'DM Sans',sans-serif;
@@ -1717,14 +1725,21 @@ footer span {
   gap: 18px;
 }
 .dark .profile-menu {
-  background: rgba(28,38,54,.92);
-  border-color: rgba(255,255,255,.16);
+  background: linear-gradient(
+    145deg,
+    rgba(43,56,76,.96),
+    rgba(29,40,58,.94)
+  );
+  border-color: rgba(255,255,255,.22);
+  box-shadow:
+    0 22px 58px rgba(0,0,0,.38),
+    inset 0 1px 1px rgba(255,255,255,.18);
 }
 .dark .profile-menu-heading strong {
-  color: #b5c0d0;
+  color: #edf3ff;
 }
 .dark .profile-menu-heading small {
-  color: #8794a8;
+  color: #b6c3d8;
 }
 .dark .settings-card-heading h2,
 .dark .settings-signout h2 {
@@ -1735,7 +1750,7 @@ footer span {
   color: #aab7cb;
 }
 .dark .profile-menu > button {
-  color: #a0aec2;
+  color: #d0dced;
 }
 .dark .settings-input,
 .dark .settings-readonly {
