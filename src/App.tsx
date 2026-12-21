@@ -4,8 +4,6 @@ import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import * as mammoth from 'mammoth';
 import JSZip from 'jszip';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
@@ -15,6 +13,8 @@ import {
 } from 'lucide-react';
 
 import { supabase } from './supabase';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Page =
   | 'Home'
