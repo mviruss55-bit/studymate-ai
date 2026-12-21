@@ -1,8 +1,9 @@
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  BookOpen, CalendarDays, FileText, GraduationCap, Home, Library,
-  LogIn, Moon, Plus, Search, Settings, Sparkles, Sun, WifiOff
+  BookOpen, CalendarDays, FileText, GraduationCap, Home,
+  Library, LogIn, Moon, Plus, Search, Settings, Sparkles,
+  Sun, WifiOff, ArrowLeft
 } from 'lucide-react';
 import { supabase } from './supabase';
 
@@ -25,6 +26,11 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+function isValidPage(value: unknown): value is Page {
+  return typeof value === 'string' &&
+    nav.some(item => item.name === value);
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
   const [dark, setDark] = useState(false);
@@ -39,9 +45,49 @@ export default function App() {
     mobileNav.findIndex(item => item.name === page)
   );
 
+  // Set up browser history and native browser back/forward handling.
+  useEffect(() => {
+    window.history.replaceState(
+      { ...window.history.state, studyMatePage: 'Home' },
+      '',
+      window.location.href
+    );
+
+    const handlePopState = (event: PopStateEvent) => {
+      const previousPage = event.state?.studyMatePage;
+      setPage(isValidPage(previousPage) ? previousPage : 'Home');
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  function navigate(nextPage: Page) {
+    if (nextPage === page) return;
+
+    window.history.pushState(
+      { ...window.history.state, studyMatePage: nextPage },
+      '',
+      window.location.href
+    );
+
+    setPage(nextPage);
+  }
+
+  function goBack() {
+    if (window.history.state?.studyMatePage && page !== 'Home') {
+      window.history.back();
+    } else {
+      navigate('Home');
+    }
+  }
+
   async function auth(mode: 'in' | 'up') {
     if (!supabase) {
-      setMessage('Add your Supabase URL and publishable key in the .env file first.');
+      setMessage('Add your Supabase URL and publishable key in the environment settings first.');
       return;
     }
 
@@ -82,13 +128,10 @@ export default function App() {
 
     const index = Math.max(
       0,
-      Math.min(
-        4,
-        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
-      )
+      Math.min(4, Math.floor(((touch.clientX - rect.left) / rect.width) * 5))
     );
 
-    setPage(mobileNav[index].name);
+    navigate(mobileNav[index].name);
   }
 
   return (
@@ -108,7 +151,7 @@ export default function App() {
           <button
             key={item.name}
             className={page === item.name ? 'navitem active' : 'navitem'}
-            onClick={() => setPage(item.name)}
+            onClick={() => navigate(item.name)}
           >
             <item.icon size={18} />
             {item.name}
@@ -146,6 +189,20 @@ export default function App() {
 
         <section className="content" key={page}>
           <div className="page-motion">
+
+            {page !== 'Home' && (
+              <div className="back-row">
+                <button
+                  className="glass-back"
+                  onClick={goBack}
+                  aria-label="Go back"
+                >
+                  <ArrowLeft size={19} />
+                  <span>Back</span>
+                </button>
+              </div>
+            )}
+
             <div className="eyebrow">STUDY SMARTER</div>
 
             <h1>
@@ -218,7 +275,7 @@ export default function App() {
                 <div className="tileicon"><GraduationCap /></div>
                 <h3>My Courses</h3>
                 <p>Your enrolled Moodle courses will appear here after secure connection.</p>
-                <button onClick={() => setPage('My Courses')}>
+                <button onClick={() => navigate('My Courses')}>
                   Open courses <span>→</span>
                 </button>
               </article>
@@ -227,7 +284,7 @@ export default function App() {
                 <div className="tileicon"><CalendarDays /></div>
                 <h3>Assignments</h3>
                 <p>Keep track of due dates, progress and study priorities.</p>
-                <button onClick={() => setPage('Assignments')}>
+                <button onClick={() => navigate('Assignments')}>
                   View assignments <span>→</span>
                 </button>
               </article>
@@ -236,7 +293,7 @@ export default function App() {
                 <div className="tileicon"><BookOpen /></div>
                 <h3>Master Notes</h3>
                 <p>One continuous, editable notes document for each course.</p>
-                <button onClick={() => setPage('My Courses')}>
+                <button onClick={() => navigate('My Courses')}>
                   Explore notes <span>→</span>
                 </button>
               </article>
@@ -245,7 +302,7 @@ export default function App() {
                 <div className="tileicon"><Sparkles /></div>
                 <h3>AI Study Room</h3>
                 <p>Summaries, explanations and revision quizzes grounded in your materials.</p>
-                <button onClick={() => setPage('Study Room')}>
+                <button onClick={() => navigate('Study Room')}>
                   Open study room <span>→</span>
                 </button>
               </article>
@@ -284,24 +341,24 @@ export default function App() {
 
               <button
                 className="secondary"
-                onClick={() => setPage('My Courses')}
+                onClick={() => navigate('My Courses')}
               >
                 <Plus size={16} /> Course sections
               </button>
             </div>
 
             <div className="sectiongrid">
-              <button onClick={() => setPage('Assignments')}>
+              <button onClick={() => navigate('Assignments')}>
                 <CalendarDays /> Assignments
                 <small>Deadlines and status</small>
               </button>
 
-              <button onClick={() => setPage('Lecture Library')}>
+              <button onClick={() => navigate('Lecture Library')}>
                 <Library /> Tutorials & materials
                 <small>Resources and weekly topics</small>
               </button>
 
-              <button onClick={() => setPage('My Courses')}>
+              <button onClick={() => navigate('My Courses')}>
                 <FileText /> Notes
                 <small>Continuous Master Notes</small>
               </button>
@@ -321,13 +378,13 @@ export default function App() {
       >
         <span
           className="nav-glider"
-          style={{ left: `${mobileIndex * 20}%` } as CSSProperties}
+          style={{ left: `${mobileIndex * 20}%` }}
         />
 
         {mobileNav.map(item => (
           <button
             key={item.name}
-            onClick={() => setPage(item.name)}
+            onClick={() => navigate(item.name)}
             className={page === item.name ? 'selected' : ''}
             aria-current={page === item.name ? 'page' : undefined}
           >
