@@ -1,5 +1,11 @@
 
 import { useEffect, useRef, useState } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as mammoth from 'mammoth';
+import JSZip from 'jszip';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
@@ -41,6 +47,52 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
+
+async function extractStudyText(file: File): Promise<string> {
+  const extension = file.name.split('.').pop()?.toLowerCase();
+  if (extension === 'txt') return (await file.text()).trim();
+  const buffer = await file.arrayBuffer();
+  if (extension === 'pdf') {
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const pages: string[] = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item: any) => 'str' in item ? item.str : '').join(' '));
+    }
+    return pages.join('\n\n').trim();
+  }
+  if (extension === 'docx') {
+    const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+    return result.value.trim();
+  }
+  if (extension === 'pptx') {
+    const zip = await JSZip.loadAsync(buffer);
+    const paths = Object.keys(zip.files).filter(path => /^ppt\/slides\/slide\d+\.xml$/i.test(path)).sort((a,b) => Number(a.match(/slide(\d+)/i)?.[1] || 0) - Number(b.match(/slide(\d+)/i)?.[1] || 0));
+    const slides: string[] = [];
+    for (const path of paths) {
+      const xml = await zip.file(path)?.async('string');
+      if (!xml) continue;
+      const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+      slides.push(Array.from(parsed.getElementsByTagName('a:t')).map(node => node.textContent || '').join(' '));
+    }
+    return slides.join('\n\n').trim();
+  }
+  throw new Error('Please upload a PDF, DOCX, PPTX or TXT document.');
+}
+
+function buildStudyNotes(text: string, title: string, materialType: string, weekLabel: string | null, sourceMaterialId: string): GeneratedNoteSection {
+  const cleaned = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+  const sentences = cleaned.match(/[^.!?\n]+[.!?]?/g)?.map(part => part.trim()).filter(part => part.length > 35) || [];
+  const summary = sentences.slice(0, 4).join(' ').slice(0, 1100);
+  const keyPoints = [...sentences].sort((a,b) => b.length - a.length).slice(0, 8).map(point => point.slice(0, 320));
+  const glossary: { term: string; definition: string }[] = [];
+  const pattern = /(?:^|[\n.])\s*([A-Z][A-Za-z0-9 &'()/-]{2,55})\s+(?:is defined as|is|means|refers to|can be defined as)\s+([^.!?\n]{20,240})[.!?]?/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(cleaned)) && glossary.length < 12) glossary.push({ term: match[1].trim(), definition: match[2].trim() });
+  return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
+}
 function safeMoodleResourceUrl(value: string | null | undefined) {
   if (!value) return null;
   try {
@@ -118,6 +170,7 @@ export default function App() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
+  const [processingStep, setProcessingStep] = useState('');
 
   const mobileIndex = Math.max(
     0,
