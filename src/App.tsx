@@ -583,7 +583,7 @@ export default function App() {
       } else {
         const { data, error } = await supabase
           .from('course_materials')
-          .select('id, title, material_type, week_label, source_url, storage_path, content_text, course_id, courses(title)')
+          .select('id, title, material_type, week_label, source_url, storage_path, content_text, processing_status, processing_error, course_id, courses(title)')
           .order('created_at', { ascending: false });
         if (cancelled) return;
         if (error) setWorkspaceError(error.message);
