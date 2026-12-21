@@ -2872,3 +2872,25 @@ select:focus-visible {
     min-width: 0;
   }
 }
+
+
+/* iOS token entry: prevent the glass card's press animation from shifting
+   the input while the native Paste menu is open, and explicitly allow selection. */
+.moodle-home-layout .moodle-key-card:active,
+.moodle-home-layout .moodle-key-card.glass-hover:active {
+  transform: none !important;
+}
+.moodle-home-layout .moodle-connect-form input {
+  position: relative;
+  z-index: 1;
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+  touch-action: manipulation;
+  caret-color: #376fc2;
+}
+.moodle-home-layout .moodle-connect-form input:focus {
+  outline: 2px solid rgba(80,140,255,.35);
+  outline-offset: 2px;
+  transform: none !important;
+}
