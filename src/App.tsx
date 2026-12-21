@@ -430,6 +430,7 @@ export default function App() {
       const course = matchedCourse;
       const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
       const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
+      const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
       const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
       const detectedDueAt = detectedMaterialType === 'Assignment brief' ? detectExplicitDueDate(extractedText) : null;
 
@@ -494,9 +495,9 @@ export default function App() {
       }
 
       if (detectedMaterialType === 'Assignment brief') {
-        const assignmentDescription = detectedDueAt
+        const assignmentDescription = 'Type: ' + (detectedAssignmentKind || 'Assignment') + '. ' + (detectedDueAt
           ? 'Imported from an uploaded assignment brief. A deadline was detected from the document; please verify it against the original.'
-          : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.';
+          : 'Imported from an uploaded assignment brief. No clearly labelled deadline was detected; please add the official deadline.');
         const { error: assignmentError } = await supabase.from('assignments').upsert({
           user_id: userId, course_id: course.id, source_material_id: material.id,
           title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
