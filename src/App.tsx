@@ -966,47 +966,42 @@ export default function App() {
                   )}
                   {moodleMessage && <small className="message" role="status">{moodleMessage}</small>}
                   <small className="muted">Your token is sent directly to StudyMate’s secure backend and is never displayed or saved in the browser.</small>
-                  <details className="moodle-guide-disclosure" open>
+                  <details className="moodle-guide-disclosure">
                     <summary>
                       <span className="moodle-guide-summary-icon"><BookOpen size={20} /></span>
                       <span className="moodle-guide-summary-copy">
-                        <strong>How to get your Moodle security token</strong>
-                        <small>Open these step-by-step instructions before connecting your account.</small>
+                        <strong>How to create your Moodle access token</strong>
+                        <small>Tap to view the exact name, description, expiry and scopes to choose.</small>
                       </span>
                       <span className="moodle-guide-summary-mark">＋</span>
                     </summary>
                     <div className="moodle-steps moodle-guide-wide">
-                        <h4>Get your Zikura Moodle token — follow these steps</h4>
-                        <p>First, open the official Zikura Moodle website and sign in with your student account. Then open the token page below.</p>
-                        <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">
-                          Zikura Moodle — Main website ↗
-                        </a>
-                        <a className="moodle-token-link moodle-token-link-primary" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">
-                          1. Open the Moodle security-token page ↗
-                        </a>
-                        <ol>
-                          <li>Sign in with your <strong>Zikura student username and password</strong> if Moodle asks you to log in.</li>
-                          <li>On the <strong>Manage tokens</strong> page, tap <strong>Create token</strong>.</li>
-                          <li>In <strong>Token name</strong>, type <strong>StudyMate AI</strong>.</li>
-                          <li>Open the <strong>Service</strong> dropdown and choose <strong>StudyMate AI</strong>.</li>
-                          <li>If Moodle shows a <strong>Valid until / Expiry</strong> option, choose <strong>1 year</strong>. This is the recommended balance of convenience and security; do not select “Never” or an unlimited expiry. Renew the token when it expires.</li>
-                          <li>Tap <strong>Save</strong> or <strong>Create token</strong> to generate it.</li>
-                          <li>Moodle will show your new token. Tap <strong>Copy</strong> (or select and copy the full token).</li>
-                          <li>Return to StudyMate AI, paste the token into the <strong>Moodle connection</strong> box at the top of Home, then tap <strong>Connect Moodle</strong>.</li>
-                        </ol>
-                        <div className="moodle-permissions">
-                          <h4>What must be enabled for StudyMate AI</h4>
-                          <p><strong>When creating your token:</strong> select the <strong>StudyMate AI</strong> service from the Service list. You do not need to tick individual functions on the student token screen.</p>
-                          <p><strong>Zikura Moodle administrator:</strong> make sure the StudyMate AI external service includes the following permissions. In the Moodle function list, the first permission should appear as <strong>View site configuration settings</strong> (keep that displayed name; do not ask students to search for the technical function name):</p>
-                          <ul>
-                            <li><strong>View site configuration settings</strong> — allows StudyMate AI to verify the Moodle account.</li>
-                            <li><code>core_enrol_get_users_courses</code> — read the student's enrolled courses.</li>
-                            <li><code>core_course_get_contents</code> — read course sections and learning materials.</li>
-                            <li><code>mod_assign_get_assignments</code> — read assignment details and due dates.</li>
-                          </ul>
-                          <p className="moodle-security-note">If StudyMate AI is missing from the Service list, or Moodle says a required permission is not authorised, the Moodle administrator must configure the external service and enable the permissions above. Students cannot enable these permissions themselves.</p>
-                        </div>
-                        <p className="moodle-security-note">Keep your token private. Never send it to another person or paste it into a message. If the StudyMate AI service is not listed, contact the Zikura Moodle administrator before creating a token.</p>
+                      <h4>Create your Zikura Moodle personal access token</h4>
+                      <p>Sign in to the official Zikura Moodle website with your student account, then open the token page.</p>
+                      <a className="moodle-token-link" href="https://moodle.zikura.edu.mv/" target="_blank" rel="noopener noreferrer">Zikura Moodle — Main website ↗</a>
+                      <a className="moodle-token-link moodle-token-link-primary" href="https://moodle.zikura.edu.mv/user/managetoken.php" target="_blank" rel="noopener noreferrer">Open the Personal Access Token page ↗</a>
+                      <ol>
+                        <li>Tap <strong>Create token</strong>.</li>
+                        <li>For <strong>Name</strong>, enter <strong>StudyMate AI</strong>.</li>
+                        <li>For <strong>Description</strong>, enter: <strong>Read-only access for syncing my Moodle courses, learning materials and assignments with StudyMate AI.</strong></li>
+                        <li>For <strong>Expiry date</strong>, choose <strong>1 year</strong> if available. Do not choose Never or an unlimited expiry.</li>
+                        <li>Under <strong>Scopes</strong>, select only the six read-only permissions listed below. Do not select write, manage, create, delete, backup or restore permissions.</li>
+                        <li>Review the settings and tap <strong>Create token</strong>.</li>
+                        <li>Copy the generated token. Return to StudyMate AI, paste it into the Moodle token field and tap <strong>Connect Moodle</strong>.</li>
+                      </ol>
+                      <div className="moodle-permissions">
+                        <h4>Select these six scopes</h4>
+                        <ul>
+                          <li><strong>View site configuration settings</strong> — <code>core_admin:config:read</code></li>
+                          <li><strong>View content within course activities and resources</strong> — <code>core_course:course:content:read</code></li>
+                          <li><strong>View courses and course categories</strong> — <code>core_course:course:read</code></li>
+                          <li><strong>View course sections, activities, and resources</strong> — <code>core_course:course:structure:read</code></li>
+                          <li><strong>View course enrolments</strong> — <code>core_enrol:enrolment:read</code></li>
+                          <li><strong>View your own user account</strong> — <code>core_user:user:read:self</code></li>
+                        </ul>
+                        <p className="moodle-security-note">Choose <strong>View your own user account</strong>, not <strong>View any user account</strong>. Do not grant site-wide access to other students' profiles.</p>
+                      </div>
+                      <p className="moodle-security-note">Keep the token private. Do not send it in a message or share a screenshot showing it. If the connection reports that a Moodle function is not authorised, the Zikura Moodle administrator must check the StudyMate AI external service. The scopes on this page cannot add missing functions to that service by themselves.</p>
                     </div>
                   </details>
                 </div>
