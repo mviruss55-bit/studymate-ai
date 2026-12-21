@@ -53,8 +53,8 @@ const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity:
 function compareStudyOrder(a: string | null | undefined, b: string | null | undefined) {
   const left = String(a || '').trim();
   const right = String(b || '').trim();
-  const leftNumber = left.match(/(?:week|topic|module)\\s*(\\d+)/i);
-  const rightNumber = right.match(/(?:week|topic|module)\\s*(\\d+)/i);
+  const leftNumber = left.match(/(?:week|topic|module)\s*(\d+)/i);
+  const rightNumber = right.match(/(?:week|topic|module)\s*(\d+)/i);
   if (leftNumber && rightNumber) {
     const difference = Number(leftNumber[1]) - Number(rightNumber[1]);
     if (difference) return difference;
@@ -359,7 +359,7 @@ export default function App() {
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
       const sameDocument = (section: GeneratedNoteSection) =>
-        String(section.sourceTitle || '').trim().replace(/\\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
+        String(section.sourceTitle || '').trim().replace(/\.[^.]+$/, '').toLowerCase() === documentTitle.trim().toLowerCase()
         && String(section.materialType || '') === uploadType
         && String(section.weekLabel || '') === String(effectiveWeekLabel || '');
       const mergedSections = [...existingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section)), noteSection].sort(compareNoteSections);
