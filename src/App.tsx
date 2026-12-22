@@ -855,55 +855,41 @@ export default function App() {
     };
   }, []);
 
-  // RAF-throttled scroll-direction controller for the floating mobile dock.
+  // Center-locked dock controller: shrink on sustained downward scroll,
+  // expand on upward scroll, and restore at the top. RAF-throttled.
   useEffect(() => {
+    const scroller = document.querySelector<HTMLElement>('.main');
+    const target: HTMLElement | Window = scroller || window;
+    const getY = () => scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+    let lastY = getY();
+    let anchorY = lastY;
+    let direction = 0;
     let frame = 0;
-    let lastY = window.scrollY || document.documentElement.scrollTop || 0;
-    let accumulatedDown = 0;
-    let pendingTarget: EventTarget | null = null;
 
-    const getPosition = (target: EventTarget | null) => {
-      if (
-        target instanceof HTMLElement &&
-        target !== document.body &&
-        target !== document.documentElement
-      ) {
-        if (target.closest('.floating-ai-chat')) return lastY;
-        return target.scrollTop;
-      }
-      return window.scrollY || document.documentElement.scrollTop || 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = Math.max(0, getY());
+        const diff = y - lastY;
+        if (y <= 16) {
+          direction = 0;
+          anchorY = y;
+          setDockCollapsed(false);
+        } else if (diff > 0.5) {
+          if (direction !== 1) { direction = 1; anchorY = y; }
+          if (y - anchorY >= 18) setDockCollapsed(true);
+        } else if (diff < -0.5) {
+          if (direction !== -1) { direction = -1; anchorY = y; }
+          if (anchorY - y >= 18) setDockCollapsed(false);
+        }
+        lastY = y;
+      });
     };
 
-    const update = () => {
-      frame = 0;
-      const nextY = getPosition(pendingTarget);
-      const delta = nextY - lastY;
-
-      if (nextY <= 2) {
-        accumulatedDown = 0;
-        setDockCollapsed(false);
-      } else if (delta < -0.5) {
-        accumulatedDown = 0;
-        setDockCollapsed(false);
-      } else if (delta > 0.5) {
-        accumulatedDown += delta;
-        if (accumulatedDown > 24) setDockCollapsed(true);
-      }
-
-      lastY = nextY;
-    };
-
-    const schedule = (event: Event) => {
-      pendingTarget = event.target;
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    window.addEventListener('scroll', schedule, { passive: true });
-    document.addEventListener('scroll', schedule, true);
-
+    target.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', schedule);
-      document.removeEventListener('scroll', schedule, true);
+      target.removeEventListener('scroll', onScroll);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
@@ -1425,6 +1411,24 @@ export default function App() {
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
   }, [aiBubblePosition]);
+  // Keep the saved floating chat control reachable after rotation or resize.
+  useEffect(() => {
+    const clampBubble = () => {
+      if (!aiBubblePosition) return;
+      const width = aiChatBubbleRef.current?.offsetWidth || 50;
+      const height = aiChatBubbleRef.current?.offsetHeight || 50;
+      setAiBubblePosition(current => current ? ({
+        x: Math.max(8, Math.min(window.innerWidth - width - 8, current.x)),
+        y: Math.max(8, Math.min(window.innerHeight - height - 8, current.y))
+      }) : null);
+    };
+    window.addEventListener('resize', clampBubble);
+    window.visualViewport?.addEventListener('resize', clampBubble);
+    return () => {
+      window.removeEventListener('resize', clampBubble);
+      window.visualViewport?.removeEventListener('resize', clampBubble);
+    };
+  }, [aiBubblePosition]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       const drag = aiBubbleDrag.current;
@@ -1435,9 +1439,11 @@ export default function App() {
         setAiBubbleDragging(true);
       }
       if (!drag.moved) return;
-      drag.currentX = Math.max(8, Math.min(window.innerWidth - 66, drag.originX + dx));
-      drag.currentY = Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy));
       const bubble = aiChatBubbleRef.current;
+      const bubbleWidth = bubble?.offsetWidth || 50;
+      const bubbleHeight = bubble?.offsetHeight || 50;
+      drag.currentX = Math.max(8, Math.min(window.innerWidth - bubbleWidth - 8, drag.originX + dx));
+      drag.currentY = Math.max(8, Math.min(window.innerHeight - bubbleHeight - 8, drag.originY + dy));
       if (bubble) {
         bubble.classList.add('is-detached');
         bubble.style.position = 'fixed';
@@ -4164,13 +4170,15 @@ export default function App() {
                   </button>
                   ))}
                   </nav>
-                  <button
+                </div>
+                <button
                   ref={aiChatBubbleRef}
                   type="button"
                   className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface lg-pressable${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
                   onPointerDown={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
+                  try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Window listeners remain as fallback. */ }
                   aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, currentX: rect.left, currentY: rect.top, moved: false };
                   setAiBubbleDragging(false);
                   }}
@@ -4186,8 +4194,7 @@ export default function App() {
                   title="Drag to move · tap to chat"
                   >
                   <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
-                  </button>
-                </div>
+                </button>
 {aiChatBubbleOpen && (
               <>
               <div

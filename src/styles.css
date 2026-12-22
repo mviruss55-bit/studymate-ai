@@ -9122,3 +9122,162 @@ html, body {
 @media (prefers-reduced-motion:reduce) {
   .sm-siri-shell::before,.sm-siri-thinking,.sm-siri-orb,.sm-siri-thinking-wave i,.sm-wave i,.sm-msg--ai .chat-markdown > * {animation:none!important;filter:none!important;transition:none!important}
 }
+
+
+/* Center-locked Liquid Glass dock: the wrapper positions; the dock alone scales. */
+.lg-dock-wrap {
+  position:fixed !important;
+  inset-inline:0 !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:calc(14px + env(safe-area-inset-bottom,0px)) !important;
+  z-index:1300 !important;
+  display:flex !important;
+  justify-content:center !important;
+  align-items:center !important;
+  width:auto !important;
+  padding:0 16px !important;
+  transform:none !important;
+  pointer-events:none !important;
+}
+.lg-dock {
+  position:relative !important;
+  inset:auto !important;
+  flex:0 1 auto !important;
+  width:max-content !important;
+  max-width:calc(100vw - 32px) !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:4px !important;
+  padding:6px !important;
+  border-radius:9999px !important;
+  background:rgba(255,255,255,.72) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(190%) !important;
+  backdrop-filter:blur(24px) saturate(190%) !important;
+  box-shadow:0 14px 36px -8px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.92) !important;
+  transform-origin:50% 100% !important;
+  transform:translate3d(0,0,0) scale(1) !important;
+  transition:transform 460ms cubic-bezier(.2,1.24,.3,1),padding 420ms cubic-bezier(.22,1,.36,1),gap 420ms cubic-bezier(.22,1,.36,1),box-shadow 420ms cubic-bezier(.22,1,.36,1) !important;
+  will-change:transform;
+  overflow:visible !important;
+  pointer-events:auto !important;
+}
+.dark.app .lg-dock,:root[data-theme="dark"] .lg-dock,.dark .lg-dock {
+  background:rgba(20,22,28,.68) !important;
+  box-shadow:0 20px 44px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6) !important;
+}
+.lg-dock::before {
+  content:"";
+  position:absolute;
+  inset:0 !important;
+  border-radius:inherit;
+  padding:1px !important;
+  background:linear-gradient(145deg,rgba(255,255,255,.75),rgba(255,255,255,.08) 45%,rgba(255,255,255,.45)) !important;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite:xor !important;
+  mask-composite:exclude !important;
+  pointer-events:none;
+}
+.lg-dock-tab {
+  flex:0 0 auto !important;
+  min-width:56px !important;
+  min-height:46px !important;
+  padding:7px 10px !important;
+  border-radius:9999px !important;
+  color:#64748b !important;
+  background:transparent !important;
+  transition:color 200ms ease,background-color 260ms cubic-bezier(.22,1,.36,1),padding 380ms cubic-bezier(.22,1,.36,1),min-width 380ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.2,1.25,.3,1) !important;
+}
+.dark.app .lg-dock-tab,:root[data-theme="dark"] .lg-dock-tab,.dark .lg-dock-tab { color:#94a3b8 !important; }
+.lg-dock-tab[aria-selected="true"] {
+  color:#0f172a !important;
+  background:rgba(255,255,255,.92) !important;
+  box-shadow:0 2px 10px rgba(15,23,42,.08) !important;
+}
+.dark.app .lg-dock-tab[aria-selected="true"],:root[data-theme="dark"] .lg-dock-tab[aria-selected="true"],.dark .lg-dock-tab[aria-selected="true"] {
+  color:#fff !important;
+  background:rgba(255,255,255,.16) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28) !important;
+}
+.lg-dock-label {
+  display:block !important;
+  max-width:72px !important;
+  max-height:16px !important;
+  opacity:1 !important;
+  overflow:hidden !important;
+  white-space:nowrap !important;
+  transform:translate3d(0,0,0);
+  transition:max-width 340ms cubic-bezier(.22,1,.36,1),opacity 180ms ease,transform 340ms cubic-bezier(.22,1,.36,1) !important;
+}
+.lg-dock.is-shrunk {
+  left:auto !important;
+  right:auto !important;
+  gap:0 !important;
+  padding:4px 6px !important;
+  transform:translate3d(0,6px,0) scale(.84) !important;
+  box-shadow:0 10px 24px -6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35) !important;
+}
+.lg-dock.is-shrunk .lg-dock-tab { min-width:44px !important; min-height:42px !important; padding:9px 10px !important; }
+.lg-dock.is-shrunk .lg-dock-label {
+  max-width:0 !important;
+  max-height:0 !important;
+  opacity:0 !important;
+  transform:translate3d(0,5px,0);
+  pointer-events:none;
+}
+.lg-dock-tab::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  opacity:0;
+  pointer-events:none;
+  background:radial-gradient(80px circle at var(--press-x,50%) var(--press-y,50%),rgba(255,255,255,.38),transparent 70%);
+  transition:opacity 180ms ease;
+}
+.lg-dock-tab.is-pressing,.lg-dock-tab.is-holding { opacity:1; }
+.lg-dock-tab.is-pressing { transform:translate3d(0,0,0) scale(.9) !important; }
+.lg-dock-tab.is-holding { z-index:5; transform:translate3d(0,-6px,0) scale(1.12) !important; }
+.lg-dock-tab.is-pressing::after,.lg-dock-tab.is-holding::after { opacity:1; }
+
+/* The AI bubble is a separate floating control, not part of dock centering. */
+.lg-ai-fab {
+  position:fixed !important;
+  left:auto !important;
+  top:auto !important;
+  right:16px !important;
+  bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;
+  z-index:1350 !important;
+  touch-action:none !important;
+  cursor:grab;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.lg-ai-fab.dragging { cursor:grabbing; transition:none !important; }
+.lg-ai-fab.is-detached {
+  position:fixed !important;
+  right:auto !important;
+  bottom:auto !important;
+  z-index:1350 !important;
+}
+@media (min-width:701px) {
+  .lg-ai-fab { bottom:24px !important; right:24px !important; }
+}
+@media (max-width:360px) {
+  .lg-dock-wrap { padding-inline:7px !important; }
+  .lg-dock-tab { min-width:48px !important; padding-inline:6px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .lg-dock,.lg-dock-tab,.lg-dock-label,.lg-ai-fab {
+    transition:opacity 140ms ease !important;
+    animation:none !important;
+  }
+  .lg-dock,.lg-dock-tab { transform:none !important; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .lg-dock { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:var(--surface-card) !important; }
+  .lg-dock::before { display:none !important; }
+}
