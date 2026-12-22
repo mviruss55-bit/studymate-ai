@@ -633,6 +633,7 @@ export default function App() {
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [uploadCourseId, setUploadCourseId] = useState('');
   const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadFolderInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -2179,21 +2180,42 @@ export default function App() {
                         </select>
                       </label>
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
-                      <label className="library-file-picker">Choose documents (you can select multiple)
-                        <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
-                          const picked = Array.from(event.target.files || []);
-                          setSelectedFiles(current => {
-                            const combined = [...current];
-                            for (const file of picked) {
-                              const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
-                              if (!exists) combined.push(file);
-                            }
-                            return combined;
-                          });
-                          if (picked.length) setUploadMessage(`${picked.length} selected in this batch. You can choose more documents before uploading.`);
-                          event.target.value = '';
-                        }} />
-                      </label>
+                      <div className="library-picker-actions">
+                        <label className="library-file-picker">Choose documents
+                          <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
+                            const picked = Array.from(event.target.files || []);
+                            setSelectedFiles(current => {
+                              const combined = [...current];
+                              for (const file of picked) {
+                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                                if (!exists) combined.push(file);
+                              }
+                              return combined;
+                            });
+                            if (picked.length) setUploadMessage(`${picked.length} document${picked.length === 1 ? '' : 's'} added. You can add more before uploading.`);
+                            event.target.value = '';
+                          }} />
+                        </label>
+                        <label className="library-file-picker library-folder-picker">Choose a folder (iPhone-friendly)
+                          <input ref={node => {
+                            if (node) node.setAttribute('webkitdirectory', '');
+                          }} type="file" multiple onChange={event => {
+                            const supported = Array.from(event.target.files || []).filter(file => /\\.(pdf|docx|pptx|txt)$/i.test(file.name));
+                            setSelectedFiles(current => {
+                              const combined = [...current];
+                              for (const file of supported) {
+                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                                if (!exists) combined.push(file);
+                              }
+                              return combined;
+                            });
+                            if (supported.length) setUploadMessage(`${supported.length} supported document${supported.length === 1 ? '' : 's'} added from the folder.`);
+                            else setUploadMessage('No supported PDF, DOCX, PPTX or TXT files were found in that folder.');
+                            event.target.value = '';
+                          }} />
+                        </label>
+                      </div>
+                      <p className="muted">On iPhone Safari, choose the folder containing your documents to add all supported files together. Other file types are ignored.</p>
                       {selectedFiles.length > 0 && (
                         <div className="library-selected-files">
                           <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
