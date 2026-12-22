@@ -177,17 +177,18 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
+  // Keep the fast, low-cost Gemini models. A model-level 400/404 must not
+  // prevent trying the next configured model: availability can differ by API key.
   const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   let lastProviderMessage = "Gemini is temporarily unavailable.";
   let lastProviderStatus = 503;
   let lastWasTimeout = false;
+  let lastProviderCode = "SERVICE_UNAVAILABLE";
 
-  // A short retry plus a second stable model prevents a temporary 503 from
-  // turning into a dead-end for students using the shared classroom.
   for (const model of modelCandidates) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const controller = new AbortController();
-      const requestTimeout = setTimeout(() => controller.abort(), 11500);
+      const requestTimeout = setTimeout(() => controller.abort(), 9000);
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",
@@ -198,54 +199,87 @@ ${source}`;
         const result = await response.json().catch(() => ({}));
         if (response.ok) {
           const output = extractText(result);
-          if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
-          // Some overload responses arrive as a successful text payload rather than
-          // an HTTP error. Treat Google's exact high-demand notice as retryable so
-          // chat and structured guides can fall through to the backup model.
+          if (!output) {
+            lastProviderMessage = "Gemini returned an empty response.";
+            lastProviderStatus = 502;
+            lastProviderCode = "EMPTY_RESPONSE";
+            console.warn("[studymate-ai] Empty Gemini response", { model, action });
+            break;
+          }
           if (/this model is currently experiencing high demand|spikes in demand are usually temporary/i.test(output)) {
             lastProviderMessage = "Gemini reported temporary high demand.";
             lastProviderStatus = 503;
-            continue;
+            lastProviderCode = "HIGH_DEMAND";
+            console.warn("[studymate-ai] Gemini high-demand response", { model, action });
+            break;
           }
           if (action === "chat") return json({ answer: output, model });
           try {
-            const guide = JSON.parse(output);
-            return json({ guide, model });
+            return json({ guide: JSON.parse(output), model });
           } catch {
-            return json({ error: "Gemini returned an incomplete study guide. Please try generating it again." }, 502);
+            lastProviderMessage = "Gemini returned an incomplete study guide.";
+            lastProviderStatus = 502;
+            lastProviderCode = "INVALID_STUDY_GUIDE_JSON";
+            console.warn("[studymate-ai] Invalid study-guide JSON", { model });
+            break;
           }
         }
 
         lastProviderMessage = result?.error?.message || "Gemini could not complete this request.";
         lastProviderStatus = response.status;
+        lastProviderCode = String(result?.error?.status || response.status);
         lastWasTimeout = false;
+        console.error("[studymate-ai] Gemini request failed", {
+          model, action, status: response.status, code: lastProviderCode,
+          message: lastProviderMessage.slice(0, 500),
+        });
 
-        // Invalid requests, credentials and permissions will not improve by retrying.
-        if ([400, 401, 403, 404, 422].includes(response.status)) {
-          return json({ error: lastProviderMessage }, response.status);
+        // Credentials and account permissions are shared by all models.
+        if ([401, 403].includes(response.status)) {
+          return json({
+            error: "Gemini authentication or permission failed. Check the Gemini API key and API access in Google AI Studio.",
+            detail: lastProviderMessage,
+            retryable: false,
+            providerCode: lastProviderCode,
+          }, response.status);
         }
-        // Retry transient overloads and rate limits, then move to the fallback model.
-        if (![408, 429, 500, 502, 503, 504].includes(response.status)) {
-          return json({ error: lastProviderMessage }, 502);
+
+        // Retry transient failures; model-specific validation/not-found errors
+        // fall through to the next model rather than stopping the whole chain.
+        if (![400, 404, 408, 422, 429, 500, 502, 503, 504].includes(response.status)) {
+          break;
+        }
+        if ([400, 404, 422].includes(response.status)) break;
+
+        if (attempt === 0) {
+          const retryAfter = Number(response.headers.get("retry-after") || "0");
+          const delay = Math.min(5000, Math.max(900, retryAfter * 1000 || 1200));
+          await new Promise(resolve => setTimeout(resolve, delay));
         }
       } catch (error) {
         lastWasTimeout = controller.signal.aborted;
-        lastProviderMessage = lastWasTimeout
-          ? "Gemini took too long to respond."
-          : "Unable to reach Gemini right now.";
+        lastProviderMessage = lastWasTimeout ? "Gemini request timed out." : "Could not connect to the Gemini API.";
         lastProviderStatus = lastWasTimeout ? 504 : 503;
+        lastProviderCode = lastWasTimeout ? "TIMEOUT" : "NETWORK_ERROR";
+        console.error("[studymate-ai] Gemini network failure", { model, action, code: lastProviderCode });
+        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 900));
       } finally {
         clearTimeout(requestTimeout);
       }
-
-      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1000 + Math.floor(Math.random() * 300)));
     }
   }
 
+  console.error("[studymate-ai] All Gemini model attempts failed", {
+    action, status: lastProviderStatus, code: lastProviderCode,
+    message: lastProviderMessage.slice(0, 500),
+  });
   return json({
-    error: "Gemini is temporarily busy. StudyMate automatically tried its backup model, but both are unavailable right now. Please wait about a minute and try again.",
+    error: lastProviderStatus === 429
+      ? "Gemini rate limit reached. StudyMate tried its available Gemini models; please wait briefly before trying again."
+      : "Gemini is temporarily unavailable across the configured models. Please try again shortly.",
     detail: lastProviderMessage,
-    retryable: true,
+    providerCode: lastProviderCode,
+    retryable: ![401, 403].includes(lastProviderStatus),
     timedOut: lastWasTimeout,
   }, lastProviderStatus === 429 ? 429 : 503);
 });
