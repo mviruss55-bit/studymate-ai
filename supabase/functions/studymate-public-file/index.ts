@@ -29,14 +29,13 @@ Deno.serve(async (req: Request) => {
   const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-file:" + ip));
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
-  const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: allowed, error: quotaError } = await publicClient.rpc("consume_studymate_public_quota", {
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: allowed, error: quotaError } = await admin.rpc("consume_studymate_public_quota", {
     p_fingerprint: fingerprint, p_limit: 100, p_window_seconds: 3600,
   });
   if (quotaError) return json({ error: "Document access is temporarily unavailable." }, 503);
   if (allowed !== true) return json({ error: "Too many document requests from this network. Please try again later." }, 429);
 
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: material, error } = await admin.from("course_materials")
     .select("storage_path,user_id,course_id")
     .eq("id", materialId)
