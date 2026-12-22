@@ -2650,15 +2650,15 @@ export default function App() {
                 {!studyRoomLoading && !studyRoomError && selectedStudyNotes && (
                   <section className="ai-study-panel">
                     <div className="ai-study-panel-heading">
-                      <div><span className="study-flashcard-kicker">POWERED BY CHATGPT</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
+                      <div><span className="study-flashcard-kicker">POWERED BY GEMINI</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
                       <span className="ai-study-mark"><Sparkles size={19} /></span>
                     </div>
                     <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes.body?.sections?.length)}>
-                      {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with ChatGPT'}</>}
+                      {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
                     </button>
                     <section className="ai-tutor-chat">
                       <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
-                      <p className="ai-tutor-chat-sub">Ask questions about this course. ChatGPT will use your lecturer's Master Notes as its main reference.</p>
+                      <p className="ai-tutor-chat-sub">Ask questions about this course. Gemini will use your lecturer's Master Notes as its main reference.</p>
                       {aiChatMessages.length > 0 && (
                         <div className="ai-tutor-messages" aria-live="polite">
                           {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
