@@ -9616,3 +9616,17 @@ html[data-studymate-theme="dark"] .sm-mic-btn.is-listening { background:#477DE0 
 @media(prefers-reduced-motion:reduce) {
   .sm-thinking-dots i,.sm-thinking-indicator,.sm-mic-btn.is-listening { animation:none !important; }
 }
+
+
+/* Brand attribution sits above assistant replies and the live typing dots. */
+.sm-ai-message-brand {
+  display:block; margin:0 0 5px 2px; padding:0;
+  color:#7185A6; font-size:10px; line-height:1.2;
+  font-weight:700; letter-spacing:.035em; opacity:.9;
+}
+.floating-ai-chat-message.assistant .sm-ai-message-brand { align-self:flex-start; }
+.sm-thinking-wrap {
+  align-self:flex-start; display:flex; flex-direction:column;
+  align-items:flex-start; gap:0; max-width:100%;
+}
+.sm-thinking-wrap .sm-ai-message-brand { margin-bottom:5px; }

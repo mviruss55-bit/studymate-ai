@@ -4303,10 +4303,11 @@ export default function App() {
                   )}
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
+                      {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
                       <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}
-                  {aiChatLoading && <div className="sm-thinking-indicator" role="status" aria-label="StudyMate AI is thinking"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div>}
+                  {aiChatLoading && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
