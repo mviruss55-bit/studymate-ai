@@ -210,7 +210,7 @@ html, body { overflow-x: clip; }
 
 .workspace-deadline-filter {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   border-radius: 16px;
@@ -844,6 +844,9 @@ html, body { overflow-x: clip; }
       color-mix(in srgb, var(--work-dock-tint) calc(var(--lgd-fill) * 100%), var(--work-clear));
   }
 
+  /* The shared chat launcher is portalled to document.body. */
+  .global-ai-chat-bubble { bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important; }
+
   .workspace-ui .main { padding-bottom: var(--work-mobile-dock-clearance); }
   .workspace-ui .content :is(button, input, a, select, textarea) {
     scroll-margin-block: 72px var(--work-mobile-dock-clearance);
@@ -873,3 +876,6 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .workspace-ui .workspace-topbar::before { background: linear-gradient(108deg, var(--work-halo), var(--work-mint)); }
 }
+
+.workspace-ui .workspace-notification-button { min-height: 44px; text-align: left; }
+.workspace-ui .workspace-notification-button:disabled { color: var(--work-muted); cursor: default; }
