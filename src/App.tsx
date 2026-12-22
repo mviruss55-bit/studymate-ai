@@ -811,7 +811,13 @@ export default function App() {
         // so the reader becomes a real consolidated study document, not just summaries.
         if (source && source.content_text && (!section.content || !Array.isArray(section.topicBlocks) || !section.topicBlocks.length)) {
           notesRebuilt++;
-          return buildStudyNotes(String(source.content_text), source.title || section.sourceTitle || section.title, source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
+          return buildStudyNotes(String(source.content_text), cleanDocumentTitle(source.title || section.sourceTitle || section.title), source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
+        }
+        if (source) {
+          const cleanTitle = cleanDocumentTitle(source.title || section.sourceTitle || section.title || 'Course topic');
+          if (section.title !== cleanTitle || section.sourceTitle !== cleanTitle) {
+            return { ...section, title: cleanTitle, sourceTitle: cleanTitle, weekLabel: source.week_label || section.weekLabel || null };
+          }
         }
         return section;
       });
@@ -1801,22 +1807,27 @@ export default function App() {
     const compactSections = (Array.isArray(body.sections) ? body.sections : [])
       .slice(0, 10)
       .map((section: any) => {
+        const sourceContent = String(section?.content || '');
+        const middleStart = Math.max(0, Math.floor(sourceContent.length / 2) - 350);
+        const sampledSource = sourceContent.length > 1700
+          ? [sourceContent.slice(0, 650), sourceContent.slice(middleStart, middleStart + 700), sourceContent.slice(-650)].join('\n\n')
+          : sourceContent;
         const topicText = Array.isArray(section?.topicBlocks)
-          ? section.topicBlocks.map((block: any) =>
-              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs : [])].filter(Boolean).join('\n')
+          ? section.topicBlocks.slice(0, 5).map((block: any) =>
+              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 2).map((paragraph: string) => String(paragraph).slice(0, 320)) : [])].filter(Boolean).join('\n')
             ).join('\n\n')
           : '';
         const supportingText = [
-          section?.content,
           section?.summary,
           topicText,
-          ...(Array.isArray(section?.keyPoints) ? section.keyPoints : []),
-          ...(Array.isArray(section?.glossary) ? section.glossary.map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : [])
+          ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 8) : []),
+          ...(Array.isArray(section?.glossary) ? section.glossary.slice(0, 8).map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : []),
+          sampledSource
         ].filter(value => typeof value === 'string' && value.trim()).join('\n\n');
         return {
           title: String(section?.title || section?.sourceTitle || 'Course topic').slice(0, 140),
           sourceTitle: String(section?.sourceTitle || section?.title || 'Course material').slice(0, 140),
-          content: supportingText.slice(0, 2200)
+          content: supportingText.slice(0, 2600)
         };
       })
       .filter(section => section.content.length > 0);
