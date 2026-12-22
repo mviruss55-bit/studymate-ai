@@ -4766,3 +4766,11 @@ body.dark {
 .dark .home-card-kicker{color:#a9c4ed}
 .dark .home-card-corner{background:rgba(150,180,230,.15);color:#c0d6fa}
 @media(hover:none){.home-action-card:hover,.course-picker-card:hover{transform:none}}
+
+
+/* Full-card navigation affordances: the entire surface is interactive, so the CTA is visual only. */
+.home-actions-stack .card-action-label,.course-picker-stack .card-action-label{grid-column:3;grid-row:1 / span 3;align-self:center;justify-self:end;display:inline-flex;align-items:center;gap:8px;max-width:150px;padding:9px 11px;border:1px solid rgba(255,255,255,.78);border-radius:12px;background:rgba(255,255,255,.48);box-shadow:inset 0 1px rgba(255,255,255,.8);color:#3f5f8c;font:700 10px/1.35 'DM Sans',sans-serif;white-space:nowrap;pointer-events:none;}
+.home-actions-stack .card-action-label span,.course-picker-stack .card-action-label span{font-size:15px;line-height:1;}
+.dark .home-actions-stack .card-action-label,.dark .course-picker-stack .card-action-label{border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.07);color:#d5e4fb;}
+@media(max-width:600px){.home-actions-stack .card-action-label,.course-picker-stack .card-action-label{max-width:112px;white-space:normal;text-align:right;padding:8px 9px;font-size:9px;}}
+@media(max-width:360px){.home-actions-stack .card-action-label,.course-picker-stack .card-action-label{grid-column:2;grid-row:3;justify-self:start;margin-top:5px;text-align:left;}}
