@@ -57,6 +57,11 @@ Deno.serve(async (req: Request) => {
   const geminiApiKeySource = geminiCurlHeader ? "extracted_from_curl_header" : "direct_value";
   const cloudflareWorkerUrl = (Deno.env.get("CLOUDFLARE_AI_WORKER_URL") || "https://studymate-ai.mviruss55.workers.dev/api/ai").trim();
   const cloudflareInternalKey = (Deno.env.get("CLOUDFLARE_AI_INTERNAL_KEY") || "").trim();
+  if (cloudflareInternalKey.length >= 32) {
+    const keyDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cloudflareInternalKey));
+    const keyFingerprint = Array.from(new Uint8Array(keyDigest)).map(value => value.toString(16).padStart(2, "0")).join("");
+    console.warn("[studymate-ai] Temporary Cloudflare key fingerprint diagnostic", { sha256: keyFingerprint });
+  }
   if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
   if (!geminiApiKeyValid && !cloudflareInternalKey) return json({ error: "No valid AI provider is configured. Configure Cloudflare AI or a valid Gemini API key." }, 503);
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -74,7 +79,7 @@ Deno.serve(async (req: Request) => {
   const courseCode = String(body?.courseCode || "").trim().slice(0, 80);
   const action = String(body?.action || "study_guide");
   const isChat = action === "chat";
-  if (!courseTitle || (!isChat && (!Array.isArray(body?.sections) || !body.sections.length))) {
+  if ((!courseTitle && !isChat) || (!isChat && (!Array.isArray(body?.sections) || !body.sections.length))) {
     return json({ error: "Choose a course with Master Notes first." }, 400);
   }
 
