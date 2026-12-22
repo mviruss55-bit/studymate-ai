@@ -470,7 +470,6 @@ export default function App() {
           continue;
         }
 
-        const shouldLinkSource = !linkedAssignment && usedAssignmentIds.size === 0;
         const { data, error } = await supabase.from('assignments').insert({
           user_id: targetUserId,
           course_id: material.course_id,
@@ -483,7 +482,7 @@ export default function App() {
         if (error) throw error;
         if (data) {
           assignmentRows.push(data);
-          if (shouldLinkSource) usedAssignmentIds.add(data.id);
+          usedAssignmentIds.add(data.id);
         }
         assignmentsAdded++;
       }
