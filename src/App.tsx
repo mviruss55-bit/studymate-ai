@@ -1753,6 +1753,41 @@ export default function App() {
     else setQuizQuestionIndex(current => current + 1);
   }
 
+  async function invokeStudyMateAI(body: Record<string, unknown>) {
+    if (!supabase) throw new Error('StudyMate AI is not connected.');
+    let lastMessage = 'Could not contact StudyMate AI.';
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const { data, error } = await supabase.functions.invoke('studymate-public-ai', { body });
+      if (!error && !data?.error) return data;
+      let status: number | undefined;
+      let retryableFromServer = false;
+      if (error) {
+        lastMessage = error.message || lastMessage;
+        status = Number((error as any).context?.status) || undefined;
+        try {
+          const detail = await (error as any).context?.clone?.().json?.();
+          if (detail?.error) lastMessage = detail.error;
+          retryableFromServer = detail?.retryable === true;
+        } catch { /* Keep the SDK message if the response body is unavailable. */ }
+      } else {
+        lastMessage = data?.error || lastMessage;
+        retryableFromServer = data?.retryable === true;
+      }
+      const transportInterrupted = !!error && (
+        !status || status === 502 || status === 504
+        || /failed to send|network|fetch|connection|timed out/i.test(error.message || '')
+      );
+      // One short client-side retry covers a dropped browser-to-function connection.
+      // Provider overload is already retried inside the Edge Function and is not looped here.
+      if (attempt === 0 && transportInterrupted && !retryableFromServer) {
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        continue;
+      }
+      throw new Error(lastMessage);
+    }
+    throw new Error(lastMessage);
+  }
+
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
     if (!question || !supabase || !selectedStudyNotes || !selectedStudyCourse || aiChatLoading) return;
@@ -1765,25 +1800,14 @@ export default function App() {
     if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
     setAiChatLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
-        body: {
-          action: 'chat',
-          courseTitle: selectedStudyCourse.title,
-          courseCode: selectedStudyCourse.course_code || '',
-          sections: selectedStudyNotes.body?.sections || [],
-          message: question,
-          history,
-        },
+      const data = await invokeStudyMateAI({
+        action: 'chat',
+        courseTitle: selectedStudyCourse.title,
+        courseCode: selectedStudyCourse.course_code || '',
+        sections: selectedStudyNotes.body?.sections || [],
+        message: question,
+        history,
       });
-      if (error) {
-        let message = error.message || 'Could not contact StudyMate AI.';
-        try {
-          const detail = await (error as any).context?.json?.();
-          if (detail?.error) message = detail.error;
-        } catch { /* Use the SDK error when no JSON response is available. */ }
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
       setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
     } catch (error) {
@@ -1799,15 +1823,12 @@ export default function App() {
     setMasterGuideLoading(true);
     setMasterGuideError('');
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
-        body: { action: 'study_guide', courseTitle: selectedCourse.title, courseCode: selectedCourse.course_code || '', sections: masterNotes.body.sections },
+      const data = await invokeStudyMateAI({
+        action: 'study_guide',
+        courseTitle: selectedCourse.title,
+        courseCode: selectedCourse.course_code || '',
+        sections: masterNotes.body.sections,
       });
-      if (error) {
-        let message = error.message || 'Could not create the study document.';
-        try { const detail = await (error as any).context?.json?.(); if (detail?.error) message = detail.error; } catch { /* Keep SDK error. */ }
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
       if (!data?.guide?.chapters?.length) throw new Error('The study guide was incomplete. Please try again.');
       const updatedBody = { ...masterNotes.body, aiStudyGuide: data.guide, aiStudyGuideGeneratedAt: new Date().toISOString() };
       const { data: saved, error: saveError } = await supabase.from('master_notes')
@@ -1827,22 +1848,12 @@ export default function App() {
     // Keep the last successful guide visible until a replacement is fully generated.
     resetAiQuiz();
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
-        body: {
-          courseTitle: selectedStudyCourse.title,
-          courseCode: selectedStudyCourse.course_code || '',
-          sections: selectedStudyNotes.body?.sections || [],
-        },
+      const data = await invokeStudyMateAI({
+        action: 'study_guide',
+        courseTitle: selectedStudyCourse.title,
+        courseCode: selectedStudyCourse.course_code || '',
+        sections: selectedStudyNotes.body?.sections || [],
       });
-      if (error) {
-        let message = error.message || 'Could not generate the AI study guide.';
-        try {
-          const detail = await (error as any).context?.json?.();
-          if (detail?.error) message = detail.error;
-        } catch { /* Keep the SDK error when no JSON body is available. */ }
-        throw new Error(message);
-      }
-      if (data?.error) throw new Error(data.error);
       if (!data?.guide) throw new Error('The AI response did not contain a study guide.');
       setAiStudyGuide(data.guide);
     } catch (error) {
