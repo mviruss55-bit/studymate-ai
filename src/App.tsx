@@ -2908,10 +2908,10 @@ export default function App() {
                           <ol>
                             {masterNotes.body.aiStudyGuide?.chapters?.length
                               ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
-                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>AI study topic</span></li>
+                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`} onClick={event => { event.preventDefault(); const target = document.getElementById(`master-notes-ai-chapter-${index}`); target?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{chapter.title}</a><span>AI study topic</span></li>
                                 ))
                               : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
-                                  <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
+                                  <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`} onClick={event => { event.preventDefault(); const target = document.getElementById(`master-note-chapter-${index}`); target?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                                 ))}
                           </ol>
                           {masterNotesSearch.trim() && <p className="master-notes-search-hint">Showing matching chapter links. Clear the search to restore the full contents.</p>}
