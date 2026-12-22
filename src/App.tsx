@@ -1564,9 +1564,24 @@ export default function App() {
         const entry = archive.file(data.archiveEntry);
         if (!entry) throw new Error('The original document was not found inside its archive. Please contact the uploader.');
         const original = await entry.async('blob');
-        const objectUrl = URL.createObjectURL(new Blob([original], { type: data.mimeType || 'application/octet-stream' }));
+        const mimeType = data.mimeType || 'application/octet-stream';
+        const objectUrl = URL.createObjectURL(new Blob([original], { type: mimeType }));
         newWindow.opener = null;
-        newWindow.location.href = objectUrl;
+        if (mimeType === 'application/pdf') {
+          newWindow.location.href = objectUrl;
+        } else {
+          const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] || character));
+          const previewText = String(data.previewText || 'No readable text was extracted from this document.');
+          const previewHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
+            escapeHtml(String(data.fileName || 'Course material')) +
+            '</title><style>body{font:16px/1.65 system-ui,-apple-system,sans-serif;max-width:900px;margin:0 auto;padding:28px;color:#20242b;background:#f5f6f8}header{position:sticky;top:0;background:#f5f6f8ee;padding:12px 0;border-bottom:1px solid #ddd}a{display:inline-block;padding:9px 14px;border-radius:10px;background:#20242b;color:white;text-decoration:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;padding:24px;border-radius:16px;border:1px solid #e3e5e8}@media(prefers-color-scheme:dark){body{background:#14171b;color:#eee}header{background:#14171bee;border-color:#333}pre{background:#20242b;border-color:#383d44}}</style></head><body><header><h2>' +
+            escapeHtml(String(data.fileName || 'Course material')) +
+            '</h2><a href="' + objectUrl + '" download="' + escapeHtml(String(data.fileName || 'course-material')) + '">Download original document</a></header><pre>' +
+            escapeHtml(previewText) + '</pre></body></html>';
+          const previewUrl = URL.createObjectURL(new Blob([previewHtml], { type: 'text/html' }));
+          newWindow.location.href = previewUrl;
+          window.setTimeout(() => URL.revokeObjectURL(previewUrl), 120000);
+        }
         window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
       } else {
         newWindow.opener = null;
