@@ -75,7 +75,8 @@ function summarizeLibraryPreview(value: unknown, title = ''): string {
   if (!text) return 'Lecture material and key course concepts. Open the original slides or notes to read the full content.';
   return text.length > 190 ? text.slice(0, 187).replace(/\s+\S*$/, '') + '…' : text;
 }
-\nconst studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 const STUDYMATE_UPLOAD_DB = 'studymate-upload-recovery-v1';
 const STUDYMATE_UPLOAD_STORE = 'pending-files';
