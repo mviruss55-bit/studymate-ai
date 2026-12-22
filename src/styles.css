@@ -9109,3 +9109,395 @@ html[data-studymate-theme="dark"] .sm-siri-thinking {
 @media(prefers-reduced-motion:reduce) {
   .sm-ai-hero-orb,.sm-ai-hero-orb *,.sm-siri-thinking,.sm-siri-orb { animation:none !important; }
 }
+
+
+/* ============================================================
+   STUDYMATE THEME SYSTEM — FINAL DARK SURFACES + CHAT PORTAL
+   A single palette for the app and the body-level AI portal.
+============================================================ */
+html[data-studymate-theme="light"] {
+  color-scheme:light;
+  --sm-canvas-final:#F4F6FA;
+  --sm-surface-final:#FFFFFF;
+  --sm-surface-raised-final:#F7F9FC;
+  --sm-text-final:#172033;
+  --sm-muted-final:#647084;
+  --sm-line-final:rgba(20,35,58,.10);
+  --sm-accent-final:#326FE0;
+  --sm-chat-canvas-final:#FFFFFF;
+  --sm-chat-surface-final:#F1F4F8;
+  --sm-chat-text-final:#172033;
+  --sm-chat-muted-final:#687386;
+  --sm-chat-line-final:rgba(25,42,70,.10);
+}
+html[data-studymate-theme="dark"] {
+  color-scheme:dark;
+  --bg-canvas:#080A0F;
+  --surface-card:#151922;
+  --surface-subtle:#1D2430;
+  --text-primary:#F3F5FA;
+  --text-secondary:#A9B2C2;
+  --hairline:rgba(224,232,246,.11);
+  --accent:#78A8FF;
+  --glass-bg:rgba(24,29,39,.88);
+  --glass-bg-strong:rgba(30,37,49,.96);
+  --glass-rim:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.035) 48%,rgba(255,255,255,.12));
+  --glass-shadow:0 14px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10);
+  --sm-page:#080A0F;
+  --sm-card:#151922;
+  --sm-card-alt:#1D2430;
+  --sm-ink:#F3F5FA;
+  --sm-ink-secondary:#A9B2C2;
+  --sm-hairline:rgba(224,232,246,.11);
+  --sm-accent:#78A8FF;
+  --sm-glass-light:rgba(24,29,39,.88);
+  --sm-glass-edge:rgba(224,232,246,.11);
+  --sm-glass-highlight:rgba(255,255,255,.10);
+  --sm-danger:#FF858B;
+  --sm-warning:#F4C56A;
+  --sm-chat-canvas-final:#0B0F16;
+  --sm-chat-surface-final:#1A2230;
+  --sm-chat-text-final:#F3F5FA;
+  --sm-chat-muted-final:#A9B2C2;
+  --sm-chat-line-final:rgba(224,232,246,.12);
+}
+
+html[data-studymate-theme="dark"],
+html[data-studymate-theme="dark"] body,
+html[data-studymate-theme="dark"] #root,
+html[data-studymate-theme="dark"] .app,
+html[data-studymate-theme="dark"] .app.dark {
+  background:#080A0F !important;
+  color:#F3F5FA !important;
+}
+html[data-studymate-theme="dark"] .main,
+html[data-studymate-theme="dark"] .content,
+html[data-studymate-theme="dark"] .page-motion {
+  color:#F3F5FA !important;
+  background:transparent !important;
+}
+html[data-studymate-theme="dark"] .content h1,
+html[data-studymate-theme="dark"] .content h2,
+html[data-studymate-theme="dark"] .content h3,
+html[data-studymate-theme="dark"] .content h4,
+html[data-studymate-theme="dark"] .content strong,
+html[data-studymate-theme="dark"] .content label {
+  color:#F3F5FA;
+}
+html[data-studymate-theme="dark"] .content p,
+html[data-studymate-theme="dark"] .content .sub,
+html[data-studymate-theme="dark"] .content .muted,
+html[data-studymate-theme="dark"] .content small {
+  color:#A9B2C2;
+}
+
+/* Main content cards are matte, opaque surfaces—not competing glass layers. */
+html[data-studymate-theme="dark"] .app.dark .tile,
+html[data-studymate-theme="dark"] .app.dark .authcard,
+html[data-studymate-theme="dark"] .app.dark .connect,
+html[data-studymate-theme="dark"] .app.dark .sectiongrid > button,
+html[data-studymate-theme="dark"] .app.dark .course-picker-card,
+html[data-studymate-theme="dark"] .app.dark .course-assignment-card,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-hub,
+html[data-studymate-theme="dark"] .app.dark .assignment-course-picker,
+html[data-studymate-theme="dark"] .app.dark .assignment-course-option,
+html[data-studymate-theme="dark"] .app.dark .assignment-category-group,
+html[data-studymate-theme="dark"] .app.dark .assignment-summary-row,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-item,
+html[data-studymate-theme="dark"] .app.dark .library-course-folder,
+html[data-studymate-theme="dark"] .app.dark .library-document-category,
+html[data-studymate-theme="dark"] .app.dark .library-week-folder,
+html[data-studymate-theme="dark"] .app.dark .study-personalization,
+html[data-studymate-theme="dark"] .app.dark .study-flashcard,
+html[data-studymate-theme="dark"] .app.dark .study-room-chapters,
+html[data-studymate-theme="dark"] .app.dark .master-notes-document,
+html[data-studymate-theme="dark"] .app.dark .master-notes-contents,
+html[data-studymate-theme="dark"] .app.dark .master-notes-chapter,
+html[data-studymate-theme="dark"] .app.dark .master-notes-topic,
+html[data-studymate-theme="dark"] .app.dark .master-notes-key-ideas,
+html[data-studymate-theme="dark"] .app.dark .master-notes-glossary,
+html[data-studymate-theme="dark"] .app.dark .course-workspace-window-content {
+  color:#F3F5FA !important;
+  background:#151922 !important;
+  border:1px solid rgba(224,232,246,.11) !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.18) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .tile::before,
+html[data-studymate-theme="dark"] .app.dark .tile::after,
+html[data-studymate-theme="dark"] .app.dark .authcard::before,
+html[data-studymate-theme="dark"] .app.dark .authcard::after {
+  opacity:0 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .tile h3,
+html[data-studymate-theme="dark"] .app.dark .authcard h2,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-heading h2,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-current-heading strong,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-item strong,
+html[data-studymate-theme="dark"] .app.dark .library-course-folder-header h3,
+html[data-studymate-theme="dark"] .app.dark .library-category-heading h4 {
+  color:#F3F5FA !important;
+}
+html[data-studymate-theme="dark"] .app.dark .tile p,
+html[data-studymate-theme="dark"] .app.dark .authcard p,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-heading p,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-current-heading small,
+html[data-studymate-theme="dark"] .app.dark .assignment-help-item small,
+html[data-studymate-theme="dark"] .app.dark .library-material-summary,
+html[data-studymate-theme="dark"] .app.dark .library-course-folder-header > span {
+  color:#A9B2C2 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .tileicon,
+html[data-studymate-theme="dark"] .app.dark .authicon {
+  color:#A9C7FF !important;
+  background:#202B3C !important;
+  border:1px solid rgba(150,185,240,.17) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .home-card-kicker {
+  color:#A9C7FF !important;
+}
+
+/* Deadline reminders: distinct heading, legible helper text, solid controls. */
+html[data-studymate-theme="dark"] .app.dark .home-deadline-reminders,
+html[data-studymate-theme="dark"] .app.dark .reminders-panel {
+  color:#F3F5FA !important;
+  background:#151922 !important;
+  border:1px solid rgba(224,232,246,.12) !important;
+  box-shadow:0 10px 26px rgba(0,0,0,.20) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .home-deadline-reminders::before {
+  display:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-panel-toggle,
+html[data-studymate-theme="dark"] .app.dark .reminders-panel-heading {
+  color:#F3F5FA !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-panel-heading strong {
+  color:#F6F8FC !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-panel-heading small,
+html[data-studymate-theme="dark"] .app.dark .reminder-notification-message,
+html[data-studymate-theme="dark"] .app.dark .reminders-detail-heading,
+html[data-studymate-theme="dark"] .app.dark .reminder-detail-copy small,
+html[data-studymate-theme="dark"] .app.dark .reminders-empty {
+  color:#B8C2D1 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-panel-icon {
+  color:#BBD2FF !important;
+  background:#222D40 !important;
+  border:1px solid rgba(160,190,240,.16) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-category-button {
+  color:#E9EEF8 !important;
+  background:#202633 !important;
+  border:1px solid rgba(224,232,246,.12) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-category-button.active {
+  color:#FFFFFF !important;
+  background:#263B5A !important;
+  border-color:rgba(125,170,242,.40) !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-category-button.overdue {
+  color:#FFC1C4 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-category-button b {
+  color:#F4CB79 !important;
+  background:#30394A !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-category-button.overdue b {
+  color:#FF9299 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminders-detail-list {
+  color:#E8EDF6 !important;
+  background:#10151E !important;
+  border:1px solid rgba(224,232,246,.10) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminder-detail-item {
+  background:transparent !important;
+  border-bottom-color:rgba(224,232,246,.10) !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminder-detail-copy strong,
+html[data-studymate-theme="dark"] .app.dark .reminder-detail-date {
+  color:#F3F5FA !important;
+}
+html[data-studymate-theme="dark"] .app.dark .reminder-notification-enable {
+  color:#FFFFFF !important;
+  background:#315FAD !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+}
+
+/* App controls, fields and dialogs use the same dark hierarchy. */
+html[data-studymate-theme="dark"] .app.dark .iconbtn,
+html[data-studymate-theme="dark"] .app.dark .profile,
+html[data-studymate-theme="dark"] .app.dark .secondary,
+html[data-studymate-theme="dark"] .app.dark .secondary-button,
+html[data-studymate-theme="dark"] .app.dark .glass-back,
+html[data-studymate-theme="dark"] .app.dark .assignment-modal-close,
+html[data-studymate-theme="dark"] .app.dark .master-notes-window-controls button {
+  color:#EAF0FA !important;
+  background:#202633 !important;
+  border-color:rgba(224,232,246,.13) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-studymate-theme="dark"] .app.dark input,
+html[data-studymate-theme="dark"] .app.dark textarea,
+html[data-studymate-theme="dark"] .app.dark select,
+html[data-studymate-theme="dark"] .app.dark .settings-input {
+  color:#F3F5FA !important;
+  background:#171D28 !important;
+  border-color:rgba(224,232,246,.14) !important;
+}
+html[data-studymate-theme="dark"] .app.dark input::placeholder,
+html[data-studymate-theme="dark"] .app.dark textarea::placeholder {
+  color:#8E9AAE !important;
+}
+html[data-studymate-theme="dark"] .app.dark option {
+  color:#F3F5FA !important;
+  background:#171D28 !important;
+}
+html[data-studymate-theme="dark"] .app.dark .main > header {
+  color:#F3F5FA !important;
+  background:rgba(15,19,27,.94) !important;
+  border-bottom:1px solid rgba(224,232,246,.11) !important;
+  box-shadow:0 5px 18px rgba(0,0,0,.20) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(140%) !important;
+  backdrop-filter:blur(18px) saturate(140%) !important;
+}
+html[data-studymate-theme="dark"] .app.dark .main > header .mobilebrand,
+html[data-studymate-theme="dark"] .app.dark .main > header .iconbtn {
+  color:#F3F5FA !important;
+}
+
+/* The AI chat is portalled under body: theme it from the document root. */
+html[data-studymate-theme="dark"] {
+  --sm-chat-bg:#0B0F16;
+  --sm-chat-fg:#F3F5FA;
+  --sm-chat-muted:#A9B2C2;
+  --sm-chat-assistant:#1A2230;
+  --sm-chat-assistant-border:rgba(224,232,246,.10);
+  --sm-chat-composer:#0B0F16;
+  --sm-chat-input:#171E2A;
+  --sm-chat-input-border:rgba(224,232,246,.14);
+  --sm-chat-backdrop:#080A0F;
+}
+html[data-studymate-theme="dark"] .sm-chat-backdrop {
+  background:#080A0F !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet {
+  color:#F3F5FA !important;
+  background:#0B0F16 !important;
+  border-color:rgba(224,232,246,.10) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-header {
+  color:#F3F5FA !important;
+  background:#101620 !important;
+  border-bottom:1px solid rgba(224,232,246,.10) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-messages {
+  color:#F3F5FA !important;
+  background:#0B0F16 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-message.assistant {
+  color:#F0F3F9 !important;
+  background:#1A2230 !important;
+  border:1px solid rgba(224,232,246,.09) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-message.user {
+  color:#FFFFFF !important;
+  background:linear-gradient(145deg,#3978DF,#285CB6) !important;
+  border-color:rgba(255,255,255,.12) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-message p,
+html[data-studymate-theme="dark"] .chat-markdown {
+  color:inherit !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-composer {
+  background:#0B0F16 !important;
+  border-top:1px solid rgba(224,232,246,.10) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-composer textarea {
+  color:#F3F5FA !important;
+  background:#171E2A !important;
+  border-color:rgba(224,232,246,.15) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-composer textarea::placeholder {
+  color:#8F9BAF !important;
+}
+html[data-studymate-theme="dark"] .sm-mic-btn {
+  color:#EAF0FA !important;
+  background:#202A39 !important;
+  border-color:rgba(224,232,246,.12) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .sm-send-btn {
+  color:#FFFFFF !important;
+  background:#315FAD !important;
+  border-color:rgba(255,255,255,.12) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .sm-siri-thinking {
+  color:#E8EDF6 !important;
+  background:#1B2431 !important;
+  border-color:rgba(224,232,246,.12) !important;
+  box-shadow:0 4px 14px rgba(0,0,0,.20) !important;
+}
+html[data-studymate-theme="dark"] .sm-ai-back {
+  color:#F3F5FA !important;
+  background:#202A39 !important;
+  border-color:rgba(224,232,246,.14) !important;
+}
+html[data-studymate-theme="dark"] .sm-ai-greeting {
+  color:#F3F5FA !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-welcome {
+  color:#A9B2C2 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-suggestions button {
+  color:#EAF0FA !important;
+  background:#1B2431 !important;
+  border-color:rgba(224,232,246,.12) !important;
+  box-shadow:none !important;
+}
+html[data-studymate-theme="dark"] .chat-markdown pre {
+  color:#EAF0FA !important;
+  background:#121925 !important;
+  border-color:rgba(224,232,246,.12) !important;
+}
+html[data-studymate-theme="dark"] .chat-markdown code {
+  color:#EAF0FA !important;
+  background:#202A39 !important;
+}
+html[data-studymate-theme="dark"] .chat-markdown blockquote {
+  color:#D7E0EF !important;
+  background:#151E2A !important;
+  border-left-color:#78A8FF !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-error {
+  color:#FF9299 !important;
+}
+@media (prefers-reduced-transparency:reduce) {
+  html[data-studymate-theme="dark"] .app.dark .main > header,
+  html[data-studymate-theme="dark"] .floating-ai-chat-header,
+  html[data-studymate-theme="dark"] .floating-ai-chat-composer {
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+}

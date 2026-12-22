@@ -810,6 +810,8 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
   root.dataset.theme = mode;
   root.dataset.studymateTheme = mode;
   root.classList.toggle('dark', mode === 'dark');
+  root.style.colorScheme = mode;
+  document.body.style.colorScheme = mode;
   document.body.dataset.theme = mode;
   document.body.dataset.studymateTheme = mode;
   try {
