@@ -7554,3 +7554,314 @@ button,.navitem,.glass-hover,.iconbtn,.profile,.glass-back{-webkit-tap-highlight
   .mobile-nav.liquid-nav { display:none !important; }
   .main { padding-bottom:0 !important; }
 }
+
+
+/* ============================================================
+   STUDYMATE — Liquid Glass refinement, inspired by the supplied
+   iOS Control Center reference. Controls float above content;
+   learning content stays calm and readable.
+============================================================ */
+:root{
+  --sm-lg-motion:cubic-bezier(.18,.92,.24,1);
+  --sm-lg-fluid:cubic-bezier(.18,1.22,.28,1);
+  --sm-lg-edge:rgba(255,255,255,.72);
+  --sm-lg-text:#20304a;
+}
+body{
+  background:
+    radial-gradient(ellipse 58% 42% at 4% 0%,rgba(180,207,255,.48),transparent 72%),
+    radial-gradient(ellipse 52% 46% at 100% 32%,rgba(170,231,225,.34),transparent 73%),
+    radial-gradient(ellipse 58% 42% at 66% 100%,rgba(215,197,255,.24),transparent 72%),
+    #f1f5fb!important;
+}
+.app{
+  isolation:isolate;
+  background:transparent!important;
+}
+.app::before{
+  content:"";
+  position:fixed;
+  z-index:-1;
+  inset:-15%;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 14% 18%,rgba(145,186,255,.13),transparent 38%),
+    radial-gradient(ellipse at 84% 42%,rgba(111,211,200,.11),transparent 34%),
+    radial-gradient(ellipse at 50% 94%,rgba(177,160,255,.10),transparent 36%);
+  filter:blur(34px);
+  transform:translateZ(0);
+}
+.main>header{
+  background:linear-gradient(180deg,rgba(234,241,252,.38),rgba(225,235,249,.19))!important;
+  border-bottom:1px solid rgba(255,255,255,.58)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(185%) contrast(1.04)!important;
+  backdrop-filter:blur(26px) saturate(185%) contrast(1.04)!important;
+  box-shadow:0 8px 28px rgba(31,55,94,.055),inset 0 1px rgba(255,255,255,.72)!important;
+}
+.sidebar{
+  background:linear-gradient(145deg,rgba(238,244,253,.42),rgba(204,219,241,.23))!important;
+  border:1px solid rgba(255,255,255,.64)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(185%) contrast(1.04)!important;
+  backdrop-filter:blur(28px) saturate(185%) contrast(1.04)!important;
+  box-shadow:0 18px 54px rgba(29,48,82,.11),inset 0 1.4px 1px rgba(255,255,255,.88),inset 0 -1px 0 rgba(90,116,157,.13)!important;
+}
+.sidebar .navitem.active{
+  color:#2864bd!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(175,207,252,.26))!important;
+  border:1px solid rgba(255,255,255,.74)!important;
+  box-shadow:0 7px 22px rgba(40,83,154,.11),inset 0 1.2px 1px rgba(255,255,255,.9),inset 0 -1px rgba(100,134,187,.14)!important;
+}
+/* The content layer is deliberately a quieter standard material. */
+.tile,.authcard,.connect,.sectiongrid>button,.course-picker-card,.assignment-help-hub,
+.home-deadline-reminders,.reminders-panel{
+  background:linear-gradient(145deg,rgba(255,255,255,.67),rgba(231,239,250,.48))!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:0 10px 28px rgba(42,64,103,.055),inset 0 1px rgba(255,255,255,.86)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(145%)!important;
+  backdrop-filter:blur(12px) saturate(145%)!important;
+}
+.tile::before{opacity:.52!important}
+.tile{transition:transform .38s var(--sm-lg-motion),box-shadow .38s ease,border-color .3s ease!important}
+@media(hover:hover) and (pointer:fine){
+  .tile:hover{transform:translateY(-2px)!important;box-shadow:0 16px 34px rgba(42,64,103,.085),inset 0 1px rgba(255,255,255,.92)!important}
+}
+/* Real controls: translucent smoke/pearl glass, bright bevel and coloured light. */
+.iconbtn,.profile,.glass-back,.primary,.secondary,.mobile-nav.liquid-nav,
+.assignment-modal-close,.reminders-panel-toggle,.reminders-category-button,
+.global-ai-chat-bubble,.floating-ai-chat-close{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  -webkit-backdrop-filter:blur(28px) saturate(205%) contrast(1.08)!important;
+  backdrop-filter:blur(28px) saturate(205%) contrast(1.08)!important;
+}
+.iconbtn,.profile,.glass-back,.secondary,.assignment-modal-close,.reminders-panel-toggle,.reminders-category-button{
+  border:1px solid rgba(255,255,255,.82)!important;
+  background:
+    radial-gradient(ellipse at var(--glass-x,24%) var(--glass-y,0%),rgba(255,255,255,.76),transparent 64%),
+    linear-gradient(145deg,rgba(226,236,250,.38),rgba(167,185,213,.19))!important;
+  box-shadow:0 8px 24px rgba(38,58,94,.10),inset 0 1.3px 1px rgba(255,255,255,.96),inset 0 -1px 1px rgba(83,111,155,.16)!important;
+  transition:transform .48s var(--sm-lg-fluid),box-shadow .35s ease,filter .35s ease!important;
+}
+.primary{
+  border:1px solid rgba(255,255,255,.58)!important;
+  background:
+    radial-gradient(ellipse at 20% 0%,rgba(255,255,255,.40),transparent 62%),
+    linear-gradient(145deg,rgba(92,145,232,.96),rgba(54,103,194,.96))!important;
+  box-shadow:0 9px 25px rgba(54,103,194,.22),inset 0 1px rgba(255,255,255,.52),inset 0 -1px rgba(26,70,148,.22)!important;
+}
+.secondary{color:#365f9f!important}
+.iconbtn:active,.profile:active,.glass-back:active,.primary:active,.secondary:active,
+.assignment-modal-close:active,.reminders-panel-toggle:active,.reminders-category-button:active{
+  transform:scale(.93)!important;
+  filter:brightness(1.08) saturate(1.12);
+  box-shadow:0 3px 10px rgba(38,58,94,.09),inset 0 1px 2px rgba(255,255,255,.96)!important;
+}
+.iconbtn::before,.profile::before,.glass-back::before,.secondary::before,
+.assignment-modal-close::before,.reminders-panel-toggle::before,.reminders-category-button::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+  background:linear-gradient(112deg,rgba(255,255,255,.28),transparent 32%,transparent 67%,rgba(255,255,255,.14));
+}
+.iconbtn svg,.glass-back svg,.primary svg,.secondary svg{filter:drop-shadow(0 1px 1px rgba(255,255,255,.22))}
+.profile-menu{
+  -webkit-backdrop-filter:blur(32px) saturate(190%)!important;
+  backdrop-filter:blur(32px) saturate(190%)!important;
+  background:linear-gradient(145deg,rgba(246,250,255,.82),rgba(214,228,248,.70))!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:0 24px 70px rgba(24,42,76,.20),inset 0 1px rgba(255,255,255,.95)!important;
+}
+/* Main dock: one continuous translucent slab, with an animated lens travelling
+   underneath the icons. The underlying page remains visible through the glass. */
+.mobile-nav.liquid-nav{
+  background:
+    radial-gradient(ellipse at var(--glass-x,24%) var(--glass-y,0%),rgba(255,255,255,.36),transparent 55%),
+    linear-gradient(145deg,rgba(167,181,203,.25),rgba(205,218,238,.16) 48%,rgba(139,158,188,.22))!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(210%) contrast(1.12)!important;
+  backdrop-filter:blur(34px) saturate(210%) contrast(1.12)!important;
+  box-shadow:
+    0 22px 56px rgba(25,43,76,.19),
+    0 3px 12px rgba(24,42,76,.08),
+    inset 0 1.7px 1px rgba(255,255,255,.94),
+    inset 0 -1.5px 1px rgba(78,100,137,.23),
+    inset 1px 0 1px rgba(255,255,255,.42),
+    inset -1px 0 1px rgba(255,255,255,.30)!important;
+}
+.mobile-nav.liquid-nav::before{
+  top:1px!important;left:8%!important;right:8%!important;height:1.5px!important;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.98) 24%,rgba(255,255,255,.72) 70%,transparent)!important;
+}
+.mobile-nav.liquid-nav::after{
+  background:
+    radial-gradient(ellipse at var(--glass-x,24%) var(--glass-y,0%),rgba(255,255,255,.18),transparent 48%),
+    linear-gradient(118deg,rgba(255,255,255,.12),transparent 34%,rgba(79,107,151,.035) 68%,rgba(255,255,255,.12))!important;
+}
+.mobile-nav.liquid-nav .nav-glider{
+  background:
+    radial-gradient(ellipse at var(--glass-x,30%) var(--glass-y,0%),rgba(255,255,255,.82),transparent 64%),
+    linear-gradient(145deg,rgba(246,250,255,.48),rgba(147,180,229,.23) 58%,rgba(255,255,255,.34))!important;
+  border:1px solid rgba(255,255,255,.94)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(230%) contrast(1.12) brightness(1.12)!important;
+  backdrop-filter:blur(22px) saturate(230%) contrast(1.12) brightness(1.12)!important;
+  box-shadow:
+    0 7px 22px rgba(35,68,124,.17),
+    inset 0 1.8px 1px rgba(255,255,255,.99),
+    inset 0 -1.5px 1px rgba(71,110,171,.18),
+    inset 1px 0 1px rgba(255,255,255,.66),
+    inset -1px 0 1px rgba(255,255,255,.44)!important;
+  transition:transform .68s var(--sm-lg-fluid),background .3s ease,box-shadow .3s ease!important;
+}
+.mobile-nav.liquid-nav .nav-glider::before{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.70),transparent 66%),
+    linear-gradient(110deg,rgba(255,255,255,.44),transparent 36%,transparent 65%,rgba(255,255,255,.20))!important;
+}
+.mobile-nav.liquid-nav button{
+  color:rgba(48,62,84,.88)!important;
+  transition:color .24s ease,transform .48s var(--sm-lg-fluid),filter .3s ease!important;
+}
+.mobile-nav.liquid-nav button.selected{color:#2465c1!important}
+.mobile-nav.liquid-nav button.selected svg{filter:drop-shadow(0 2px 5px rgba(43,92,173,.28))!important}
+.mobile-nav.liquid-nav button:active{transform:scale(.91)!important}
+.mobile-nav.liquid-nav button:active svg{transform:scale(.9)!important}
+.mobile-nav.liquid-nav .nav-glider::after{animation-duration:6.8s!important}
+@keyframes sm-glass-control-pop{
+  0%{transform:scale(.94);opacity:.5}
+  60%{transform:scale(1.025);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+.global-ai-chat-bubble{
+  border:1px solid rgba(255,255,255,.8)!important;
+  background:
+    radial-gradient(ellipse at 28% 8%,rgba(255,255,255,.44),transparent 62%),
+    linear-gradient(145deg,rgba(104,157,241,.92),rgba(48,105,207,.94))!important;
+  box-shadow:0 12px 32px rgba(38,91,184,.30),inset 0 1.5px rgba(255,255,255,.7),inset 0 -1px rgba(20,62,136,.28)!important;
+  transition:transform .55s var(--sm-lg-fluid),box-shadow .35s ease,filter .35s ease!important;
+}
+.global-ai-chat-bubble:active{transform:scale(.9)!important;filter:brightness(1.12)}
+/* Fluid page changes: preserve content and animate only GPU-friendly properties. */
+.page-motion{
+  animation:sm-lg-content-enter .38s var(--sm-lg-motion) both!important;
+  backface-visibility:hidden;
+}
+@keyframes sm-lg-content-enter{
+  from{opacity:0;transform:translate3d(0,14px,0) scale(.992)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.floating-ai-chat{
+  -webkit-backdrop-filter:blur(34px) saturate(180%) contrast(1.04)!important;
+  backdrop-filter:blur(34px) saturate(180%) contrast(1.04)!important;
+  background:linear-gradient(145deg,rgba(248,251,255,.76),rgba(218,230,247,.62))!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  box-shadow:0 28px 90px rgba(25,45,80,.28),inset 0 1.5px rgba(255,255,255,.92)!important;
+  animation:sm-lg-chat-enter .46s var(--sm-lg-fluid) both;
+}
+@keyframes sm-lg-chat-enter{
+  from{opacity:0;transform:translate3d(0,18px,0) scale(.965)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+.floating-ai-chat-header{
+  background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(231,239,250,.20))!important;
+  border-bottom:1px solid rgba(255,255,255,.64)!important;
+}
+.floating-ai-chat-composer{
+  background:linear-gradient(180deg,rgba(224,234,248,.08),rgba(218,230,247,.36))!important;
+  border-top:1px solid rgba(255,255,255,.62)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%)!important;
+  backdrop-filter:blur(22px) saturate(175%)!important;
+}
+.floating-ai-chat-composer textarea{
+  background:rgba(255,255,255,.48)!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.9),0 3px 12px rgba(37,59,97,.055)!important;
+}
+.floating-ai-chat-composer button{
+  border:1px solid rgba(255,255,255,.45)!important;
+  box-shadow:0 5px 16px rgba(49,98,185,.22),inset 0 1px rgba(255,255,255,.45)!important;
+}
+/* Dark appearance borrows the smoke-glass Control Center treatment. */
+.dark.app,.dark .main{
+  background:
+    radial-gradient(ellipse 64% 42% at 5% 0%,rgba(68,90,132,.24),transparent 72%),
+    radial-gradient(ellipse 58% 44% at 100% 34%,rgba(42,119,119,.15),transparent 75%),
+    #101722!important;
+}
+.dark.app .main>header{
+  background:linear-gradient(180deg,rgba(28,35,47,.45),rgba(19,27,40,.30))!important;
+  border-color:rgba(255,255,255,.14)!important;
+}
+.dark.app .sidebar{
+  background:linear-gradient(145deg,rgba(78,88,108,.38),rgba(28,39,57,.46))!important;
+  border-color:rgba(255,255,255,.24)!important;
+  box-shadow:0 20px 52px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.25),inset 0 -1px rgba(0,0,0,.28)!important;
+}
+.dark.app .tile,.dark.app .authcard,.dark.app .connect,.dark.app .sectiongrid>button,
+.dark.app .course-picker-card,.dark.app .assignment-help-hub,.dark.app .home-deadline-reminders,.dark.app .reminders-panel{
+  color:#eef3fb!important;
+  background:linear-gradient(145deg,rgba(42,54,72,.68),rgba(22,33,49,.72))!important;
+  border-color:rgba(255,255,255,.15)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.12)!important;
+}
+.dark.app .iconbtn,.dark.app .profile,.dark.app .glass-back,.dark.app .secondary,
+.dark.app .assignment-modal-close,.dark.app .reminders-panel-toggle,.dark.app .reminders-category-button{
+  color:#f0f4fb!important;
+  border-color:rgba(255,255,255,.24)!important;
+  background:
+    radial-gradient(ellipse at var(--glass-x,24%) var(--glass-y,0%),rgba(255,255,255,.24),transparent 64%),
+    linear-gradient(145deg,rgba(115,125,143,.34),rgba(39,50,68,.42))!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.25),inset 0 1.5px 1px rgba(255,255,255,.26),inset 0 -1px rgba(0,0,0,.24)!important;
+}
+.dark.app .mobile-nav.liquid-nav{
+  border-color:rgba(255,255,255,.28)!important;
+  background:
+    radial-gradient(ellipse at var(--glass-x,24%) var(--glass-y,0%),rgba(255,255,255,.20),transparent 58%),
+    linear-gradient(145deg,rgba(104,111,126,.40),rgba(39,47,62,.47) 52%,rgba(80,92,112,.36))!important;
+  -webkit-backdrop-filter:blur(36px) saturate(195%) contrast(1.12)!important;
+  backdrop-filter:blur(36px) saturate(195%) contrast(1.12)!important;
+  box-shadow:0 22px 58px rgba(0,0,0,.40),inset 0 1.8px 1px rgba(255,255,255,.30),inset 0 -1.5px 1px rgba(0,0,0,.28)!important;
+}
+.dark.app .mobile-nav.liquid-nav .nav-glider{
+  border-color:rgba(255,255,255,.44)!important;
+  background:
+    radial-gradient(ellipse at var(--glass-x,30%) var(--glass-y,0%),rgba(255,255,255,.46),transparent 66%),
+    linear-gradient(145deg,rgba(195,204,222,.32),rgba(100,120,153,.32) 58%,rgba(228,235,247,.18))!important;
+  -webkit-backdrop-filter:blur(24px) saturate(220%) contrast(1.15) brightness(1.18)!important;
+  backdrop-filter:blur(24px) saturate(220%) contrast(1.15) brightness(1.18)!important;
+  box-shadow:0 7px 23px rgba(0,0,0,.25),inset 0 1.7px 1px rgba(255,255,255,.48),inset 0 -1px rgba(0,0,0,.22)!important;
+}
+.dark.app .mobile-nav.liquid-nav button{color:rgba(236,242,251,.82)!important}
+.dark.app .mobile-nav.liquid-nav button.selected{color:#fff!important}
+.dark.app .floating-ai-chat{
+  background:linear-gradient(145deg,rgba(42,52,68,.90),rgba(18,28,43,.94))!important;
+  border-color:rgba(255,255,255,.20)!important;
+}
+.dark.app .floating-ai-chat-header,.dark.app .floating-ai-chat-composer{
+  background:rgba(28,39,55,.58)!important;border-color:rgba(255,255,255,.12)!important;
+}
+.dark.app .floating-ai-chat-composer textarea{
+  color:#f3f6fc!important;background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.18)!important;
+}
+/* Keep blur controlled on touch devices and respect accessibility preferences. */
+@media(max-width:700px) and (hover:none){
+  .mobile-nav.liquid-nav{-webkit-backdrop-filter:blur(28px) saturate(190%) contrast(1.08)!important;backdrop-filter:blur(28px) saturate(190%) contrast(1.08)!important}
+  .sidebar,.main>header,.iconbtn,.profile,.glass-back{-webkit-backdrop-filter:blur(18px) saturate(165%)!important;backdrop-filter:blur(18px) saturate(165%)!important}
+  .tile,.authcard,.connect,.sectiongrid>button{-webkit-backdrop-filter:blur(9px) saturate(135%)!important;backdrop-filter:blur(9px) saturate(135%)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobile-nav.liquid-nav .nav-glider::after,.global-ai-chat-bubble,.floating-ai-chat{animation:none!important}
+  .page-motion{animation:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .mobile-nav.liquid-nav,.mobile-nav.liquid-nav .nav-glider,.iconbtn,.profile,.glass-back,.sidebar,.main>header{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  .mobile-nav.liquid-nav{background:rgba(240,245,252,.96)!important}
+  .mobile-nav.liquid-nav .nav-glider{background:rgba(207,224,250,.98)!important}
+  .dark.app .mobile-nav.liquid-nav{background:rgba(27,36,50,.98)!important}
+  .dark.app .mobile-nav.liquid-nav .nav-glider{background:rgba(94,113,145,.98)!important}
+}
