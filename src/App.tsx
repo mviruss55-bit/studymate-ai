@@ -178,7 +178,22 @@ async function extractStudyText(file: File): Promise<string> {
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-      pages.push(content.items.map((item: any) => 'str' in item ? item.str : '').join(' '));
+      const lines: { y: number; items: { x: number; text: string }[] }[] = [];
+      for (const item of content.items as any[]) {
+        if (typeof item?.str !== 'string' || !item.str.trim()) continue;
+        const x = Number(item.transform?.[4] || 0);
+        const y = Number(item.transform?.[5] || 0);
+        let line = lines.find(candidate => Math.abs(candidate.y - y) < 2.5);
+        if (!line) {
+          line = { y, items: [] };
+          lines.push(line);
+        }
+        line.items.push({ x, text: item.str.trim() });
+      }
+      pages.push(lines
+        .sort((a, b) => b.y - a.y)
+        .map(line => line.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' '))
+        .join('\n'));
     }
     return pages.join('\n\n').trim();
   }
@@ -194,7 +209,10 @@ async function extractStudyText(file: File): Promise<string> {
       const xml = await zip.file(path)?.async('string');
       if (!xml) continue;
       const parsed = new DOMParser().parseFromString(xml, 'application/xml');
-      slides.push(Array.from(parsed.getElementsByTagName('a:t')).map(node => node.textContent || '').join(' '));
+      const paragraphs = Array.from(parsed.getElementsByTagName('a:p')).map(paragraph =>
+        Array.from(paragraph.getElementsByTagName('a:t')).map(node => node.textContent || '').join('')
+      ).filter(value => value.trim());
+      slides.push(paragraphs.join('\n'));
     }
     return slides.join('\n\n').trim();
   }
