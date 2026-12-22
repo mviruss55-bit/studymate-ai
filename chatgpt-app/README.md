@@ -1,6 +1,6 @@
 # StudyMate AI — ChatGPT app
 
-Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase MCP function is deployed (version 3). The branch is still a draft PR and the app is not published.
+Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase MCP function is deployed (version 4). The branch is still a draft PR and the app is not published.
 
 ## What is implemented in this branch
 
@@ -54,23 +54,24 @@ Before enabling the public app, verify all of the following against the actual S
 - Consent page shows the requesting client and requested scopes.
 - At least two test accounts cannot read each other's data.
 
-Do not create or enable a Custom Access Token Hook until the actual OAuth client registration behavior and current Auth hooks have been inspected. Do not change the JWT signing algorithm without reviewing the project's existing signing-key setup and rotation impact.
+The hook function has been installed and its output tested, but leave it disabled until the OAuth discovery and client-registration metadata have been checked. Do not change the JWT signing algorithm without reviewing the project's existing signing-key setup and rotation impact.
 
 ## Deploy sequence
 
-1. Review the feature branch and pass the frontend build (the current GitHub Actions build check passed).
-2. Confirm current Supabase OAuth settings and JWT signing algorithm.
-3. Enable Supabase OAuth 2.1 and set Authorization Path to `/oauth/consent`.
-4. Deploy the MCP Edge Function with gateway JWT verification disabled because the function itself performs MCP OAuth authentication. The middleware must remain in place.
-5. Test OAuth discovery and the full authorization-code + PKCE flow.
-6. Test all seven tools with two student accounts, including wrong-audience and expired-token rejection.
-7. Only after these checks pass, configure ChatGPT's public app metadata, privacy policy, terms, publisher identity and submit for review.
+1. Merge the reviewed draft PR only when ready to publish the frontend changes, then deploy the frontend to Cloudflare Pages. The `/oauth/consent` redirect is included.
+2. Confirm the active Supabase JWT signing algorithm is ES256 or RS256.
+3. Enable Supabase OAuth 2.1 and dynamic client registration; set Authorization Path to `/oauth/consent` and confirm the Auth Site URL.
+4. Check OAuth discovery and registration metadata. Then enable `public.studymate_oauth_access_token_hook` in Authentication → Hooks.
+5. Add the exact ChatGPT redirect URI to Supabase's redirect URL allowlist.
+6. Test OAuth discovery and the full authorization-code + PKCE flow, including exact resource/audience validation.
+7. Test all seven tools with two real student accounts, including wrong-audience and expired-token rejection.
+8. Replace the support-email placeholders in the policy pages, review the policies, then configure ChatGPT's public app metadata and submit for review.
 
 Deployed function endpoint:
 
 `https://jjauutcqysriuqgjtdjt.supabase.co/functions/v1/mcp`
 
-Supabase reports the function as ACTIVE, version 2, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. The token-audience hook is installed but still needs to be enabled in the Supabase dashboard. Do not add it to ChatGPT until the release gates above pass.
+Supabase reports the function as ACTIVE, version 4, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. The token-audience hook is installed but still needs to be enabled in the Supabase dashboard. Do not add it to ChatGPT until the release gates above pass.
 
 ## RLS change applied
 
