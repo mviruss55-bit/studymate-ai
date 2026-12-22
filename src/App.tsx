@@ -2552,7 +2552,7 @@ export default function App() {
     // otherwise a normal course can exceed the function's 40 KB request limit.
     const action = String(body.action || 'study_guide');
     const questionText = String(body.message || '').trim();
-    const isSimpleGreeting = action === 'chat' && /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up)[!.?\s]*$/i.test(questionText);
+    const isSimpleGreeting = action === 'chat' && /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up)[!.?\s]*$/i.test(questionText);
     const isCasualChat = action === 'chat' && /^(i'?m bored|just chatting|let'?s chat|nothing much|not sure|just saying hi|how'?s it going|what'?s up)[!.?\s]*$/i.test(questionText);
     // Greetings and casual conversation should not be contaminated with unrelated lecture excerpts.
     // For course questions, retrieve a few genuinely relevant paragraphs, not the first pages of the library.
@@ -2898,7 +2898,7 @@ export default function App() {
     const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
-    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
+    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-10);
     setAiChatInput('');
     setAiChatError('');
