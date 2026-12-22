@@ -2890,6 +2890,13 @@ export default function App() {
         if (totalBytes > 8 * 1024 * 1024) throw new Error('Keep the total attachments in one message under 8 MB.');
         const extension = file.name.split('.').pop()?.toLowerCase() || '';
         const mimeType = file.type || ({
+          jpg: 'image/jpeg',
+          jpeg: 'image/jpeg',
+          png: 'image/png',
+          webp: 'image/webp',
+          gif: 'image/gif',
+          heic: 'image/heic',
+          heif: 'image/heif',
           pdf: 'application/pdf',
           docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
