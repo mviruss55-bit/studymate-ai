@@ -2896,7 +2896,7 @@ export default function App() {
         } as Record<string, string>)[extension] || 'application/octet-stream';
         const id = (typeof crypto !== 'undefined' && 'randomUUID' in crypto) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
         if (mimeType.startsWith('image/')) {
-          if (!/^image\/(jpeg|png|webp|gif)$/i.test(mimeType)) {
+          if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(mimeType)) {
             throw new Error(file.name + ': use a JPG, PNG, WebP, GIF, HEIC or HEIF image.');
           }
           if (file.size > 4 * 1024 * 1024) throw new Error(file.name + ' is larger than the 4 MB image limit.');
@@ -2912,7 +2912,7 @@ export default function App() {
           continue;
         }
         if (!['docx', 'pptx', 'txt', 'csv'].includes(extension)) {
-          throw new Error(file.name + ': supported files are PDF, DOCX, PPTX, TXT, CSV and JPG/PNG/WebP/GIF images.');
+          throw new Error(file.name + ': supported files are PDF, DOCX, PPTX, TXT, CSV and JPG/PNG/WebP/GIF/HEIC/HEIF images.');
         }
         const extractedText = extension === 'csv' ? await file.text() : await extractStudyText(file);
         if (!extractedText.trim()) throw new Error(file.name + ' contains no readable text.');
