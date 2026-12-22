@@ -2787,7 +2787,7 @@ export default function App() {
           pending = false;
           onText(answer);
         });
-      }, 32);
+      }, 16);
     };
     const consumeEvent = (event: string) => {
       const data = event.split(/\r?\n/)
