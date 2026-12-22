@@ -46,7 +46,16 @@ type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: 
 
 // Clean common extraction artefacts without changing the lecturer's wording.
 function cleanMasterNoteText(value: unknown): string {
-  return String(value ?? '').replace(/[□▪▫■]/g, '•').replace(/[\uFFFD\u0000]/g, '').replace(/[ \t]+\n/g, '\n').trim();
+  return String(value ?? '')
+    // Remove broken PDF/PPT extraction glyphs (private-use icons, replacement boxes and controls).
+    .replace(/[\uE000-\uF8FF\uFFFD\u0000-\u001F\u007F-\u009F]/g, ' ')
+    .replace(/[□▪▫■]/g, ' ')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*([;:,])\s*/g, '$1 ')
+    .replace(/\s+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 
@@ -2251,15 +2260,7 @@ export default function App() {
   // Build the AI-explained course document automatically the first time an
   // authorised uploader opens a course's Master Notes. Each course/revision is
   // attempted once per session; failed generations remain available for manual retry.
-  useEffect(() => {
-    if (!isManager || courseSection !== 'notes' || sectionLoading || !selectedCourseId || !masterNotes?.id) return;
-    const sections = Array.isArray(masterNotes.body?.sections) ? masterNotes.body.sections : [];
-    if (!sections.length || (masterNotes.body?.aiStudyGuide && !masterNotes.body?.aiStudyGuideStale)) return;
-    const generationKey = masterNotes.id + ':' + String(masterNotes.revision || 0) + ':' + String(masterNotes.body?.aiStudyGuideStale || false);
-    if (autoMasterGuideStartedRef.current.has(generationKey)) return;
-    autoMasterGuideStartedRef.current.add(generationKey);
-    void generateMasterNotesDocument();
-  }, [isManager, courseSection, sectionLoading, selectedCourseId, masterNotes?.id, masterNotes?.revision, masterNotes?.body?.aiStudyGuide, masterNotes?.body?.aiStudyGuideStale, masterNotes?.body?.sections?.length]);
+  // Master Notes are lecturer-material only. AI help is available exclusively through the floating chat bubble.
 
   async function generateAiStudyGuide() {
     if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
