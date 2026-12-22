@@ -147,6 +147,27 @@ function detectAssignmentKind(title = '', description = ''): string {
   if (/course[\s_-]*work/.test(value)) return 'Coursework';
   return 'Assignment';
 }
+const assignmentCategoryGroups = [
+  { label: 'Written Reports', kind: 'Written report' },
+  { label: 'Presentations', kind: 'Presentation' },
+  { label: 'Exams', kind: 'Exam' },
+  { label: 'Coursework', kind: 'Coursework' },
+  { label: 'Essays', kind: 'In-class essay' },
+  { label: 'Tests & Quizzes', kind: 'Test' },
+  { label: 'Other Assessments', kind: 'Assignment' }
+];
+
+function sortAssignmentsByDeadline<T extends { due_at: string | null; status: string }>(items: T[]): T[] {
+  const rank = (item: T) => {
+    const state = assignmentDeadlineState(item.due_at, item.status);
+    return state === 'Overdue' ? 0 : state === 'Due today' ? 1 : state === 'Upcoming' ? 2 : state === 'No due date' ? 3 : 4;
+  };
+  return [...items].sort((a, b) =>
+    rank(a) - rank(b) ||
+    (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : 0)
+  );
+}
+
 function assignmentDeadlineState(dueAt: string | null, status: string) {
   if (['submitted', 'completed'].includes(String(status || '').toLowerCase())) return 'Submitted';
   if (!dueAt) return 'No due date';
@@ -436,7 +457,8 @@ export default function App() {
           : deadline.label === 'Written Report' ? /report/i
           : deadline.label === 'Presentation' ? /presentation/i
           : deadline.label === 'Coursework' ? /coursework/i
-          : deadline.label === 'Test' ? /test|quiz|exam/i
+          : deadline.label === 'Exam' ? /exam|examination|mid.?term|final/i
+          : deadline.label === 'Test' ? /test|quiz/i
           : /assignment/i;
         const canMatchRow = (row: any) =>
           row.course_id === material.course_id &&
@@ -1890,22 +1912,34 @@ export default function App() {
                 )}
 
                 {!sectionLoading && courseSection === 'assignments' && (
-                  <div className="gridcards">
+                  <div className="assignment-category-list">
                     {assignments.length === 0 && (
                       <div className="authcard">
-                        <h3>No assignments yet</h3>
-                        <p>Upload an assignment brief or add an assignment to get started.</p>
+                        <h3>No assessments yet</h3>
+                        <p>Upload a brief, report, presentation or exam document. StudyMate will identify the course and organise each component.</p>
                       </div>
                     )}
-
-                    {assignments.map(item => (
-                      <button type="button" className="tile glass-hover course-assignment-card" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                        <span className="course-assignment-card-heading"><h3>{item.title}</h3><span aria-hidden="true">↗</span></span>
-                        <p>{item.description || 'Open to view assignment details.'}</p>
-                        <small className="muted"><Clock size={13} /> Due: {formatDate(item.due_at)}</small>
-                        <span className="pill">{item.status || 'Not started'}</span>
-                      </button>
-                    ))}
+                    {assignmentCategoryGroups.map(group => {
+                      const groupItems = sortAssignmentsByDeadline(assignments.filter(item =>
+                        detectAssignmentKind(item.title, item.description) === group.kind
+                      ));
+                      if (!groupItems.length) return null;
+                      return (
+                        <section className="assignment-category-group" key={group.kind}>
+                          <h3 className="assignment-category-heading">{group.label} <span>{groupItems.length}</span></h3>
+                          <div className="gridcards">
+                            {groupItems.map(item => (
+                              <button type="button" className="tile glass-hover course-assignment-card" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
+                                <span className="course-assignment-card-heading"><h3>{item.title}</h3><span aria-hidden="true">↗</span></span>
+                                <p>{item.description || 'Open to view assessment details.'}</p>
+                                <small className="muted"><Clock size={13} /> Due: {formatDate(item.due_at)}</small>
+                                <span className="pill">{item.status || 'Not started'}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </section>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -2026,28 +2060,35 @@ export default function App() {
                     <span><b>{allAssignments.filter(item => ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
                   </div>
                 )}
-                <div className="gridcards assignment-grid">
-                  {[...allAssignments].sort((a, b) => {
-                    const rank = (item: any) => {
-                      const state = assignmentDeadlineState(item.due_at, item.status);
-                      return state === 'Overdue' ? 0 : state === 'Due today' ? 1 : state === 'Upcoming' ? 2 : state === 'No due date' ? 3 : 4;
-                    };
-                    return rank(a) - rank(b) || (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : 0);
-                  }).map(item => {
-                    const kind = detectAssignmentKind(item.title, item.description);
-                    const deadlineState = assignmentDeadlineState(item.due_at, item.status);
+                <div className="assignment-category-list assignment-grid">
+                  {assignmentCategoryGroups.map(group => {
+                    const groupItems = sortAssignmentsByDeadline(allAssignments.filter(item =>
+                      detectAssignmentKind(item.title, item.description) === group.kind
+                    ));
+                    if (!groupItems.length) return null;
                     return (
-                      <article className="tile glass-hover assignment-card" key={item.id}>
-                        <button type="button" className="assignment-card-toggle" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
-                          <span className="tileicon"><CalendarDays /></span>
-                          <span className="assignment-card-main">
-                            <strong>{item.title}</strong>
-                            <small>{item.courses?.title || 'Course'} · {kind}</small>
-                            <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
-                          </span>
-                          <span className="assignment-expand-icon" aria-hidden="true">↗</span>
-                        </button>
-                      </article>
+                      <section className="assignment-category-group" key={group.kind}>
+                        <h3 className="assignment-category-heading">{group.label} <span>{groupItems.length}</span></h3>
+                        <div className="gridcards">
+                          {groupItems.map(item => {
+                            const kind = detectAssignmentKind(item.title, item.description);
+                            const deadlineState = assignmentDeadlineState(item.due_at, item.status);
+                            return (
+                              <article className="tile glass-hover assignment-card" key={item.id}>
+                                <button type="button" className="assignment-card-toggle" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
+                                  <span className="tileicon"><CalendarDays /></span>
+                                  <span className="assignment-card-main">
+                                    <strong>{item.title}</strong>
+                                    <small>{item.courses?.title || 'Course'} · {kind}</small>
+                                    <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
+                                  </span>
+                                  <span className="assignment-expand-icon" aria-hidden="true">↗</span>
+                                </button>
+                              </article>
+                            );
+                          })}
+                        </div>
+                      </section>
                     );
                   })}
                 </div>
