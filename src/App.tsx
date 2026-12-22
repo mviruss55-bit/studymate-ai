@@ -3466,6 +3466,8 @@ export default function App() {
               </section>
             )}
 
+            {createPortal((
+              <>
             <button
               type="button"
               className={`master-notes-ai-bubble global-ai-chat-bubble${aiBubbleDragging ? ' dragging' : ''}`}
@@ -3526,6 +3528,8 @@ export default function App() {
                 </form>
               </section>
             )}
+              </>
+            ), document.body)}
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
