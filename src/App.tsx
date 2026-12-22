@@ -44,6 +44,11 @@ const mobileNav = nav.slice(0, 5);
 type StudyTopicBlock = { title: string; paragraphs: string[] };
 type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; structureVersion?: number; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
+// Clean common extraction artefacts without changing the lecturer's wording.
+function cleanMasterNoteText(value: unknown): string {
+  return String(value ?? '').replace(/[□▪▫■]/g, '•').replace(/[\uFFFD\u0000]/g, '').replace(/[ \t]+\n/g, '\n').trim();
+}
+
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 const STUDYMATE_UPLOAD_DB = 'studymate-upload-recovery-v1';
@@ -3035,8 +3040,6 @@ export default function App() {
                                 {chapter.examFocus?.length > 0 && <><h4>Remember these points</h4><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
                               </section>
                             ))}
-                            {masterNotes.body.aiStudyGuide.revisionQuestions?.length > 0 && <section className="master-notes-ai-questions"><h3>Check your understanding</h3>{masterNotes.body.aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
-                            {masterNotes.body.aiStudyGuide.flashcards?.length > 0 && <section><h3>Quick revision cards</h3>{masterNotes.body.aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
                             {masterNotes.body.aiStudyGuide.studyTips?.length > 0 && <section><h3>Study tips</h3><ul>{masterNotes.body.aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
                           </section>
                         )}
@@ -3050,18 +3053,18 @@ export default function App() {
                         {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                           <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
                             <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
-                            <h2>{section.title || section.sourceTitle}</h2>
+                            <h2>{cleanMasterNoteText(section.title || section.sourceTitle)}</h2>
                             <p className="master-notes-source-line">Based on {section.sourceTitle}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
                             <div className="master-notes-chapter-body">
                               <h3>Topic overview</h3>
-                              <p>{section.summary}</p>
+                              <p>{cleanMasterNoteText(section.summary)}</p>
                               {Array.isArray(section.topicBlocks) && section.topicBlocks.length > 0 ? (
                                 <div className="master-notes-topic-blocks">
                                   <h3>Learning topics</h3>
                                   {section.topicBlocks.map((topic: StudyTopicBlock, topicIndex: number) => (
                                     <section className="master-notes-topic" key={topicIndex}>
-                                      <h4>{topic.title}</h4>
-                                      {topic.paragraphs.map((paragraph: string, paragraphIndex: number) => <p key={paragraphIndex}>{paragraph}</p>)}
+                                      <h4>{cleanMasterNoteText(topic.title)}</h4>
+                                      {topic.paragraphs.map((paragraph: string, paragraphIndex: number) => <p key={paragraphIndex}>{cleanMasterNoteText(paragraph)}</p>)}
                                     </section>
                                   ))}
                                 </div>
@@ -3086,7 +3089,7 @@ export default function App() {
                               {section.glossary?.length > 0 && (
                                 <div className="master-notes-glossary">
                                   <h3>Important terminology</h3>
-                                  <dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl>
+                                  <dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{cleanMasterNoteText(item.term)}</dt><dd>{cleanMasterNoteText(item.definition)}</dd></div>)}</dl>
                                 </div>
                               )}
                             </div>
