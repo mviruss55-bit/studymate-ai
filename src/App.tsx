@@ -51,6 +51,104 @@ type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: 
 
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
+const STUDYMATE_UPLOAD_DB = 'studymate-upload-recovery-v1';
+const STUDYMATE_UPLOAD_STORE = 'pending-files';
+
+type PersistedUpload = {
+  id: string;
+  userId: string;
+  name: string;
+  size: number;
+  lastModified: number;
+  type: string;
+  blob: Blob;
+  status: 'selected' | 'pending';
+  savedAt: number;
+};
+
+function uploadQueueKey(userId: string, file: File) {
+  return [userId, file.name, file.size, file.lastModified].join('::');
+}
+
+function openUploadRecoveryDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('This browser does not support saved upload recovery.'));
+      return;
+    }
+    const request = indexedDB.open(STUDYMATE_UPLOAD_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STUDYMATE_UPLOAD_STORE)) {
+        db.createObjectStore(STUDYMATE_UPLOAD_STORE, { keyPath: 'id' });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open the saved upload queue.'));
+  });
+}
+
+async function saveUploadForRecovery(userId: string, file: File, status: 'selected' | 'pending' = 'selected') {
+  const db = await openUploadRecoveryDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
+      transaction.objectStore(STUDYMATE_UPLOAD_STORE).put({
+        id: uploadQueueKey(userId, file), userId, name: file.name, size: file.size,
+        lastModified: file.lastModified, type: file.type, blob: file, status, savedAt: Date.now()
+      } satisfies PersistedUpload);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Could not save this file in the recovery queue.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Saving this file was interrupted.'));
+    });
+  } finally { db.close(); }
+}
+
+async function setUploadRecoveryStatus(userId: string, file: File, status: 'selected' | 'pending') {
+  const db = await openUploadRecoveryDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
+      const store = transaction.objectStore(STUDYMATE_UPLOAD_STORE);
+      const request = store.get(uploadQueueKey(userId, file));
+      request.onsuccess = () => {
+        if (request.result) store.put({ ...request.result, status, savedAt: Date.now() });
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Could not update the saved upload queue.'));
+    });
+  } finally { db.close(); }
+}
+
+async function removeUploadFromRecovery(userId: string, file: File) {
+  const db = await openUploadRecoveryDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
+      transaction.objectStore(STUDYMATE_UPLOAD_STORE).delete(uploadQueueKey(userId, file));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Could not clear a completed upload.'));
+    });
+  } finally { db.close(); }
+}
+
+async function restoreUploadRecovery(userId: string): Promise<{ files: File[]; hasPending: boolean }> {
+  const db = await openUploadRecoveryDb();
+  try {
+    const entries = await new Promise<PersistedUpload[]>((resolve, reject) => {
+      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readonly');
+      const request = transaction.objectStore(STUDYMATE_UPLOAD_STORE).getAll();
+      request.onsuccess = () => resolve((request.result || []).filter((item: PersistedUpload) => item.userId === userId));
+      request.onerror = () => reject(request.error || new Error('Could not restore the saved upload queue.'));
+    });
+    return {
+      files: entries.map(entry => new File([entry.blob], entry.name, { type: entry.type, lastModified: entry.lastModified })),
+      hasPending: entries.some(entry => entry.status === 'pending')
+    };
+  } finally { db.close(); }
+}
+
+
 function compareStudyOrder(a: string | null | undefined, b: string | null | undefined) {
   const left = String(a || '').trim();
   const right = String(b || '').trim();
@@ -842,6 +940,8 @@ export default function App() {
   const [uploadCourseId, setUploadCourseId] = useState('');
   const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadRecoveryReady, setUploadRecoveryReady] = useState(false);
+  const resumePendingUploadsRef = useRef(false);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
@@ -993,6 +1093,45 @@ export default function App() {
     if (page === 'Settings' && !isManager) setPage('Home');
   }, [page, isManager]);
 
+  // Restore queued files after a refresh or interrupted browser session.
+  useEffect(() => {
+    if (!isManager || !userId) {
+      setUploadRecoveryReady(false);
+      return;
+    }
+    let cancelled = false;
+    void restoreUploadRecovery(userId).then(({ files, hasPending }) => {
+      if (cancelled) return;
+      if (files.length) {
+        setSelectedFiles(current => {
+          const combined = [...files];
+          for (const file of current) {
+            if (!combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified)) combined.push(file);
+          }
+          return combined;
+        });
+        setUploadMessage(hasPending
+          ? 'An interrupted upload batch was recovered. StudyMate will resume it automatically.'
+          : 'Your saved upload selection was restored. You can continue whenever you are ready.');
+      }
+      resumePendingUploadsRef.current = hasPending;
+      setUploadRecoveryReady(true);
+    }).catch(() => {
+      if (!cancelled) {
+        setUploadRecoveryReady(true);
+        setUploadMessage('The saved upload queue could not be restored on this browser. Your previously uploaded documents remain safe.');
+      }
+    });
+    return () => { cancelled = true; };
+  }, [isManager, userId]);
+
+  useEffect(() => {
+    if (!uploadRecoveryReady || !resumePendingUploadsRef.current || !selectedFiles.length || uploadingFile) return;
+    resumePendingUploadsRef.current = false;
+    void processUploadQueue(selectedFiles);
+  }, [uploadRecoveryReady, selectedFiles, uploadingFile]);
+
+
   // Close the profile menu when the user taps outside it or presses Escape.
   useEffect(() => {
     if (!profileOpen) return;
@@ -1090,8 +1229,11 @@ export default function App() {
 
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const files = [...selectedFiles];
-    if (!files.length || uploadingFile) return;
+    await processUploadQueue([...selectedFiles]);
+  }
+
+  async function processUploadQueue(files: File[]) {
+    if (!files.length || uploadingFile || !userId) return;
     setUploadingFile(true);
     setUploadMessage('');
     let completed = 0;
@@ -1102,13 +1244,13 @@ export default function App() {
         setProcessingStep(files.length > 1
           ? `Processing document ${index + 1} of ${files.length}: ${file.name}`
           : 'Preparing your document…');
+        try { await setUploadRecoveryStatus(userId, file, 'pending'); } catch { /* The active upload can still proceed if browser storage is unavailable. */ }
         const succeeded = await uploadSingleLibraryFile(file);
         if (succeeded) completed += 1;
         else failedFiles.push(file.name);
       }
-      // Successful files are removed individually; keep failures queued so they can be retried.
       setUploadMessage(failedFiles.length
-        ? `Processed ${completed} of ${files.length} documents. Needs attention: ${failedFiles.join(', ')}. Check the messages and retry those files.`
+        ? `Processed ${completed} of ${files.length} documents. Still queued for retry: ${failedFiles.join(', ')}.`
         : files.length > 1
           ? `Successfully processed all ${completed} selected documents. Check the Lecture Library for the saved files.`
           : 'Document processing finished. Check the Lecture Library for the saved file.');
@@ -1177,6 +1319,7 @@ export default function App() {
       if (duplicate) {
         await reconcileWorkspaceData(userId);
         setSelectedFiles(current => current.filter(item => item !== file));
+        try { await removeUploadFromRecovery(userId, file); } catch { /* The saved course record is authoritative. */ }
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
@@ -1291,6 +1434,7 @@ export default function App() {
       if (completionError) throw completionError;
 
       setSelectedFiles(current => current.filter(item => item !== file));
+      try { await removeUploadFromRecovery(userId, file); } catch { /* A completed database record will be detected as a duplicate after recovery. */ }
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
@@ -1606,10 +1750,13 @@ export default function App() {
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
     if (!question || !supabase || !selectedStudyNotes || !selectedStudyCourse || aiChatLoading) return;
-    const history = aiChatMessages.slice(-10);
+    const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
+      && aiChatMessages[aiChatMessages.length - 1]?.content === question;
+    const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
+    const history = previousMessages.slice(-10);
     setAiChatInput('');
     setAiChatError('');
-    setAiChatMessages(current => [...current, { role: 'user', content: question }]);
+    if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
     setAiChatLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
@@ -1634,7 +1781,8 @@ export default function App() {
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
       setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
     } catch (error) {
-      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer.');
+      setAiChatInput(question);
+      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still here—tap Ask to retry.');
     } finally {
       setAiChatLoading(false);
     }
@@ -2604,6 +2752,7 @@ export default function App() {
                         <label className="library-file-picker">Choose documents
                           <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
                             const picked = Array.from(event.target.files || []);
+                            if (userId) picked.forEach(file => { void saveUploadForRecovery(userId, file).catch(() => setUploadMessage('This browser could not save a recovery copy. Keep this page open until the upload finishes.')); });
                             setSelectedFiles(current => {
                               const combined = [...current];
                               for (const file of picked) {
@@ -2625,6 +2774,7 @@ export default function App() {
                           }} onChange={event => {
                             const picked = Array.from(event.target.files || []);
                             const supported = picked.filter(file => /\.(pdf|docx|pptx|txt)$/i.test(file.name));
+                            if (userId) supported.forEach(file => { void saveUploadForRecovery(userId, file).catch(() => setUploadMessage('This browser could not save a recovery copy. Keep this page open until the upload finishes.')); });
                             setSelectedFiles(current => {
                               const combined = [...current];
                               for (const file of supported) {
@@ -2644,7 +2794,11 @@ export default function App() {
                       {selectedFiles.length > 0 && (
                         <div className="library-selected-files">
                           <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
-                          <ul>{selectedFiles.map((file, index) => <li key={file.name + file.size + file.lastModified}>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB <button type="button" className="secondary-button" disabled={uploadingFile} onClick={() => setSelectedFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>
+                          <ul>{selectedFiles.map((file, index) => <li key={file.name + file.size + file.lastModified}>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB <button type="button" className="secondary-button" disabled={uploadingFile} onClick={() => {
+                            const file = selectedFiles[index];
+                            setSelectedFiles(current => current.filter((_, itemIndex) => itemIndex !== index));
+                            if (userId && file) void removeUploadFromRecovery(userId, file).catch(() => undefined);
+                          }}>Remove</button></li>)}</ul>
                         </div>
                       )}
                       <button type="submit" className="primary-button" disabled={uploadingFile || selectedFiles.length === 0}>
@@ -2790,7 +2944,7 @@ export default function App() {
                           {aiChatLoading && <article className="ai-tutor-message assistant"><small>STUDYMATE AI</small><p><RefreshCw size={13} className="spin" /> Thinking…</p></article>}
                         </div>
                       )}
-                      {aiChatError && <p className="ai-study-error" role="alert">{aiChatError}</p>}
+                      {aiChatError && <div className="ai-study-error" role="alert"><p>{aiChatError}</p><button type="button" className="secondary-button" onClick={() => void sendAiChatMessage()} disabled={aiChatLoading || !aiChatInput.trim()}>Retry question</button></div>}
                       <div className="ai-tutor-composer">
                         <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
                         <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <Send size={14} aria-hidden="true" /></button>
