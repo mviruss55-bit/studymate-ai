@@ -8454,3 +8454,453 @@ html[data-studymate-theme="dark"] .course-workspace-window .course-workspace-win
   html[data-studymate-theme="dark"] .global-ai-chat-bubble { background:#1C1C1E !important; }
   .mobile-nav.liquid-nav .nav-glider { filter:none !important; }
 }
+
+
+/* ==========================================================
+   STUDYMATE AI — USER-PROVIDED iOS LIQUID GLASS TOKEN SYSTEM
+   The content layer is opaque; only navigation controls use glass.
+========================================================== */
+:root {
+  --bg-canvas: #f2f4f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #eef1f6;
+  --text-primary: #0b0f17;
+  --text-secondary: #5a6577;
+  --hairline: rgba(11, 15, 23, 0.08);
+  --accent: #2563eb;
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-rim: linear-gradient(145deg,
+    rgba(255,255,255,.95) 0%,
+    rgba(255,255,255,.18) 45%,
+    rgba(255,255,255,.65) 100%);
+  --glass-shadow:
+    0 12px 32px -8px rgba(15,23,42,.14),
+    inset 0 1px 0 rgba(255,255,255,.9);
+  --dock-active-pill: rgba(255,255,255,.95);
+
+  --spring-dock: cubic-bezier(.2,1.15,.25,1);
+  --spring-tap: cubic-bezier(.22,1,.36,1);
+
+  /* Bridge the existing component styles to the new token names. */
+  --sm-page: var(--bg-canvas);
+  --sm-card: var(--surface-card);
+  --sm-card-alt: var(--surface-subtle);
+  --sm-ink: var(--text-primary);
+  --sm-ink-secondary: var(--text-secondary);
+  --sm-hairline: var(--hairline);
+  --sm-accent: var(--accent);
+  --sm-glass-light: var(--glass-bg);
+  --sm-glass-edge: var(--glass-rim);
+  --sm-glass-highlight: rgba(255,255,255,.9);
+  --sm-spring: var(--spring-tap);
+  --sm-spring-dock: var(--spring-dock);
+}
+:root[data-theme="dark"], .dark {
+  --bg-canvas: #000000;
+  --surface-card: #111216;
+  --surface-subtle: #181a20;
+  --text-primary: #f5f7fa;
+  --text-secondary: #9aa3b2;
+  --hairline: rgba(255,255,255,.09);
+  --accent: #3b82f6;
+
+  --glass-bg: rgba(22,24,30,.62);
+  --glass-bg-strong: rgba(28,30,38,.78);
+  --glass-rim: linear-gradient(145deg,
+    rgba(255,255,255,.42) 0%,
+    rgba(255,255,255,.05) 42%,
+    rgba(255,255,255,.22) 100%);
+  --glass-shadow:
+    0 18px 42px -12px rgba(0,0,0,.78),
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(0,0,0,.65);
+  --dock-active-pill: rgba(255,255,255,.14);
+
+  --sm-page: var(--bg-canvas);
+  --sm-card: var(--surface-card);
+  --sm-card-alt: var(--surface-subtle);
+  --sm-ink: var(--text-primary);
+  --sm-ink-secondary: var(--text-secondary);
+  --sm-hairline: var(--hairline);
+  --sm-accent: var(--accent);
+  --sm-glass-light: var(--glass-bg);
+  --sm-glass-edge: var(--glass-rim);
+  --sm-glass-highlight: rgba(255,255,255,.18);
+}
+html, body {
+  background:var(--bg-canvas) !important;
+  color:var(--text-primary) !important;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.app { background:var(--bg-canvas) !important; color:var(--text-primary) !important; }
+.main, .content { color:var(--text-primary); }
+.dark.app, .dark.app .main { background:#000 !important; color:#f5f7fa !important; }
+
+/* Solid content primitives: no blur, no translucency, no card-on-card glass. */
+.sm-card {
+  background:var(--surface-card);
+  color:var(--text-primary);
+  border:1px solid var(--hairline);
+  border-radius:24px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+}
+.sm-subpanel {
+  background:var(--surface-subtle);
+  color:var(--text-primary);
+  border:1px solid var(--hairline);
+  border-radius:16px;
+}
+.tile,.authcard,.connect,.sectiongrid > button,
+.course-picker-card,.course-assignment-card,.assignment-help-hub,
+.assignment-course-picker,.assignment-course-option,.assignment-category-group,
+.assignment-summary-row,.assignment-help-item,
+.home-deadline-reminders,.reminders-panel,.reminders-detail-list,.reminder-detail-item,
+.library-course-folder,.library-document-category,.library-week-folder,
+.study-personalization,.study-flashcard,.study-room-chapters,
+.master-notes-document,.master-notes-contents,.master-notes-chapter,
+.master-notes-topic,.master-notes-key-ideas,.master-notes-glossary,
+.course-workspace-window-content {
+  background:var(--surface-card) !important;
+  color:var(--text-primary) !important;
+  border-color:var(--hairline) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.dark.app .tile,.dark.app .authcard,.dark.app .connect,
+.dark.app .sectiongrid > button,.dark.app .course-picker-card,
+.dark.app .course-assignment-card,.dark.app .assignment-help-hub,
+.dark.app .assignment-course-picker,.dark.app .assignment-course-option,
+.dark.app .assignment-category-group,.dark.app .assignment-summary-row,
+.dark.app .assignment-help-item,.dark.app .home-deadline-reminders,
+.dark.app .reminders-panel,.dark.app .reminders-detail-list,
+.dark.app .reminder-detail-item,.dark.app .library-course-folder,
+.dark.app .library-document-category,.dark.app .library-week-folder,
+.dark.app .study-personalization,.dark.app .study-flashcard,
+.dark.app .study-room-chapters,.dark.app .master-notes-document,
+.dark.app .master-notes-contents,.dark.app .master-notes-chapter,
+.dark.app .master-notes-topic,.dark.app .master-notes-key-ideas,
+.dark.app .master-notes-glossary,.dark.app .course-workspace-window-content {
+  background:var(--surface-card) !important;
+  color:var(--text-primary) !important;
+  border-color:var(--hairline) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.reminders-panel-toggle { background:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+.reminders-category-button {
+  color:var(--text-primary) !important;
+  background:var(--surface-subtle) !important;
+  border:1px solid var(--hairline) !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.dark.app .reminders-category-button,.dark.app .assignment-course-option {
+  color:var(--text-primary) !important;
+  background:var(--surface-subtle) !important;
+  border-color:var(--hairline) !important;
+}
+
+/* Semantic status hierarchy remains clear in light and black themes. */
+.overdue,.status-overdue,.assignment-overdue { color:#D83C4A !important; }
+.reminders-category-button.overdue b { color:#D83C4A !important; }
+.reminders-category-button b { color:#B97913; }
+.primary-button,.primary-action { background:var(--accent) !important; color:#fff !important; }
+
+/* Reusable Liquid Glass control surface with masked optical rim. */
+.lg-surface {
+  position:relative;
+  background:var(--glass-bg);
+  backdrop-filter:blur(24px) saturate(190%);
+  -webkit-backdrop-filter:blur(24px) saturate(190%);
+  box-shadow:var(--glass-shadow);
+  isolation:isolate;
+}
+.lg-surface::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  padding:1px;
+  background:var(--glass-rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  pointer-events:none;
+  z-index:2;
+}
+
+/* Header: one glass plane, with clear icon controls nested inside it. */
+.lg-header {
+  position:sticky !important;
+  top:0;
+  z-index:80;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px !important;
+  background:color-mix(in srgb,var(--bg-canvas) 78%,transparent) !important;
+  border:0 !important;
+  border-bottom:1px solid var(--hairline) !important;
+  box-shadow:0 6px 24px rgba(15,23,42,.06) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(180%) !important;
+  backdrop-filter:blur(20px) saturate(180%) !important;
+}
+.lg-header::before { display:none; }
+.lg-icon-btn {
+  width:38px;
+  height:38px;
+  border-radius:9999px;
+  border:0;
+  display:grid;
+  place-items:center;
+  color:var(--text-primary);
+  cursor:pointer;
+  transition:transform 220ms var(--spring-tap);
+}
+.lg-icon-btn:active { transform:scale(.9); }
+.lg-header .iconbtn,.lg-header .profile {
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+.lg-header .profile {
+  background:var(--glass-bg-strong) !important;
+  border:1px solid var(--hairline) !important;
+  color:var(--text-primary) !important;
+}
+.dark.app .lg-header {
+  background:rgba(22,24,30,.64) !important;
+  border-bottom-color:rgba(255,255,255,.09) !important;
+}
+.dark.app .lg-header .search { color:var(--text-secondary) !important; }
+
+/* One actual row in the DOM: dock + detached AI button have guaranteed spacing. */
+.lg-dock-wrap {
+  position:fixed;
+  left:50%;
+  right:auto;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  z-index:1300;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  width:min(480px,calc(100vw - 20px));
+  padding:0;
+  transform:translate3d(-50%,0,0);
+  pointer-events:none;
+}
+.lg-dock {
+  position:relative !important;
+  inset:auto !important;
+  left:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  flex:1 1 auto;
+  min-width:0;
+  width:auto !important;
+  max-width:none !important;
+  min-height:66px !important;
+  padding:5px !important;
+  gap:2px !important;
+  display:flex !important;
+  align-items:center;
+  justify-content:space-between;
+  border-radius:9999px !important;
+  background:var(--glass-bg) !important;
+  border:1px solid transparent !important;
+  box-shadow:var(--glass-shadow) !important;
+  transform:scale(1) !important;
+  transition:transform 420ms var(--spring-dock),padding 420ms var(--spring-dock),gap 420ms var(--spring-dock) !important;
+  will-change:transform;
+  overflow:hidden !important;
+  pointer-events:auto;
+}
+.lg-dock::before {
+  inset:0 !important;
+  border-radius:inherit !important;
+  padding:1px !important;
+  background:var(--glass-rim) !important;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0) !important;
+  -webkit-mask-composite:xor !important;
+  mask-composite:exclude !important;
+}
+.lg-dock::after { display:none !important; }
+.lg-dock .nav-glider {
+  top:5px !important;
+  bottom:5px !important;
+  left:5px !important;
+  height:auto !important;
+  width:calc((100% - 10px - 8px) / 5) !important;
+  border-radius:9999px !important;
+  background:var(--dock-active-pill) !important;
+  border:1px solid var(--hairline) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22) !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  filter:none !important;
+  transition:transform 420ms var(--spring-dock) !important;
+}
+.lg-dock.active-1 .nav-glider { transform:translate3d(calc(100% + 2px),0,0) !important; }
+.lg-dock.active-2 .nav-glider { transform:translate3d(calc(200% + 4px),0,0) !important; }
+.lg-dock.active-3 .nav-glider { transform:translate3d(calc(300% + 6px),0,0) !important; }
+.lg-dock.active-4 .nav-glider { transform:translate3d(calc(400% + 8px),0,0) !important; }
+.lg-dock-tab {
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex:1 1 0;
+  min-width:0 !important;
+  min-height:52px !important;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:3px !important;
+  padding:6px 3px !important;
+  border:0 !important;
+  border-radius:9999px !important;
+  background:transparent !important;
+  color:var(--text-secondary) !important;
+  font-size:10px !important;
+  font-weight:550;
+  box-shadow:none !important;
+  white-space:nowrap;
+  transition:color 220ms ease,transform 200ms var(--spring-tap),padding 380ms var(--spring-dock) !important;
+  pointer-events:auto;
+}
+.lg-dock-tab.selected { color:var(--text-primary) !important; background:transparent !important; }
+.lg-dock-tab:active { transform:scale(.92) !important; }
+.lg-dock-label {
+  display:block !important;
+  max-width:100%;
+  max-height:16px;
+  overflow:hidden;
+  opacity:1;
+  text-overflow:ellipsis;
+  white-space:nowrap !important;
+  font-size:9px !important;
+  line-height:1.1 !important;
+  transition:opacity 220ms ease,max-height 360ms var(--spring-dock),transform 360ms var(--spring-dock) !important;
+}
+.lg-dock.is-shrunk {
+  padding:4px !important;
+  gap:0 !important;
+  transform:scale(.9) !important;
+}
+.lg-dock.is-shrunk .lg-dock-tab { min-height:46px !important; padding:7px 3px !important; }
+.lg-dock.is-shrunk .lg-dock-label {
+  position:absolute;
+  opacity:0 !important;
+  max-height:0 !important;
+  transform:translateY(4px);
+  pointer-events:none;
+}
+.dark.app .lg-dock .nav-glider {
+  background:var(--dock-active-pill) !important;
+  border-color:rgba(255,255,255,.09) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.12) !important;
+}
+.dark.app .lg-dock-tab { color:var(--text-secondary) !important; }
+.dark.app .lg-dock-tab.selected { color:var(--text-primary) !important; }
+
+/* Detached AI button occupies its own flex column; no dock-item overlap. */
+.lg-ai-fab {
+  position:relative !important;
+  inset:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  left:auto !important;
+  top:auto !important;
+  flex:0 0 50px !important;
+  width:50px !important;
+  height:50px !important;
+  min-width:50px !important;
+  min-height:50px !important;
+  display:grid !important;
+  place-items:center;
+  border-radius:9999px !important;
+  border:1px solid transparent !important;
+  background:var(--glass-bg-strong) !important;
+  color:var(--accent) !important;
+  box-shadow:var(--glass-shadow) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(190%) !important;
+  backdrop-filter:blur(24px) saturate(190%) !important;
+  touch-action:none !important;
+  pointer-events:auto;
+  cursor:pointer;
+  transition:transform 320ms var(--spring-dock),box-shadow 260ms ease !important;
+}
+.lg-ai-fab:active { transform:scale(.9) !important; }
+.lg-ai-fab.is-detached {
+  position:fixed !important;
+  inset:auto !important;
+  right:auto !important;
+  bottom:auto !important;
+  left:var(--ai-fab-left,auto);
+  top:var(--ai-fab-top,auto);
+}
+.dark.app .lg-ai-fab {
+  background:var(--glass-bg-strong) !important;
+  color:#9DBBFF !important;
+  border-color:rgba(255,255,255,.10) !important;
+}
+
+/* Desktop keeps the AI action, while the five-tab mobile dock stays mobile-only. */
+@media (min-width:701px) {
+  .lg-dock-wrap {
+    left:auto;
+    right:24px;
+    bottom:24px;
+    width:auto;
+    transform:none;
+  }
+  .lg-dock { display:none !important; }
+}
+
+/* View transition: opacity + gentle movement, reduced motion disables blur. */
+.sm-view-enter,.page-motion {
+  animation:smViewEnter 280ms var(--spring-tap) both;
+}
+@keyframes smViewEnter {
+  from { opacity:0; filter:blur(4px); transform:translate3d(0,6px,0); }
+  to { opacity:1; filter:blur(0); transform:translate3d(0,0,0); }
+}
+@media (max-width:700px) {
+  .lg-dock-wrap { width:calc(100vw - 20px); gap:8px; }
+  .lg-dock { display:flex !important; }
+  .main { padding-bottom:calc(148px + env(safe-area-inset-bottom,0px)) !important; }
+}
+@media (max-width:360px) {
+  .lg-dock-wrap { width:calc(100vw - 14px); gap:6px; }
+  .lg-dock-tab { padding-left:1px !important; padding-right:1px !important; }
+  .lg-dock-tab svg { width:17px; height:17px; }
+  .lg-dock-label { font-size:8px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .lg-dock,.lg-dock-tab,.lg-dock-label,.lg-ai-fab,.sm-view-enter,.page-motion {
+    transition:opacity 150ms ease !important;
+    animation:none !important;
+    filter:none !important;
+    transform:none !important;
+  }
+  .lg-dock.is-shrunk { transform:none !important; }
+  .lg-dock.is-shrunk .lg-dock-label { opacity:1 !important; max-height:16px !important; transform:none !important; }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .lg-header,.lg-dock,.lg-ai-fab {
+    backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important;
+  }
+  .lg-header { background:var(--surface-card) !important; }
+  .lg-dock,.lg-ai-fab { background:var(--surface-card) !important; }
+  .lg-dock::before,.lg-surface::before { display:none !important; }
+  .dark.app .lg-header,.dark.app .lg-dock,.dark.app .lg-ai-fab { background:#181a20 !important; }
+}

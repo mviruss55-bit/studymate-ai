@@ -720,6 +720,20 @@ function renderChatMarkdown(markdown: string): React.ReactNode {
   return <>{blocks}</>;
 }
 
+export function setStudyMateTheme(mode: 'light' | 'dark') {
+  const root = document.documentElement;
+  root.dataset.theme = mode;
+  root.dataset.studymateTheme = mode;
+  root.classList.toggle('dark', mode === 'dark');
+  document.body.dataset.theme = mode;
+  document.body.dataset.studymateTheme = mode;
+  try {
+    window.localStorage.setItem('studymate-theme', mode);
+  } catch {
+    // Storage restrictions must not prevent the interface from changing themes.
+  }
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
   const [dark, setDark] = useState(() => {
@@ -791,14 +805,7 @@ export default function App() {
   // Keep the student's appearance preference across refreshes without making
   // storage availability a requirement for the app to load.
   useEffect(() => {
-    const theme = dark ? 'dark' : 'light';
-    document.documentElement.dataset.studymateTheme = theme;
-    document.body.dataset.studymateTheme = theme;
-    try {
-      window.localStorage.setItem('studymate-theme', theme);
-    } catch {
-      // Private browsing or storage restrictions should not break the workspace.
-    }
+    setStudyMateTheme(dark ? 'dark' : 'light');
   }, [dark]);
 
   const [email, setEmail] = useState('');
@@ -1309,6 +1316,8 @@ export default function App() {
       drag.currentY = Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy));
       const bubble = aiChatBubbleRef.current;
       if (bubble) {
+        bubble.classList.add('is-detached');
+        bubble.style.position = 'fixed';
         bubble.style.left = drag.currentX + 'px';
         bubble.style.top = drag.currentY + 'px';
         bubble.style.right = 'auto';
@@ -2959,7 +2968,7 @@ export default function App() {
       {/* MAIN */}
       <main className="main">
 
-        <header>
+        <header className="lg-header lg-surface">
           <div className="mobilebrand">
             <GraduationCap /> StudyMate AI
           </div>
@@ -2970,7 +2979,7 @@ export default function App() {
           </div>
 
           <button
-            className="iconbtn"
+            className="iconbtn lg-icon-btn"
             type="button"
             onClick={refreshWorkspace}
             disabled={refreshing}
@@ -2981,7 +2990,7 @@ export default function App() {
           </button>
 
           <button
-            className="iconbtn"
+            className="iconbtn lg-icon-btn"
             onClick={() => setDark(!dark)}
             aria-label="Toggle theme"
           >
@@ -3851,30 +3860,72 @@ export default function App() {
 
             {createPortal((
               <>
-            <button
-              ref={aiChatBubbleRef}
-              type="button"
-              className={`master-notes-ai-bubble global-ai-chat-bubble${aiBubbleDragging ? ' dragging' : ''}`}
-              style={aiBubblePosition ? { left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
-              onPointerDown={event => {
-                const rect = event.currentTarget.getBoundingClientRect();
-                aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, currentX: rect.left, currentY: rect.top, moved: false };
-                setAiBubbleDragging(false);
-              }}
-              onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
-              onClick={() => {
-                if (suppressAiBubbleClick.current) { suppressAiBubbleClick.current = false; return; }
-                if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
-                setAiChatBubbleOpen(open => !open);
-              }}
-              aria-expanded={aiChatBubbleOpen}
-              aria-controls="studymate-floating-chat"
-              aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
-              title="Drag to move · tap to chat"
-            >
-              <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
-            </button>
-            {aiChatBubbleOpen && (
+                <div className="lg-dock-wrap">
+                  
+                  <nav
+                  className={`mobile-nav liquid-nav lg-dock active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-shrunk' : ''}`}
+                  aria-label="Main navigation"
+                  data-glass-version="3"
+                  onPointerMove={event => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  event.currentTarget.style.setProperty('--glass-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
+                  event.currentTarget.style.setProperty('--glass-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
+                  }}
+                  onPointerLeave={event => {
+                  event.currentTarget.style.setProperty('--glass-x', '50%');
+                  event.currentTarget.style.setProperty('--glass-y', '0%');
+                  }}
+                  >
+                  <span className="nav-glider" aria-hidden="true" />
+                  {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
+                  <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => navigate(item.name)}
+                  className={activeNavPage === item.name ? 'selected lg-dock-tab' : 'lg-dock-tab'}
+                  aria-selected={activeNavPage === item.name}
+                  aria-current={activeNavPage === item.name ? 'page' : undefined}
+                  aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
+                  title={item.name}
+                  >
+                  <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
+                  <small className="lg-dock-label">
+                  {item.name === 'My Courses'
+                  ? 'Courses'
+                  : item.name === 'Lecture Library'
+                  ? 'Library'
+                  : item.name === 'Study Room'
+                  ? 'Study'
+                  : item.name}
+                  </small>
+                  </button>
+                  ))}
+                  </nav>
+                  <button
+                  ref={aiChatBubbleRef}
+                  type="button"
+                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
+                  style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
+                  onPointerDown={event => {
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, currentX: rect.left, currentY: rect.top, moved: false };
+                  setAiBubbleDragging(false);
+                  }}
+                  onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
+                  onClick={() => {
+                  if (suppressAiBubbleClick.current) { suppressAiBubbleClick.current = false; return; }
+                  if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
+                  setAiChatBubbleOpen(open => !open);
+                  }}
+                  aria-expanded={aiChatBubbleOpen}
+                  aria-controls="studymate-floating-chat"
+                  aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
+                  title="Drag to move · tap to chat"
+                  >
+                  <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
+                  </button>
+                </div>
+{aiChatBubbleOpen && (
               <section
                 id="studymate-floating-chat"
                 className="floating-ai-chat"
@@ -3936,6 +3987,7 @@ export default function App() {
                 </form>
               </section>
             )}
+
               </>
             ), document.body)}
             <footer>
@@ -4028,45 +4080,7 @@ export default function App() {
           </section>
         </div>
       )}
-      {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav
-        className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-collapsed' : ''}`}
-        aria-label="Main navigation"
-        data-glass-version="3"
-        onPointerMove={event => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          event.currentTarget.style.setProperty('--glass-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
-          event.currentTarget.style.setProperty('--glass-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
-        }}
-        onPointerLeave={event => {
-          event.currentTarget.style.setProperty('--glass-x', '50%');
-          event.currentTarget.style.setProperty('--glass-y', '0%');
-        }}
-      >
-        <span className="nav-glider" aria-hidden="true" />
-        {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
-          <button
-            key={item.name}
-            type="button"
-            onClick={() => navigate(item.name)}
-            className={activeNavPage === item.name ? 'selected' : ''}
-            aria-current={activeNavPage === item.name ? 'page' : undefined}
-            aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
-            title={item.name}
-          >
-            <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
-            <small>
-              {item.name === 'My Courses'
-                ? 'Courses'
-                : item.name === 'Lecture Library'
-                ? 'Library'
-                : item.name === 'Study Room'
-                ? 'Study'
-                : item.name}
-            </small>
-          </button>
-        ))}
-      </nav>
+
 
     </div>
   );
