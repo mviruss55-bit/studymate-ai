@@ -2947,7 +2947,7 @@ export default function App() {
                 {!sectionLoading && courseSection === 'notes' && (
                   masterNotesMinimized ? (
                     <button type="button" className="master-notes-restore" onClick={() => setMasterNotesMinimized(false)}><NotebookPen size={18} /> Continue Master Notes <span>{selectedCourse?.course_code || selectedCourse?.title}</span></button>
-                  ) : <div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
+                  ) : createPortal(<div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
                     <div className="master-notes-window-toolbar">
                       <div><strong>Master Notes</strong><small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small></div>
                       <div className="master-notes-window-controls">
@@ -3101,7 +3101,7 @@ export default function App() {
                     ) : (
                       <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
-                  </div>
+                  </div>, document.body)
                 )}
 
                 {courseSection !== 'overview' && (
