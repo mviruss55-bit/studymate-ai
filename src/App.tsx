@@ -4132,7 +4132,7 @@ export default function App() {
                 <div className="lg-dock-wrap">
                   
                   <nav
-                  className={`mobile-nav liquid-nav lg-dock lg-surface active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-shrunk' : ''}`}
+                  className={`mobile-nav liquid-nav lg-dock lg-surface${dockCollapsed ? ' is-shrunk' : ''}`}
                   aria-label="Main navigation"
                   data-glass-version="3"
                   onPointerMove={event => {
@@ -4145,7 +4145,6 @@ export default function App() {
                   event.currentTarget.style.setProperty('--glass-y', '0%');
                   }}
                   >
-                  <span className="nav-glider" aria-hidden="true" />
                   {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
                   <button
                   key={item.name}
