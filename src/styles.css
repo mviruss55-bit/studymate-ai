@@ -7132,3 +7132,25 @@ body.dark {
 .dark .master-notes-ai-overview{background:rgba(120,150,195,.12)}
 .dark .master-notes-worked-example{background:rgba(105,155,125,.12)}
 @media(max-width:600px){.master-notes-document{padding:14px 16px}.master-notes-chapter-body{padding:0 4px}.master-notes-chapter{padding:30px 0}.master-notes-source-line{margin-bottom:28px;padding-left:5px}.master-notes-topic{margin-bottom:28px}.master-notes-topic h4{margin-bottom:22px}.master-notes-ai-chapter{padding:30px 4px}}
+
+
+/* Master Notes must sit above the entire app, not inside a transformed page layer. */
+.master-notes-window.is-expanded{
+  position:fixed!important;z-index:2147483000!important;inset:0!important;
+  width:100vw!important;width:100dvw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;max-height:none!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+  isolation:isolate;transform:none!important;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,12px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(12px,env(safe-area-inset-left,12px))!important;
+  background:#f4f7fc!important;background-image:none!important;
+}
+.master-notes-window.is-expanded>.master-notes-window-toolbar{
+  position:sticky!important;top:0!important;z-index:2147483001!important;
+  width:min(100%,1080px)!important;margin:0 auto 14px!important;
+  background:rgba(245,248,253,.97)!important;backdrop-filter:blur(24px) saturate(160%)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(160%)!important;
+}
+.master-notes-window.is-expanded>.master-notes-reader-header{position:relative;z-index:1}
+.dark .master-notes-window.is-expanded{background:#000!important}
+.dark .master-notes-window.is-expanded>.master-notes-window-toolbar{background:rgba(18,18,18,.97)!important}
+@media(max-width:700px){.master-notes-window.is-expanded{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-left:max(8px,env(safe-area-inset-left,8px))!important;padding-right:max(8px,env(safe-area-inset-right,8px))!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important}}
