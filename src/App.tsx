@@ -1570,7 +1570,10 @@ export default function App() {
         if (mimeType === 'application/pdf') {
           newWindow.location.href = objectUrl;
         } else {
-          const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character] || character));
+          const escapeHtml = (value: string) => {
+            const replacements: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+            return value.replace(/[&<>"']/g, character => replacements[character] || character);
+          };
           const previewText = String(data.previewText || 'No readable text was extracted from this document.');
           const previewHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>' +
             escapeHtml(String(data.fileName || 'Course material')) +
