@@ -794,7 +794,6 @@ export default function App() {
   const [processingStep, setProcessingStep] = useState('');
 
   const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
-  const mobileIndex = mobileNav.findIndex(item => item.name === activeNavPage);
 
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
@@ -888,18 +887,29 @@ export default function App() {
     if (!supabase) return;
 
     let mounted = true;
+    let authEventReceived = false;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-
+    // The auth listener can deliver a newer session while getSession is still
+    // resolving. Never let the initial lookup overwrite that newer auth event.
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEventReceived) return;
+      if (error) setMessage('Could not restore your sign-in session. Please sign in again.');
       setSession(!!data.session);
       setUserId(data.session?.user.id ?? null);
       setUserEmail(data.session?.user.email ?? '');
+      setAuthReady(true);
+    }).catch(() => {
+      if (!mounted || authEventReceived) return;
+      setMessage('Could not restore your sign-in session. Please sign in again.');
+      setSession(false);
+      setUserId(null);
+      setUserEmail('');
       setAuthReady(true);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, currentSession) => {
+        authEventReceived = true;
         setSession(!!currentSession);
         setUserId(currentSession?.user.id ?? null);
         setUserEmail(currentSession?.user.email ?? '');
@@ -1373,23 +1383,42 @@ export default function App() {
     if (!supabase || !userId || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
     let cancelled = false;
     let assignmentFetchInProgress = false;
+    let assignmentRefreshQueued = false;
 
     async function loadAssignments(showLoading = false) {
-      if (!supabase || assignmentFetchInProgress) return;
+      if (!supabase) return;
+      // Do not drop a realtime/focus refresh that arrives during an active request.
+      if (assignmentFetchInProgress) {
+        assignmentRefreshQueued = true;
+        return;
+      }
       assignmentFetchInProgress = true;
       if (showLoading) setWorkspaceLoading(true);
       setWorkspaceError('');
-      const { data, error } = await supabase
-        .from('assignments')
-        .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
-        .eq('user_id', userId)
-        .order('due_at', { ascending: true, nullsFirst: false });
-      if (!cancelled) {
-        if (error) setWorkspaceError('Could not refresh saved deadlines: ' + error.message);
-        else setAllAssignments(data ?? []);
-        if (showLoading) setWorkspaceLoading(false);
+      try {
+        const { data, error } = await supabase
+          .from('assignments')
+          .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
+          .eq('user_id', userId)
+          .order('due_at', { ascending: true, nullsFirst: false });
+        if (!cancelled) {
+          if (error) setWorkspaceError('Could not refresh saved deadlines: ' + error.message);
+          else setAllAssignments(data ?? []);
+          if (showLoading) setWorkspaceLoading(false);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          const detail = error instanceof Error ? error.message : 'Please try refreshing again.';
+          setWorkspaceError('Could not refresh saved deadlines: ' + detail);
+          if (showLoading) setWorkspaceLoading(false);
+        }
+      } finally {
+        assignmentFetchInProgress = false;
+        if (assignmentRefreshQueued && !cancelled) {
+          assignmentRefreshQueued = false;
+          void loadAssignments(false);
+        }
       }
-      assignmentFetchInProgress = false;
     }
 
     async function loadLibrary() {
@@ -1399,6 +1428,7 @@ export default function App() {
       const { data, error } = await supabase
         .from('course_materials')
         .select('id, title, material_type, week_label, source_url, storage_path, content_text, processing_status, processing_error, course_id, courses(title)')
+        .eq('user_id', userId)
         .order('created_at', { ascending: false });
       if (cancelled) return;
       if (error) setWorkspaceError(error.message);
@@ -2889,10 +2919,6 @@ export default function App() {
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
-        {mobileIndex >= 0 && (
-          <span className="nav-glider" style={{ left: `calc(7px + ${mobileIndex} * ((100% - 12px) / 5))` }} aria-hidden="true" />
-        )}
-
         {mobileNav.map(item => (
           <button
             key={item.name}
