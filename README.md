@@ -1,48 +1,55 @@
 # StudyMate AI
 
-## What is included
-- Responsive React + TypeScript student workspace with light/dark themes.
-- Supabase Auth sign-in/sign-up wiring.
-- Student-owned course workspaces, assignment tracking, private multi-document uploads and automatic document organisation.
-- Course-specific, topic-structured Master Notes built only from eligible lecturer notes and lecture presentations/slides; assessment briefs remain separate.
-- Home reminders for reports, presentations and exams from 15 days before the deadline, plus overdue tracking.
-- A self-guided Study Room with revision cards generated from course Master Notes.
-- Assessment recovery and grouping for Written Reports, Presentations, Exams, Coursework, Essays and Tests.
-- Manual course/document management. External Moodle integration is paused.
+StudyMate AI is a responsive React + TypeScript shared learning workspace for course materials, assessment deadlines and AI-supported revision.
+
+## Current features
+- Public, read-only student workspace; approved manager accounts sign in to upload and manage shared classroom content.
+- Course workspaces with manually managed courses and materials. Moodle integration is paused pending institutional approval.
+- Multi-file upload for PDF, DOCX, PPTX and TXT, with text extraction, course classification and chronological organisation.
+- SHA-256 duplicate detection in the upload flow, backed by a global unique database index on non-null content hashes.
+- Master Notes built from eligible lecturer notes and presentations/slides. Assessment briefs are kept separate.
+- Home deadline reminders for supported assessment types, showing upcoming deadlines within 15 days and overdue items.
+- Study Room revision cards, structured AI study guides and course-aware tutor chat.
+- Light/dark appearance and responsive mobile/desktop layouts with a Liquid Glass visual system.
 
 ## Run locally
 1. Install Node.js 20 or later.
 2. Copy `.env.example` to `.env`.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your Supabase project URL and publishable key.
-4. Run `npm install`, then `npm run dev`.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the Supabase project URL and publishable key.
+4. Run `npm install`.
+5. Run `npm run dev` for the Vite development server.
 
-## Cloudflare Pages deployment
-- Framework preset: **Vite**
+## Cloudflare Workers deployment
+This repository is configured for Cloudflare Workers Static Assets (not Cloudflare Pages).
+
+- Worker name: `studymate-ai`
 - Build command: `npm run build`
-- Build output directory: `dist`
-- Root directory: `/`
-- Add these production environment variables in Cloudflare Pages:
-  - `VITE_SUPABASE_URL`
-  - `VITE_SUPABASE_ANON_KEY`
+- Static asset directory: `dist`
+- SPA fallback: enabled, so client-side routes resolve to `index.html`
+- Preview: `npm run preview:workers`
+- Deploy: `npm run deploy:workers`
 
-Use only the Supabase publishable/anon key in frontend environment variables. Never add a service-role key, Supabase secret key, password, access token, or AI provider key to Cloudflare's frontend variables or this repository.
+Authenticate Wrangler from a trusted local terminal with `npx wrangler login`, then run the deploy command. The repository does not contain Cloudflare account credentials or API tokens. Do not commit API tokens, passwords, service-role keys, Supabase secret keys or Gemini keys. If deployment is later automated through GitHub Actions, store the Cloudflare API token and account ID as repository Actions secrets rather than in source files.
+
+Frontend environment variables required in the Cloudflare Worker build:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+Only the Supabase publishable/anon key belongs in the browser. Never expose a service-role or secret key in frontend variables.
 
 ## Supabase
 Project URL: `https://jjauutcqysriuqgjtdjt.supabase.co`
 
-The `studymate-files` bucket is private and accepts PDF, DOCX, PPTX and TXT files up to 25 MB. Row-level security restricts student records to their owner.
+The application uses Supabase Auth for approved manager access, Postgres with row-level security for shared classroom content, private storage for uploaded files, and Edge Functions for AI requests. Public users can read the shared classroom; only approved manager accounts can create or update shared learning content.
 
-## Current project status
-StudyMate currently focuses on student-managed courses, private document uploads, automatic text extraction, assessment tracking and lecturer-only Master Notes. Moodle endpoints are intentionally paused and return `410 INTEGRATION_PAUSED`; use manual course and document upload features until institutional integration is approved.
+The database has a global unique partial index on `course_materials.content_hash` for non-null values. This is the final database-level protection against the same file being stored twice, including concurrent uploads.
 
-## Gemini-powered Study Room setup
+## Gemini-powered Study Room
+The browser invokes the `studymate-public-ai` Supabase Edge Function. Configure `GEMINI_API_KEY` as a server-side Edge Function secret in Supabase Dashboard → Edge Functions → Secrets. Never put this key in `VITE_*` variables or commit it to Git.
 
-The Study Room's AI Study Guide and course-aware tutor chat use Google's Gemini Developer API through the authenticated Supabase Edge Function `studymate-ai`. The Gemini API key is server-side only and must never be added to frontend environment variables or committed to Git.
+The function supports course-aware tutor chat and structured study guides. Public AI requests are rate-limited. Free-tier access depends on Google's current account, model and quota eligibility; if the quota is unavailable or exhausted, students may receive a temporary availability or rate-limit message.
 
-Before using the AI button:
-1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey). Select an eligible free-tier project/model; do not link billing if you want to remain on the free tier.
-2. In Supabase Dashboard → Edge Functions → Secrets, add `GEMINI_API_KEY` with the key value.
-3. The `studymate-ai` Edge Function is deployed with JWT verification enabled. The browser calls it through the signed-in Supabase session.
-4. Build/deploy the updated frontend through Cloudflare Pages.
-
-The function uses `gemini-3.5-flash-lite`, sets stateless requests, and supports a course-aware tutor conversation and structured JSON study guides with explained chapters, learning objectives, revision questions, flashcards and study tips. Free-tier access is subject to Google's account/project eligibility, model availability and rate limits. Google may use data submitted through its unpaid API tier to improve its products; review Google's current Gemini API terms before sending sensitive or confidential material. If the free quota is unavailable or exhausted, the function returns an error and does not fall back to a paid provider.
+## Important operational notes
+- Moodle endpoints are intentionally paused and return `410 INTEGRATION_PAUSED` until institutional access is approved.
+- The Cloudflare Workers configuration is committed, but an actual deployment still requires authentication to the correct Cloudflare account.
+- The CI workflow runs the TypeScript check and Vite production build. A successful build does not by itself verify the live Cloudflare deployment, Supabase secrets, browser notifications or Moodle access.
