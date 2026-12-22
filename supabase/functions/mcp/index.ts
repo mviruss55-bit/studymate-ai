@@ -7,10 +7,12 @@ import { createMcpHandler, McpServer } from 'npm:@modelcontextprotocol/server@^2
 import { pipeline } from 'npm:@supabase/middleware@1'
 import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@1'
 import { z } from 'npm:zod@^4.3.6'
+import { dashboardHtml } from './dashboard.ts'
 
 const PROJECT_URL = 'https://jjauutcqysriuqgjtdjt.supabase.co'
 const MCP_URL = `${PROJECT_URL}/functions/v1/mcp`
 const AUTH_ISSUER = `${PROJECT_URL}/auth/v1`
+const DASHBOARD_URI = 'ui://studymate/dashboard.html'
 
 type CourseRef = { title?: string; course_code?: string | null } | null
 
@@ -84,6 +86,20 @@ Deno.serve(
           version: '0.1.0',
         })
 
+        server.registerResource(
+          'studymate-dashboard',
+          DASHBOARD_URI,
+          {},
+          async () => ({
+            contents: [{
+              uri: DASHBOARD_URI,
+              mimeType: 'text/html;profile=mcp-app',
+              text: dashboardHtml,
+              _meta: { ui: { prefersBorder: true } },
+            }],
+          }),
+        )
+
         // Required profile identity for account-aware ChatGPT connections.
         server.registerTool(
           'get_profile',
@@ -123,9 +139,10 @@ Deno.serve(
           'get_studymate_overview',
           {
             title: 'StudyMate overview',
-            description: 'Shows the signed-in student’s course count, assessment count, upcoming deadlines and Master Notes count.',
+            description: 'Shows the signed-in student’s course count, assessment count, upcoming deadlines and Master Notes count in a compact dashboard.',
             inputSchema: z.object({}),
             annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+            _meta: { ui: { resourceUri: DASHBOARD_URI } },
           },
           async () => {
             const now = new Date().toISOString()
