@@ -2013,7 +2013,7 @@ export default function App() {
       for (let index = 0; index < allSections.length; index += 4) batches.push(allSections.slice(index, index + 4));
       const generatedGuides: any[] = [];
       for (let index = 0; index < batches.length; index += 1) {
-        setMasterGuideError('Preparing all lecturer topics… batch ' + (index + 1) + ' of ' + batches.length);
+        setMasterGuideError('');
         const data = await invokeStudyMateAI({
           action: 'study_guide',
           courseTitle: selectedCourse.title,
@@ -2780,6 +2780,7 @@ export default function App() {
                             <div className="master-notes-section-kicker">STUDYMATE AI · EXPLAINED STUDY NOTES</div>
                             <h2>Course study guide</h2>
                             <p className="master-notes-ai-generated-note">Prepared from the uploaded lecturer materials. Check the original sources for full detail.</p>
+                            {masterNotes.body.aiStudyGuide.sourceCoverage && <p className="master-notes-source-coverage" role="status">Coverage: {masterNotes.body.aiStudyGuide.sourceCoverage.sourceCount} lecturer source(s) processed across {masterNotes.body.aiStudyGuide.sourceCoverage.generatedBatchCount} generation batch(es).</p>}
                             <div className="master-notes-ai-overview"><h3>Course overview</h3><p>{masterNotes.body.aiStudyGuide.courseOverview}</p></div>
                             {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <section><h3>Learning objectives</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
                             {(masterNotes.body.aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
