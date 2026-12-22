@@ -1006,7 +1006,7 @@ export default function App() {
     try { window.localStorage.setItem(COURSE_SELECTION_KEY, JSON.stringify(selectedCourseIds)); } catch {}
   }, [selectedCourseIds, courseSelectionInitialized]);
   function saveCourseSelection() {
-    if (!courseSelectionDraft.length || courseSelectionDraft.length > 4) { setCourseSelectionMessage('Please select up to four courses.'); return; }
+    if (courseSelectionDraft.length !== Math.min(4, courses.length)) { setCourseSelectionMessage('Please select exactly four courses to continue.'); return; }
     setSelectedCourseIds(courseSelectionDraft);
     setCourseSelectionMessage('');
     setCourseSelectionOpen(false);
@@ -2012,6 +2012,7 @@ export default function App() {
   const filteredLibraryMaterials = useMemo(() => {
     const term = deferredLibrarySearch.trim().toLowerCase();
     return libraryMaterials.filter((item: any) => {
+      if (!isManager && !visibleCourseIds.has(item.course_id)) return false;
       const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
       const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
       const matchesFolder = libraryFolderFilter === 'all' ||
@@ -2022,7 +2023,7 @@ export default function App() {
       return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text]
         .some(value => String(value || '').toLowerCase().includes(term));
     });
-  }, [libraryMaterials, libraryFolderFilter, deferredLibrarySearch]);
+  }, [libraryMaterials, libraryFolderFilter, deferredLibrarySearch, visibleCourseIds, isManager]);
 
   const libraryCourseGroups = useMemo(() => {
     const groups = new Map<string, any[]>();
@@ -3620,9 +3621,9 @@ export default function App() {
                 <span><strong>{course.title}</strong><small>{course.course_code || 'Course'}</small></span>
               </label>)}
             </div>
-            <small>{courseSelectionDraft.length} of 4 selected</small>
+            <small>{courseSelectionDraft.length} of {Math.min(4, courses.length)} selected</small>
             {courseSelectionMessage && <p role="alert">{courseSelectionMessage}</p>}
-            <button type="button" className="primary-button" onClick={saveCourseSelection} disabled={!courseSelectionDraft.length}>Save my courses</button>
+            <button type="button" className="primary-button" onClick={saveCourseSelection} disabled={courseSelectionDraft.length !== Math.min(4, courses.length)}>Save my courses</button>
           </section>
         </div>
       )}
