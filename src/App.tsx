@@ -354,7 +354,7 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
     { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing', 'referencing', 'academic referencing', 'apa referencing', 'citation', 'citations'] },
     { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
-    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] },
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development', 'coaching and performance management', 'performance management', 'implementing hrd programmes', 'implementing hrd programs', 'implementing human resource development programmes', 'implementing human resource development programs', 'hrd programmes', 'hrd programs'] },
     { code: 'MKT101', title: 'Marketing', aliases: ['marketing'] }
   ];
   const matches = availableCourses.map(course => {
