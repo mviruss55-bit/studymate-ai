@@ -249,15 +249,17 @@ Deno.serve(async (req: Request) => {
   const courseId = String(body?.courseId || "").trim();
   const learnerUserId = String(body?.userId || "").trim();
 
-  // Course-library content is private to the authenticated student.
-  // Never trust a user ID supplied by the browser without validating its JWT.
-  if (courseId || learnerUserId) {
-    if (!courseId || !learnerUserId) {
-      return json({ error: "Select a course to search its private StudyMate Library." }, 400);
-    }
+  // A selected course is public-read for shared classroom students. When a
+  // manager/OAuth session is present, verify it and its owner ID; when no
+  // student account is used, the search RPC resolves the trusted course owner
+  // directly from the public courses row and permits read-only access only.
+  if (learnerUserId && !courseId) {
+    return json({ error: "A course must be selected when a user account is supplied." }, 400);
+  }
+  if (learnerUserId) {
     const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!bearerToken || bearerToken === anonKey) {
-      return json({ error: "Please sign in again to access your private course library." }, 401);
+      return json({ error: "Please sign in again to access this account's course library." }, 401);
     }
     const authClient = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -331,7 +333,7 @@ Deno.serve(async (req: Request) => {
       try {
         const { data: libraryChunks, error: libraryError } = await quotaClient.rpc("search_studymate_course_context", {
           p_course_id: courseId,
-          p_user_id: learnerUserId,
+          p_user_id: learnerUserId || null,
           p_query: retrievalQuery,
           p_limit: 36,
         });
@@ -382,7 +384,6 @@ Deno.serve(async (req: Request) => {
               .from("assignments")
               .select("title, description, due_at, status")
               .eq("course_id", courseId)
-              .eq("user_id", learnerUserId)
               .order("due_at", { ascending: true });
             if (!assignmentError && Array.isArray(assignmentRows) && assignmentRows.length) {
               courseAssignmentContext = JSON.stringify(assignmentRows.map((row: any) => ({
