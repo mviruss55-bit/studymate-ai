@@ -1957,13 +1957,31 @@ export default function App() {
     // A greeting does not need course content. For other chat questions, send
     // only a small context window rather than the entire Master Notes library.
     const chatSections = action === 'chat'
-      ? (isSimpleGreeting ? [] : (Array.isArray(body.sections) ? body.sections : []).slice(0, 2).map((section: any) => ({
-          ...section,
-          content: String(section?.content || '').slice(0, 2200),
-          topicBlocks: Array.isArray(section?.topicBlocks) ? section.topicBlocks.slice(0, 3) : [],
-          keyPoints: Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 4) : [],
-          glossary: Array.isArray(section?.glossary) ? section.glossary.slice(0, 4) : [],
-        })))
+      ? (isSimpleGreeting ? [] : (() => {
+          const words = (value: string) => String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];\n          const titleBoostFor = (title: string, terms: Set<string>) => words(title).reduce((score: number, term: string) => score + (terms.has(term) ? 5 : 0), 0);
+          const questionTerms = new Set(words(questionText));
+          const ranked = (Array.isArray(body.sections) ? body.sections : []).map((section: any) => {
+            const title = String(section?.title || section?.sourceTitle || 'Course topic');
+            const source = String(section?.content || '');
+            const paragraphs = source.split(/\\n{1,2}/).map((part: string) => part.trim()).filter((part: string) => part.length > 45);
+            const scored = paragraphs.map((paragraph: string, index: number) => {
+              const terms = words(paragraph);
+              const overlap = terms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 1 : 0), 0);
+              const titleBoost = words(title).reduce((score: number, term: string) => score + (questionTerms.has(term) ? 5 : 0), 0);
+              return { paragraph, index, score: overlap + titleBoost };
+            }).sort((a: any, b: any) => b.score - a.score || a.index - b.index);
+            const excerpt = scored.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\\n\\n');
+            const fallback = String(section?.summary || section?.keyPoints?.slice?.(0, 3)?.join('\\n') || source.slice(0, 900));
+            const score = scored.reduce((total: number, item: any) => total + item.score, 0) + titleBoostFor(title, questionTerms);
+            return { section, title, content: (excerpt || fallback).slice(0, 2100), score };
+          }).sort((a: any, b: any) => b.score - a.score);
+          let remaining = 5200;
+          return ranked.slice(0, 3).map((item: any) => {
+            const content = item.content.slice(0, Math.min(2200, remaining));
+            remaining -= content.length;
+            return { ...item.section, content, topicBlocks: [], keyPoints: [], glossary: [] };
+          }).filter((section: any) => section.content.length > 0);
+        })())
       : (Array.isArray(body.sections) ? body.sections : []);
     const compactSections = chatSections
       .slice(0, action === 'chat' ? 2 : 12)
@@ -2007,16 +2025,16 @@ export default function App() {
       sections: compactSections,
       ...(action === 'chat' ? {
         message: String(body.message || '').slice(0, 1600),
-        history: (Array.isArray(body.history) ? body.history : []).slice(-6).map((item: any) => ({
+        history: (Array.isArray(body.history) ? body.history : []).slice(-4).map((item: any) => ({
           role: item?.role === 'assistant' ? 'assistant' : 'user',
-          content: String(item?.content || '').slice(0, 700)
+          content: String(item?.content || '').slice(0, 450)
         }))
       } : {})
     };
 
     const encodedSize = new TextEncoder().encode(JSON.stringify(safeBody)).length;
-    if (encodedSize > (action === 'chat' ? 12000 : 36000)) {
-      throw new Error('This course contains too much material for one AI request. Please try again after selecting fewer or shorter topics.');
+    if (encodedSize > (action === 'chat' ? 10000 : 36000)) {
+      throw new Error('StudyMate could not reduce this request enough. Try asking one focused question about a specific topic.');
     }
 
     let lastMessage = 'Could not contact StudyMate AI.';
