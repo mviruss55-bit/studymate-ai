@@ -5303,3 +5303,62 @@ button,input,select,textarea { max-width:100%; }
   .master-slide-controls { gap:7px; }
   .master-slide-controls button { padding-left:11px; padding-right:11px; font-size:11px; }
 }
+
+
+/* DESKTOP + LAPTOP LAYOUT — keep the full workspace on wider screens.
+   Mobile navigation is reserved for genuinely narrow viewports only. */
+@media (min-width: 701px) {
+  .app { display:block; width:100%; min-width:701px; overflow-x:clip; }
+  .sidebar {
+    display:flex !important;
+    position:fixed;
+    inset:16px auto 16px 16px;
+    width:clamp(205px,17vw,258px);
+    padding:clamp(18px,1.8vw,26px) clamp(12px,1.2vw,18px);
+    overflow-y:auto;
+  }
+  .main {
+    width:auto;
+    min-width:0;
+    margin-left:calc(clamp(205px,17vw,258px) + 32px);
+    padding-bottom:0;
+  }
+  .main > header {
+    min-height:72px;
+    height:auto;
+    padding:12px clamp(20px,2.5vw,42px);
+    gap:13px;
+  }
+  .mobilebrand,.mobile-nav { display:none !important; }
+  .search { display:flex; width:min(420px,38vw); }
+  .content {
+    width:100%;
+    max-width:1680px;
+    margin:0 auto;
+    padding:clamp(26px,3vw,46px) clamp(22px,3vw,52px) 60px;
+  }
+  .page-motion { width:100%; min-width:0; }
+  .gridcards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.3vw,20px); }
+  .sectiongrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .tile,.sectiongrid button,.library-course-folder { min-width:0; }
+  .master-notes-view,.master-notes-document,.master-notes-ai-document { min-width:0; }
+  .master-slide-deck { width:100%; }
+}
+@media (min-width: 1200px) {
+  .gridcards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .content { max-width:1760px; }
+  .master-notes-document { max-width:1120px; margin-left:auto; margin-right:auto; }
+  .master-slide-deck { max-width:1120px; margin-left:auto; margin-right:auto; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .sidebar { width:205px; }
+  .main { margin-left:237px; }
+  .content { padding-left:22px; padding-right:22px; }
+  .gridcards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .main > header { padding-left:20px; padding-right:20px; }
+}
+@media (min-width: 701px) and (max-height: 620px) {
+  .sidebar { inset:8px auto 8px 8px; padding-top:14px; padding-bottom:14px; }
+  .brand { margin-bottom:20px; }
+  .navitem { min-height:40px; padding-top:9px; padding-bottom:9px; }
+}
