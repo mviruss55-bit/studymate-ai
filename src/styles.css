@@ -4633,3 +4633,28 @@ body.dark {
 .dark .master-notes-source-content{border-color:rgba(255,255,255,.1)}
 .dark .master-notes-source-content h3{color:#c9dcf8}
 .dark .master-notes-source-content p{color:#c4d1e4}
+
+/* Structured Master Notes: topic-led study content first, source transcript on demand. */
+.master-notes-topic-blocks{display:grid;gap:18px;margin-top:24px}
+.master-notes-topic-blocks>h3{margin:0;color:#314c70;font:800 15px Manrope,sans-serif}
+.master-notes-topic{padding:17px 18px;border:1px solid rgba(129,151,185,.2);border-radius:15px;background:linear-gradient(145deg,rgba(246,249,254,.92),rgba(255,255,255,.78))}
+.master-notes-topic h4{margin:0 0 10px;color:#29466d;font:800 13px/1.45 Manrope,sans-serif}
+.master-notes-topic p{margin:0 0 10px;color:#40536c;font:400 12px/1.8 'DM Sans',sans-serif;white-space:pre-line;overflow-wrap:anywhere}
+.master-notes-topic p:last-child{margin-bottom:0}
+.master-notes-original-source{margin-top:22px;border:1px solid rgba(129,151,185,.24);border-radius:13px;background:rgba(239,243,249,.62);overflow:hidden}
+.master-notes-original-source summary{padding:13px 15px;color:#526b8b;font:700 11px 'DM Sans',sans-serif;cursor:pointer;list-style-position:inside}
+.master-notes-original-source[open]{padding-bottom:12px}
+.master-notes-original-source p{margin:10px 15px 0;color:#6b7b91;font:400 11px/1.75 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.master-notes-original-source p:last-child{margin-bottom:5px}
+.dark .master-notes-topic{border-color:rgba(255,255,255,.1);background:linear-gradient(145deg,rgba(44,60,83,.72),rgba(32,46,67,.68))}
+.dark .master-notes-topic-blocks>h3,.dark .master-notes-topic h4{color:#d7e5fb}
+.dark .master-notes-topic p{color:#c4d1e4}
+.dark .master-notes-original-source{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.045)}
+.dark .master-notes-original-source summary{color:#c5d7f1}
+.dark .master-notes-original-source p{color:#aebed4}
+.reminders-status{margin:12px 0 0 56px;color:#5d7089;font:600 11px/1.5 'DM Sans',sans-serif}
+.reminders-status-error{color:#a04f48}
+.dark .reminders-status{color:#c4d1e4}
+.dark .reminders-status-error{color:#ffb9b0}
+@media(max-width:520px){.master-notes-topic{padding:14px}.master-notes-topic p{font-size:11.5px}.reminders-status{margin-left:49px}}
+
