@@ -1080,7 +1080,8 @@ export default function App() {
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
   });
-  const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; currentX: number; currentY: number; moved: boolean } | null>(null);
+  const aiChatBubbleRef = useRef<HTMLButtonElement | null>(null);
   const suppressAiBubbleClick = useRef(false);
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1129,12 +1130,28 @@ export default function App() {
       const drag = aiBubbleDrag.current;
       if (!drag || event.pointerId !== drag.pointerId) return;
       const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
-      if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 5) {
+        drag.moved = true;
+        setAiBubbleDragging(true);
+      }
       if (!drag.moved) return;
-      setAiBubblePosition({ x: Math.max(8, Math.min(window.innerWidth - 66, drag.originX + dx)), y: Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy)) });
+      drag.currentX = Math.max(8, Math.min(window.innerWidth - 66, drag.originX + dx));
+      drag.currentY = Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy));
+      const bubble = aiChatBubbleRef.current;
+      if (bubble) {
+        bubble.style.left = drag.currentX + 'px';
+        bubble.style.top = drag.currentY + 'px';
+        bubble.style.right = 'auto';
+        bubble.style.bottom = 'auto';
+      }
     };
     const up = (event: PointerEvent) => {
-      if (aiBubbleDrag.current?.pointerId === event.pointerId) { suppressAiBubbleClick.current = aiBubbleDrag.current.moved; aiBubbleDrag.current = null; setAiBubbleDragging(false); }
+      const drag = aiBubbleDrag.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      suppressAiBubbleClick.current = drag.moved;
+      aiBubbleDrag.current = null;
+      if (drag.moved) setAiBubblePosition({ x: drag.currentX, y: drag.currentY });
+      setAiBubbleDragging(false);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -2231,15 +2248,15 @@ export default function App() {
       sections: compactSections,
       ...(action === 'chat' ? {
         message: String(body.message || '').slice(0, 1600),
-        history: (Array.isArray(body.history) ? body.history : []).slice(-4).map((item: any) => ({
+        history: (Array.isArray(body.history) ? body.history : []).slice(-6).map((item: any) => ({
           role: item?.role === 'assistant' ? 'assistant' : 'user',
-          content: String(item?.content || '').slice(0, 450)
+          content: String(item?.content || '').slice(0, 700)
         }))
       } : {})
     };
 
     const encodedSize = new TextEncoder().encode(JSON.stringify(safeBody)).length;
-    if (encodedSize > (action === 'chat' ? 10000 : 36000)) {
+    if (encodedSize > (action === 'chat' ? 12000 : 36000)) {
       throw new Error('StudyMate could not reduce this request enough. Try asking one focused question about a specific topic.');
     }
 
@@ -2278,7 +2295,7 @@ export default function App() {
 
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
-    if (!question || !supabase || !selectedStudyCourse || aiChatLoading) return;
+    if (!question || !supabase || aiChatLoading) return;
     const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
@@ -2290,8 +2307,8 @@ export default function App() {
     try {
       const data = await invokeStudyMateAI({
         action: 'chat',
-        courseTitle: selectedStudyCourse.title,
-        courseCode: selectedStudyCourse.course_code || '',
+        courseTitle: selectedStudyCourse?.title || selectedCourse?.title || '',
+        courseCode: selectedStudyCourse?.course_code || selectedCourse?.course_code || '',
         sections: selectedStudyNotes?.body?.sections || [],
         studentPreferences: studyPreferences,
         message: question,
@@ -3652,12 +3669,13 @@ export default function App() {
             {createPortal((
               <>
             <button
+              ref={aiChatBubbleRef}
               type="button"
               className={`master-notes-ai-bubble global-ai-chat-bubble${aiBubbleDragging ? ' dragging' : ''}`}
               style={aiBubblePosition ? { left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
               onPointerDown={event => {
                 const rect = event.currentTarget.getBoundingClientRect();
-                aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
+                aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, currentX: rect.left, currentY: rect.top, moved: false };
                 setAiBubbleDragging(false);
               }}
               onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
@@ -3688,7 +3706,21 @@ export default function App() {
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
-                    <p className="floating-ai-chat-welcome">Hey there! 👋 Good to see you. I’m here whenever you need a hand — whether it’s study-related or something else. What’s on your mind?</p>
+                    <div className="floating-ai-chat-empty">
+                      <p className="floating-ai-chat-welcome">Hey there! 👋 What’s on your mind? We can work through a course topic, untangle an assignment, or just have a chat. No need to choose a study task first.</p>
+                      <div className="floating-ai-chat-suggestions" aria-label="Conversation suggestions">
+                        {[
+                          { label: 'Explain a topic', prompt: 'Can you explain a topic to me in simple, clear steps?' },
+                          { label: 'Assignment help', prompt: 'Help me understand an assignment. Ask me for the brief if you need it.' },
+                          { label: 'Practice quiz', prompt: 'Make me a short practice quiz from my course notes, if they are available.' },
+                          { label: 'Just chat', prompt: 'I just feel like chatting for a bit.' }
+                        ].map(item => (
+                          <button key={item.label} type="button" onClick={() => { setAiChatInput(item.prompt); aiChatInputRef.current?.focus(); }}>
+                            {item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role}`} key={index}>
