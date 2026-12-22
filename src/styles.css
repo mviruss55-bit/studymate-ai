@@ -7096,3 +7096,7 @@ body.dark {
   .floating-ai-chat { inset: 0 !important; border-radius: 0 !important; }
   .floating-ai-chat-composer input { font-size: 16px !important; }
 }
+
+
+.global-ai-chat-bubble { touch-action: none !important; user-select: none !important; -webkit-user-select: none !important; }
+.global-ai-chat-bubble.dragging { cursor: grabbing !important; transform: scale(1.04) !important; transition: none !important; }
