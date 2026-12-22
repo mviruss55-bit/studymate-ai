@@ -2084,22 +2084,60 @@ export default function App() {
                   <div className="master-notes-view">
                     <div className="master-notes-reader-header">
                       <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
-                      <span className="assignment-modal-eyebrow">Course learning notes</span>
+                      <span className="assignment-modal-eyebrow">Your course study document</span>
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
-                      <p>Lecturer notes and presentations, organised into one readable study document.</p>
+                      <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
                     </div>
-                    {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
-                      <article className="tile glass-hover master-note-section" key={section.sourceMaterialId || index}>
-                        <h3>{section.title || section.sourceTitle}</h3>
-                        <p className="muted">{section.sourceTitle} · {section.materialType}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
-                        <h4>Overview</h4><p>{section.summary}</p>
-                        {section.keyPoints?.length > 0 && <><h4>Key points</h4><ul>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ul></>}
-                        {section.glossary?.length > 0 && <><h4>Key terms</h4><dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl></>}
-                        <small className="muted">Automatically prepared draft from the uploaded source. Review for accuracy before relying on it.</small>
+                    {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
+                      <article className="master-notes-document">
+                        <header className="master-notes-cover">
+                          <span className="master-notes-cover-kicker">STUDYMATE AI · COURSE COMPANION</span>
+                          <h1>{selectedCourse?.title || masterNotes?.title || 'Master Notes'}</h1>
+                          <p>{selectedCourse?.course_code || 'Consolidated learning document'}</p>
+                          <div className="master-notes-cover-meta"><span>{masterNotes.body.sections.length} learning chapters</span><span>{masterNotes.body.sections.reduce((total: number, section: GeneratedNoteSection) => total + (section.keyPoints?.length || 0), 0)} key ideas</span></div>
+                        </header>
+                        <section className="master-notes-contents">
+                          <h3>Contents</h3>
+                          <ol>
+                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                              <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
+                            ))}
+                          </ol>
+                          <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
+                        </section>
+                        <section className="master-notes-learning-overview">
+                          <span className="master-notes-section-kicker">HOW TO USE THIS DOCUMENT</span>
+                          <h3>Study in connected topics</h3>
+                          <p>Read each chapter in order, use the key ideas to revise the main concepts, and check the key terms to strengthen your understanding. Return to the original lecturer material whenever you need the full explanation or an example.</p>
+                        </section>
+                        {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                          <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
+                            <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
+                            <h2>{section.title || section.sourceTitle}</h2>
+                            <p className="master-notes-source-line">Based on {section.sourceTitle}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
+                            <div className="master-notes-chapter-body">
+                              <h3>Topic overview</h3>
+                              <p>{section.summary}</p>
+                              {section.keyPoints?.length > 0 && (
+                                <div className="master-notes-key-ideas">
+                                  <h3>Key ideas to understand</h3>
+                                  <ol>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ol>
+                                </div>
+                              )}
+                              {section.glossary?.length > 0 && (
+                                <div className="master-notes-glossary">
+                                  <h3>Important terminology</h3>
+                                  <dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl>
+                                </div>
+                              )}
+                            </div>
+                          </section>
+                        ))}
+                        <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
-                    )) : (
-                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload PDF, DOCX, PPTX or TXT files in Lecture Library. StudyMate will extract the text and add an organised draft section here.</p></div>
+                    ) : (
+                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload lecturer notes or presentation slides in Lecture Library. StudyMate will organise the learning content into a structured course document with chapters, key ideas and terminology. Assignment briefs and exam papers stay outside Master Notes.</p></div>
                     )}
                   </div>
                 )}
