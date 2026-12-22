@@ -2609,12 +2609,18 @@ export default function App() {
                     || studyCollator.compare(a.title || '', b.title || '')
                   ).map(item => {
                     return (
-                      <article className="tile glass-hover library-material-card" key={item.id}>
+                      <article className="tile glass-hover library-material-card" key={item.id}
+                        role={item.storage_path ? 'button' : undefined}
+                        tabIndex={item.storage_path ? 0 : undefined}
+                        aria-label={item.storage_path ? 'Open or download ' + item.title : undefined}
+                        onClick={item.storage_path ? () => openLibraryFile(item.storage_path) : undefined}
+                        onKeyDown={item.storage_path ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.storage_path); } } : undefined}>
                         <div className="tileicon"><FileText /></div>
                         <h3>{item.title}</h3>
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
-                        {item.storage_path && <button type="button" className="material-link library-open-button" onClick={() => openLibraryFile(item.storage_path)}><Download size={15} /> Open / download</button>}<small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
+                        {item.storage_path && <span className="card-action-label library-card-action"><Download size={14} /> Open / download <span aria-hidden="true">↗</span></span>}
+                        <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
                       </article>
                     );
                   })}
