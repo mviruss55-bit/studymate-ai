@@ -1825,7 +1825,7 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <section className={`reminders-panel${reminderView ? ' expanded' : ''}`} aria-label="Assignment and exam reminders">
+                <section className={`reminders-panel home-deadline-reminders${reminderView ? ' expanded' : ''}`} aria-label="Home page assignment and exam reminders">
                   <div className="reminders-panel-toggle">
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
