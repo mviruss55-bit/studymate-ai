@@ -4209,14 +4209,16 @@ export default function App() {
                 aria-label="StudyMate AI chat"
               >
                 <header className="floating-ai-chat-header">
-                  <div className="floating-ai-chat-avatar"><MessageCircle size={19} /></div>
-                  <div><strong>StudyMate AI</strong><small>{selectedStudyCourse?.title || selectedCourse?.title || 'Course companion'}</small></div>
-                  <button type="button" className="floating-ai-chat-close lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
+                  <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
+                  <div className="sm-ai-header-brand"><span className="sm-ai-3d-orb sm-ai-3d-orb--small"><Sparkles size={18} /></span><span>StudyMate AI</span></div>
+                  <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
-                      <p className="floating-ai-chat-welcome">Hey there! 👋 What’s on your mind? We can work through a course topic, untangle an assignment, or just have a chat. No need to choose a study task first.</p>
+                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><Sparkles size={38} strokeWidth={1.5} /></span><i/><i/><i/></div>
+                      <p className="sm-ai-greeting">Hello, Moosa.</p>
+                      <p className="floating-ai-chat-welcome">What would you like to explore today?</p>
                       <div className="floating-ai-chat-suggestions" aria-label="Conversation suggestions">
                         {[
                           { label: 'Explain a topic', prompt: 'Can you explain a topic to me in simple, clear steps?' },
@@ -4258,7 +4260,7 @@ export default function App() {
                     enterKeyHint="enter"
                   />
                   <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading} aria-label={aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceListening ? 'Stop voice typing' : aiVoiceSupported ? 'Voice typing' : 'Voice typing may not be supported in this browser'}><span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}</button>
-                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
+                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /></button>
                 </form>
               </section>
               </>
