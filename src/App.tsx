@@ -3436,11 +3436,15 @@ export default function App() {
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
     const recentConversationText = previousMessages.slice(-8).map(message => message.content || '').join(' ');
-    const courseRequestContext = (question + ' ' + recentConversationText).toUpperCase();
-    const requestedCourse = courses.find(course => {
+    const explicitQuestionContext = question.toUpperCase();
+    const recentCourseContext = (question + ' ' + recentConversationText).toUpperCase();
+    const courseForText = (text: string) => courses.find(course => {
       const code = String(course.course_code || '').split('-')[0].trim();
-      return code.length >= 4 && courseRequestContext.includes(code.toUpperCase());
-    });
+      return code.length >= 4 && text.includes(code.toUpperCase());
+    }) || null;
+    // A course named in the newest message takes priority over older course
+    // mentions, while short follow-ups inherit the recent conversation's course.
+    const requestedCourse = courseForText(explicitQuestionContext) || courseForText(recentCourseContext);
     // An explicitly named subject controls retrieval; otherwise use only a
     // course actually selected in the current workspace or AI context.
     const chatCourse = requestedCourse || activeAiChatCourse || null;
