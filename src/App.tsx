@@ -1913,26 +1913,35 @@ export default function App() {
       .slice(0, 12)
       .map((section: any) => {
         const sourceContent = String(section?.content || '');
-        const middleStart = Math.max(0, Math.floor(sourceContent.length / 2) - 350);
-        const sampledSource = sourceContent.length > 1700
-          ? [sourceContent.slice(0, 650), sourceContent.slice(middleStart, middleStart + 700), sourceContent.slice(-650)].join('\n\n')
-          : sourceContent;
+        // Keep the opening context, sample the middle at even intervals, and
+        // retain the ending. This is substantially broader than the old
+        // 2,600-character cap while staying within the public function limit.
+        const sampledSource = sourceContent.length <= 5800
+          ? sourceContent
+          : [
+              sourceContent.slice(0, 1400),
+              ...[1, 2, 3, 4].map(part => {
+                const start = Math.floor((sourceContent.length - 1200) * part / 5);
+                return sourceContent.slice(start, start + 650);
+              }),
+              sourceContent.slice(-1200)
+            ].join('\\n\\n');
         const topicText = Array.isArray(section?.topicBlocks)
-          ? section.topicBlocks.slice(0, 5).map((block: any) =>
-              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 2).map((paragraph: string) => String(paragraph).slice(0, 320)) : [])].filter(Boolean).join('\n')
-            ).join('\n\n')
+          ? section.topicBlocks.slice(0, 8).map((block: any) =>
+              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 3).map((paragraph: string) => String(paragraph).slice(0, 260)) : [])].filter(Boolean).join('\\n')
+            ).join('\\n\\n').slice(0, 1900)
           : '';
         const supportingText = [
-          section?.summary,
+          sampledSource,
           topicText,
+          section?.summary,
           ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 8) : []),
-          ...(Array.isArray(section?.glossary) ? section.glossary.slice(0, 8).map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : []),
-          sampledSource
-        ].filter(value => typeof value === 'string' && value.trim()).join('\n\n');
+          ...(Array.isArray(section?.glossary) ? section.glossary.slice(0, 8).map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : [])
+        ].filter(value => typeof value === 'string' && value.trim()).join('\\n\\n');
         return {
           title: String(section?.title || section?.sourceTitle || 'Course topic').slice(0, 140),
           sourceTitle: String(section?.sourceTitle || section?.title || 'Course material').slice(0, 140),
-          content: supportingText.slice(0, 2600)
+          content: supportingText.slice(0, 8500)
         };
       })
       .filter(section => section.content.length > 0);
@@ -2029,7 +2038,7 @@ export default function App() {
         .filter((section: GeneratedNoteSection) => Boolean(section && (section.content || section.summary || section.topicBlocks?.length)))
         .sort(compareNoteSections);
       const batches: GeneratedNoteSection[][] = [];
-      for (let index = 0; index < allSections.length; index += 4) batches.push(allSections.slice(index, index + 4));
+      for (let index = 0; index < allSections.length; index += 3) batches.push(allSections.slice(index, index + 3));
       const generatedGuides: any[] = [];
       for (let index = 0; index < batches.length; index += 1) {
         setMasterGuideError('');
