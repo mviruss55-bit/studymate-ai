@@ -1747,7 +1747,7 @@ export default function App() {
   const reminderEligible = allAssignments.filter(item => {
     if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
     const kind = detectAssignmentKind(item.title || '', item.description || '');
-    return ['Written report', 'Presentation', 'Exam'].includes(kind);
+    return ['Written report', 'Presentation', 'Exam', 'Coursework', 'Assignment', 'In-class essay', 'Test'].includes(kind);
   });
   const upcomingReminders = reminderEligible.filter(item => {
     const due = new Date(item.due_at as string);
@@ -2030,7 +2030,7 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>Written reports, presentations and exams · reminders begin 15 days before the due date</small>
+                      <small>Assignments, reports, presentations and exams · upcoming deadlines shown 15 days ahead</small>
                     </span>
                   </div>
                   {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
@@ -2047,7 +2047,7 @@ export default function App() {
                     <div className="reminders-detail-list" aria-live="polite">
                       <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : 'Past due dates'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No reports, presentations or exams are due in the next 15 days.' : 'There are no overdue reports, presentations or exams.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due in the next 15 days.' : 'There are no overdue assessments.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
@@ -2201,7 +2201,7 @@ export default function App() {
                   <button onClick={() => setCourseSection('notes')}>
                     <NotebookPen />
                     Master Notes
-                    <small>Continuous course document</small>
+                    <small>{sectionLoading ? 'Loading notes…' : Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? `${masterNotes.body.sections.length} learning chapters ready` : 'No lecturer notes uploaded yet'}</small>
                   </button>
                 </div>
 
@@ -2361,7 +2361,7 @@ export default function App() {
                         <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
                     ) : (
-                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload lecturer notes or presentation slides in Lecture Library. StudyMate will organise the learning content into a structured course document with chapters, key ideas and terminology. Assignment briefs and exam papers stay outside Master Notes.</p></div>
+                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
                   </div>
                 )}
