@@ -7,14 +7,14 @@ const MODEL = "@cf/zai-org/glm-4.7-flash";
 
 function classifyReasoning(messages: Array<{ role: string; content: string }>) {
   const latestQuestion = [...messages].reverse().find(message => message.role === "user")?.content || "";
-  const greeting = /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you)[!.?\s]*$/i.test(latestQuestion.trim());
-  const complex = /\b(assignment|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|report|rubric|word count|multi-step|step by step|proof|justify|derive)\b/i.test(latestQuestion);
+  const greeting = /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg)[!.?\s]*$/i.test(latestQuestion.trim());
+  const complex = /\b(assignment|coursework|assessment|presentation|slide deck|slides|powerpoint|written report|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|report|rubric|marking criteria|word count|academic writing|lecture notes|study notes|proofread|apa 7|multi-step|step by step|proof|justify|derive)\b/i.test(latestQuestion);
   return {
     greeting,
     complex,
     // Keep normal chat responsive; reserve extra reasoning for genuine academic tasks.
     reasoning_effort: "low",
-    max_completion_tokens: greeting ? 256 : complex ? 2600 : 1100,
+    max_completion_tokens: greeting ? 256 : /\b(presentation|slide deck|slides|powerpoint|written report|assignment|coursework|essay|academic writing)\b/i.test(latestQuestion) ? 4200 : complex ? 2600 : 1100,
   };
 }
 export default {
