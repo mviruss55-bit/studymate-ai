@@ -10291,3 +10291,8 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
 .sm-chat-backdrop { z-index:2147483645 !important; }
 .global-ai-chat-bubble { z-index:2147483646 !important; }
 .floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index:2147483647 !important; }
+
+.sm-ai-header-memory.is-saving:before{background:#d49a38}
+.sm-ai-header-memory.is-saved:before{background:#42a77a}
+.sm-ai-header-memory.is-ready:before{background:#7c94b7}
+.sm-ai-header-memory.is-error:before{background:#d85b67}
