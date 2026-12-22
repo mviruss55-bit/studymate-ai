@@ -753,6 +753,8 @@ export default function App() {
   const [tutorials, setTutorials] = useState<any[]>([]);
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
+  const [masterGuideLoading, setMasterGuideLoading] = useState(false);
+  const [masterGuideError, setMasterGuideError] = useState('');
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
@@ -1469,6 +1471,32 @@ export default function App() {
     } finally {
       setAiChatLoading(false);
     }
+  }
+
+  async function generateMasterNotesDocument() {
+    if (!supabase || !selectedCourse || !masterNotes || !(masterNotes.body?.sections?.length)) return;
+    setMasterGuideLoading(true);
+    setMasterGuideError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+        body: { action: 'study_guide', courseTitle: selectedCourse.title, courseCode: selectedCourse.course_code || '', sections: masterNotes.body.sections },
+      });
+      if (error) {
+        let message = error.message || 'Could not create the study document.';
+        try { const detail = await (error as any).context?.json?.(); if (detail?.error) message = detail.error; } catch { /* Keep SDK error. */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      if (!data?.guide?.chapters?.length) throw new Error('The study guide was incomplete. Please try again.');
+      const updatedBody = { ...masterNotes.body, aiStudyGuide: data.guide, aiStudyGuideGeneratedAt: new Date().toISOString() };
+      const { data: saved, error: saveError } = await supabase.from('master_notes')
+        .update({ body: updatedBody, revision: (masterNotes.revision || 0) + 1 })
+        .eq('id', masterNotes.id).eq('user_id', userId).select('id, course_id, title, body, revision').single();
+      if (saveError) throw saveError;
+      setMasterNotes(saved);
+    } catch (error) {
+      setMasterGuideError(error instanceof Error ? error.message : 'Could not create the study document.');
+    } finally { setMasterGuideLoading(false); }
   }
 
   async function generateAiStudyGuide() {
@@ -2302,6 +2330,13 @@ export default function App() {
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                      <div className="master-notes-ai-actions">
+                        <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
+                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? 'Regenerate study notes with Gemini' : 'Create proper study notes with Gemini'}</>}
+                        </button>
+                        <p>Turns lecturer materials into connected explanations, examples, key concepts and revision questions. Original sources stay available below.</p>
+                        {masterGuideError && <div className="notice error">{masterGuideError}</div>}
+                      </div>
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
@@ -2314,12 +2349,35 @@ export default function App() {
                         <section className="master-notes-contents">
                           <h3>Contents</h3>
                           <ol>
-                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                            <details className="master-notes-original-chapters" open>
+                          <summary>View source-by-source lecturer notes</summary>
+                        {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                               <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                             ))}
                           </ol>
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
+                        {masterNotes.body.aiStudyGuide && (
+                          <section className="master-notes-ai-document">
+                            <div className="master-notes-section-kicker">STUDYMATE AI · EXPLAINED STUDY NOTES</div>
+                            <h2>Course study guide</h2>
+                            <p className="master-notes-ai-generated-note">Prepared from the uploaded lecturer materials. Check the original sources for full detail.</p>
+                            <div className="master-notes-ai-overview"><h3>Course overview</h3><p>{masterNotes.body.aiStudyGuide.courseOverview}</p></div>
+                            {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <section><h3>Learning objectives</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                            {(masterNotes.body.aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
+                              <section className="master-notes-ai-chapter" key={index}>
+                                <div className="master-notes-chapter-number">STUDY TOPIC {String(index + 1).padStart(2, '0')}</div>
+                                <h3>{chapter.title}</h3><p>{chapter.explanation}</p>
+                                {chapter.keyConcepts?.length > 0 && <><h4>Key concepts</h4><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                                {chapter.workedExample && <div className="master-notes-worked-example"><h4>Example / application</h4><p>{chapter.workedExample}</p></div>}
+                                {chapter.examFocus?.length > 0 && <><h4>Remember these points</h4><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                              </section>
+                            ))}
+                            {masterNotes.body.aiStudyGuide.revisionQuestions?.length > 0 && <section className="master-notes-ai-questions"><h3>Check your understanding</h3>{masterNotes.body.aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
+                            {masterNotes.body.aiStudyGuide.flashcards?.length > 0 && <section><h3>Quick revision cards</h3>{masterNotes.body.aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
+                            {masterNotes.body.aiStudyGuide.studyTips?.length > 0 && <section><h3>Study tips</h3><ul>{masterNotes.body.aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                          </section>
+                        )}
                         <section className="master-notes-learning-overview">
                           <span className="master-notes-section-kicker">HOW TO USE THIS DOCUMENT</span>
                           <h3>Study in connected topics</h3>
@@ -2370,6 +2428,7 @@ export default function App() {
                             </div>
                           </section>
                         ))}
+                        </details>
                         <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
                     ) : (
