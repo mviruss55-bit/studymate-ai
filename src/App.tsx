@@ -522,7 +522,23 @@ export default function App() {
         };
       }
 
-      if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
+      if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) {
+        // If an uploaded file was previously misclassified as an assessment, remove only
+        // the assessment rows that StudyMate itself generated from that source document.
+        const linkedRows = assignmentRows.filter(row => row.source_material_id === material.id);
+        for (const linkedRow of linkedRows) {
+          const description = String(linkedRow.description || '');
+          const generatedFromBrief =
+            /recovered from the original uploaded assignment brief|deadline extracted from the original brief|automatically recovered from an uploaded assessment document|possible deadline was found in the uploaded brief|official deadline could not be confirmed from the extracted text/i.test(description);
+          if (!generatedFromBrief) continue;
+          const { error } = await supabase.from('assignments').delete()
+            .eq('id', linkedRow.id).eq('user_id', targetUserId);
+          if (error) throw error;
+          const index = assignmentRows.findIndex(row => row.id === linkedRow.id);
+          if (index >= 0) assignmentRows.splice(index, 1);
+        }
+        continue;
+      }
 
       const detectedKind = detectAssignmentKind(material.title || '', text);
       const deadlines = detectAssignmentDeadlines(text).map(item =>
