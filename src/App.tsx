@@ -3011,7 +3011,7 @@ export default function App() {
                                 <h2>{chapter.title}</h2>
                                 <p className="master-slide-explanation">{chapter.explanation}</p>
                                 {chapter.keyConcepts?.length > 0 && <div className="master-slide-points"><h3>Key concepts</h3><ul>{chapter.keyConcepts.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
-                                {chapter.workedExample && <div className="master-slide-example"><strong>Example / application</strong><p>{chapter.workedExample}</p></div>}
+                                {chapter.workedExample && <div className="master-slide-example"><strong>Example / application</strong><p>{cleanMasterNoteText(chapter.workedExample)}</p></div>}
                                 {chapter.examFocus?.length > 0 && <div className="master-slide-points"><h3>Remember</h3><ul>{chapter.examFocus.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
                               </article>;
                             })()}
@@ -3034,7 +3034,7 @@ export default function App() {
                             {(masterNotes.body.aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
                               <section className="master-notes-ai-chapter" id={`master-notes-ai-chapter-${index}`} key={index}>
                                 <div className="master-notes-chapter-number">STUDY TOPIC {String(index + 1).padStart(2, '0')}</div>
-                                <h3>{chapter.title}</h3><p>{chapter.explanation}</p>
+                                <h3>{cleanMasterNoteText(chapter.title)}</h3><p>{cleanMasterNoteText(chapter.explanation)}</p>
                                 {chapter.keyConcepts?.length > 0 && <><h4>Key concepts</h4><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
                                 {chapter.workedExample && <div className="master-notes-worked-example"><h4>Example / application</h4><p>{chapter.workedExample}</p></div>}
                                 {chapter.examFocus?.length > 0 && <><h4>Remember these points</h4><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
@@ -3071,7 +3071,7 @@ export default function App() {
                               ) : section.content ? (
                                 <div className="master-notes-topic-blocks">
                                   <h3>Learning topics</h3>
-                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
+                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{cleanMasterNoteText(paragraph.trim())}</p> : null)}
                                 </div>
                               ) : null}
                               {section.content && (
