@@ -152,7 +152,9 @@ jobs:
               if (!response.body) throw new Error('AI function returned no stream body.');
               const reader = response.body.getReader();
               const first = await reader.read();
-              await reader.cancel();
+              // Request cancellation without waiting for provider cleanup; the
+              // stream-start assertion does not need to drain the full answer.
+              void reader.cancel().catch(() => undefined);
               const body = new TextDecoder().decode(first.value || new Uint8Array());
               if (first.done || !body.includes('data:')) throw new Error('AI function returned no first stream chunk.');
               return { body, libraryDocuments, libraryChunks };
