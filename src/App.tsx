@@ -46,7 +46,7 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
-type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
+type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -350,7 +350,7 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
   const pattern = /(?:^|[\n.])\s*([A-Z][A-Za-z0-9 &'()/-]{2,55})\s+(?:is defined as|is|means|refers to|can be defined as)\s+([^.!?\n]{20,240})[.!?]?/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(cleaned)) && glossary.length < 12) glossary.push({ term: match[1].trim(), definition: match[2].trim() });
-  return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
+  return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), content: cleaned.slice(0, 120000), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
 }
 function isValidPage(value: unknown): value is Page {
   return [
@@ -576,8 +576,18 @@ export default function App() {
             isMasterNotesMaterialType(source.material_type || '', source.title || '', source.content_text || '');
         }
         return isMasterNotesMaterialType(section.materialType || '', section.sourceTitle || section.title || '', '');
+      }).map((section: any) => {
+        const source = materialById.get(String(section.sourceMaterialId || ''));
+        // Backfill the extracted teaching content into older Master Notes sections
+        // so the reader becomes a real consolidated study document, not just summaries.
+        if (source && !section.content && source.content_text) {
+          return buildStudyNotes(String(source.content_text), source.title || section.sourceTitle || section.title, source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
+        }
+        return section;
       });
-      if (keptSections.length === sections.length) continue;
+      const sectionsChanged = keptSections.length !== sections.length ||
+        keptSections.some((section: any, index: number) => section !== sections[index]);
+      if (!sectionsChanged) continue;
       const cleanedBody = { ...body, generatedAt: new Date().toISOString(), sourceCount: keptSections.length, sections: keptSections };
       const { error } = await supabase.from('master_notes').update({
         body: cleanedBody,
@@ -2119,6 +2129,12 @@ export default function App() {
                             <div className="master-notes-chapter-body">
                               <h3>Topic overview</h3>
                               <p>{section.summary}</p>
+                              {section.content && (
+                                <div className="master-notes-source-content">
+                                  <h3>Detailed learning notes</h3>
+                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
+                                </div>
+                              )}
                               {section.keyPoints?.length > 0 && (
                                 <div className="master-notes-key-ideas">
                                   <h3>Key ideas to understand</h3>
