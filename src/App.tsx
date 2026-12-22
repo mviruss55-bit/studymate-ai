@@ -1032,7 +1032,7 @@ export default function App() {
   }, [authReady, userId, syncRevision]);
 
 
-  async function createManualCourse(event: React.FormEvent<HTMLFormEvent<HTMLFormElement>) {
+  async function createManualCourse(event: React.FormEvent<HTMLFormElement>)
     event.preventDefault();
     if (!supabase || !isManager || !userId || !newCourseTitle.trim()) return;
     setCreatingCourse(true);
@@ -2760,6 +2760,28 @@ export default function App() {
         </section>
       </main>
 
+      {managerSignInOpen && (
+        <div className="manager-auth-backdrop" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget) { setManagerSignInOpen(false); setMessage(''); }
+        }}>
+          <section className="manager-auth-card" role="dialog" aria-modal="true" aria-labelledby="manager-auth-title">
+            <button type="button" className="manager-auth-close" onClick={() => { setManagerSignInOpen(false); setMessage(''); }} aria-label="Close manager sign in">×</button>
+            <span className="manager-auth-kicker">STUDYMATE ADMINISTRATION</span>
+            <div className="manager-auth-icon"><ShieldCheck size={22} /></div>
+            <h2 id="manager-auth-title">Manager sign in</h2>
+            <p>The classroom is open to students. Sign in only to manage courses, uploads and Master Notes.</p>
+            <form className="manager-auth-form" onSubmit={event => { event.preventDefault(); void auth('in'); }}>
+              <label htmlFor="manager-email">Manager email</label>
+              <input id="manager-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
+              <label htmlFor="manager-password">Password</label>
+              <input id="manager-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
+              <button type="submit" disabled={loading}>{loading ? 'Verifying access…' : 'Sign in securely'} <LogIn size={16} /></button>
+            </form>
+            {message && <p className="manager-auth-message" role="status">{message}</p>}
+            <small>Student access does not require an account.</small>
+          </section>
+        </div>
+      )}
       {selectedAssignment && (
         <div className="assignment-modal-backdrop" role="presentation" onMouseDown={event => {
           if (event.target === event.currentTarget) setSelectedAssignmentId(null);
