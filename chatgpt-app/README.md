@@ -1,82 +1,68 @@
-# StudyMate AI — ChatGPT app implementation
+# StudyMate AI — ChatGPT app
 
-Status: design and integration preparation. This is not a deployed MCP server and is not yet submitted to the ChatGPT app directory.
+Status: implementation scaffold committed on `feature/chatgpt-mcp-app`. It is not deployed or published yet.
 
-## Product goal
+## What is implemented in this branch
 
-A read-only ChatGPT companion for a student's existing StudyMate AI account. It must use the same student-owned records and must never create a shared or public view of student data.
+- A read-only MCP server at `supabase/functions/mcp/index.ts`.
+- Supabase OAuth protected-resource middleware and user-scoped Supabase client middleware.
+- Read-only tools: `get_profile`, `get_studymate_overview`, `list_courses`, `list_assessments`, `list_exams`, `search_lecture_materials`, and `get_master_notes`.
+- A React single-page consent screen at `/oauth/consent`, using the existing StudyMate Supabase session.
+- No service-role key, shared student credentials, Moodle token, or user_id tool argument.
+- No write tools.
 
-## Initial tool surface
+The MCP server queries the current user's rows through the authenticated Supabase client and existing RLS. The lecture-material search repeats StudyMate's positive-only Master Notes source rule: lecturer lecture notes and lecture presentations/slides are eligible; assignments, coursework, assessments, exams, tests, past papers and general readings are excluded.
 
-All tools require an authenticated, linked StudyMate account. Do not expose anonymous student-data tools.
+## Authentication design
 
-| Tool | Purpose | Data source |
-| --- | --- | --- |
-| `get_studymate_overview` | Counts courses, upcoming assessments and available Master Notes | courses, assignments, master_notes |
-| `list_courses` | Lists the current student's courses | courses |
-| `list_assessments` | Lists written reports, presentations, coursework, essays, tests and exams; optional course filter | assignments joined to courses |
-| `list_exams` | Lists exam-related assessments and dates | assignments joined to courses |
-| `search_lecture_materials` | Searches only eligible lecture notes and lecture slides/presentations | course_materials |
-| `get_master_notes` | Retrieves Master Notes for one course or all courses | master_notes joined to courses |
+Supabase Auth has an OAuth 2.1 authorization-server feature. It can reuse existing StudyMate accounts and issue user-scoped tokens. The MCP function uses the official Supabase middleware pattern:
 
-All queries must be scoped to the authenticated student's immutable Supabase Auth user ID. Never accept a `user_id` from tool arguments as an authorization decision. Verify the OAuth access token at the MCP resource server, derive the user identity from the verified token, and use that identity for every query.
+1. `withOAuthProtectedResource()` publishes MCP protected-resource metadata.
+2. `withSupabase({ auth: 'user' })` verifies the user token and provides an RLS-scoped client.
+3. The MCP tools query the database only through that scoped client.
 
-## Existing database mapping
+OAuth 2.1 is currently a Supabase public beta. It must be enabled in the Supabase dashboard. The existing frontend must host the consent route at the configured Authorization Path, normally `/oauth/consent`. Dynamic client registration must be enabled only after its registration behavior and access controls are reviewed.
 
-The current Supabase project has RLS enabled on the relevant public tables:
+### Important ChatGPT compatibility gate
 
-- `courses`: user-owned courses, course_code, title.
-- `assignments`: user-owned assessments, due_at, status, description and source_material_id.
-- `course_materials`: user-owned uploads and extracted content_text / detected_metadata.
-- `master_notes`: user-owned course notes stored as JSONB body.
-- `note_updates`: internal review/update records; do not expose in the first ChatGPT release.
+OpenAI's current MCP OAuth contract requires the resource identifier to be echoed through authorization and token issuance, normally as the access token audience. Supabase OAuth tokens default to `aud: authenticated`; Supabase documents a Custom Access Token Hook for setting an MCP-specific audience based on OAuth client identity.
 
-The existing web client uses Supabase Auth and a publishable browser key. That browser session is not automatically an OAuth authorization server for ChatGPT. Do not pass a browser refresh token, publishable key, service-role key, Moodle token, or static shared secret to ChatGPT as a substitute for OAuth.
+Before enabling the public app, verify all of the following against the actual StudyMate project and a test ChatGPT connection:
 
-## Authentication and privacy requirements
+- Project JWT signing algorithm is asymmetric (ES256 or RS256), as required by the Supabase MCP middleware.
+- Supabase OAuth discovery advertises the supported token endpoint authentication methods and PKCE S256.
+- The ChatGPT OAuth client can register or use a supported predefined client.
+- The authorization server handles ChatGPT's `resource` parameter and the issued access token has the exact MCP audience.
+- The MCP endpoint validates issuer, signature, expiry and audience on every request.
+- Consent page shows the requesting client and requested scopes.
+- At least two test accounts cannot read each other's data.
 
-Before any student-data tool is enabled:
+Do not create or enable a Custom Access Token Hook until the actual OAuth client registration behavior and current Auth hooks have been inspected. Do not change the JWT signing algorithm without reviewing the project's existing signing-key setup and rotation impact.
 
-1. Select an established OAuth 2.1 authorization server that supports the current MCP authorization requirements (protected-resource metadata, authorization-server discovery, PKCE, and Client ID Metadata Documents or supported dynamic registration).
-2. Configure the OAuth provider to authenticate the student's StudyMate identity. Link the resulting verified subject to exactly one Supabase Auth user.
-3. Configure the MCP server to validate signature, issuer, audience/resource, expiry, and required scopes on every request.
-4. Derive the Supabase user ID only from the validated identity mapping. Do not trust tool arguments, user-editable profile metadata, or unverified JWT claims.
-5. Query only the current user's rows. Keep RLS enabled and do not use the service-role key for ordinary student reads.
-6. Request read-only scopes only. No assignment edits, uploads, deletes, Moodle connection, or other write actions in the first release.
-7. Publish a privacy policy and accurate data-use disclosures before directory submission.
+## Deploy sequence
 
-If OAuth is missing, invalid, expired, or not linked, return an authorization error. Never return sample, fallback, cached, or another student's records.
+1. Review the feature branch and pass the frontend build.
+2. Confirm current Supabase OAuth settings and JWT signing algorithm.
+3. Enable Supabase OAuth 2.1 and set Authorization Path to `/oauth/consent`.
+4. Deploy the MCP Edge Function with gateway JWT verification disabled because the function itself performs MCP OAuth authentication. The middleware must remain in place.
+5. Test OAuth discovery and the full authorization-code + PKCE flow.
+6. Test all seven tools with two student accounts, including wrong-audience and expired-token rejection.
+7. Only after these checks pass, configure ChatGPT's public app metadata, privacy policy, terms, publisher identity and submit for review.
 
-## ChatGPT presentation
+Function endpoint after deployment:
 
-The app should provide a compact dashboard with:
-- Course count and course list.
-- Upcoming and overdue assessments, clearly distinguishing due dates from exam dates.
-- Exam list.
-- Master Notes grouped by course.
-- Lecture-material search results with source title and course.
+`https://jjauutcqysriuqgjtdjt.supabase.co/functions/v1/mcp`
 
-Master Notes must contain lecturer lecture notes and lecture presentations/slides only. Assignment briefs, reports, coursework instructions, exam papers and other assessments must never be treated as Master Notes sources.
+The endpoint is not active yet. Do not add it to ChatGPT until the release gates above pass.
 
-## Cloudflare deployment target
+## Known project security item
 
-Deploy the MCP resource server as a Cloudflare Worker at a stable HTTPS URL, conventionally ending in `/mcp`. Keep OAuth secrets and server-only configuration in Worker secrets, never in Vite `VITE_*` variables or committed files.
-
-Required deployment checks:
-- HTTPS and correct CORS / MCP transport behavior.
-- Protected-resource metadata and OAuth discovery.
-- Per-request token validation and user mapping.
-- RLS / owner-scope tests using at least two separate test accounts.
-- Positive and negative tool tests, including unauthenticated, expired-token, wrong-audience, cross-user and empty-result cases.
-- No user content or tokens in logs.
-
-## Release gate
-
-Do not mark this app as ready, publish its URL, or submit it for review until the OAuth provider and identity mapping are configured, the worker is deployed, all isolation tests pass, and the privacy/publisher materials are complete.
+Supabase's security advisor currently reports leaked-password protection is disabled. Enable it in Supabase Auth before public launch. This is separate from MCP OAuth.
 
 ## Official references
 
-- OpenAI Apps authentication: https://developers.openai.com/plugins/build/auth
-- OpenAI Apps / MCP server guide: https://developers.openai.com/api/docs/mcp
-- MCP authorization specification: https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization
-- Cloudflare Workers MCP server example: https://github.com/cloudflare/agents/tree/main/examples/mcp-server
+- OpenAI MCP authentication: https://developers.openai.com/plugins/build/auth
+- Supabase deploy MCP servers: https://supabase.com/docs/guides/ai-tools/byo-mcp
+- Supabase OAuth MCP authentication: https://supabase.com/docs/guides/auth/oauth-server/mcp-authentication
+- Supabase OAuth token security and RLS: https://supabase.com/docs/guides/auth/oauth-server/token-security
+- Supabase OAuth setup: https://supabase.com/docs/guides/auth/oauth-server/getting-started
