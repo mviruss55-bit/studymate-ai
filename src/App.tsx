@@ -1891,7 +1891,7 @@ export default function App() {
     // otherwise a normal course can exceed the function's 40 KB request limit.
     const action = String(body.action || 'study_guide');
     const compactSections = (Array.isArray(body.sections) ? body.sections : [])
-      .slice(0, 10)
+      .slice(0, 12)
       .map((section: any) => {
         const sourceContent = String(section?.content || '');
         const middleStart = Math.max(0, Math.floor(sourceContent.length / 2) - 350);
@@ -2004,21 +2004,53 @@ export default function App() {
     setMasterGuideLoading(true);
     setMasterGuideError('');
     try {
-      const data = await invokeStudyMateAI({
-        action: 'study_guide',
-        courseTitle: selectedCourse.title,
-        courseCode: selectedCourse.course_code || '',
-        sections: masterNotes.body.sections,
-      });
-      if (!data?.guide?.chapters?.length) throw new Error('The study guide was incomplete. Please try again.');
-      const updatedBody = { ...masterNotes.body, aiStudyGuide: data.guide, aiStudyGuideGeneratedAt: new Date().toISOString() };
+      // Generate in small batches so every uploaded lecture source is covered.
+      // The old single-request path silently discarded sources after the first ten.
+      const allSections = [...masterNotes.body.sections]
+        .filter((section: GeneratedNoteSection) => section && (section.content || section.summary || section.topicBlocks?.length))
+        .sort(compareNoteSections);
+      const batches: GeneratedNoteSection[][] = [];
+      for (let index = 0; index < allSections.length; index += 4) batches.push(allSections.slice(index, index + 4));
+      const generatedGuides: any[] = [];
+      for (let index = 0; index < batches.length; index += 1) {
+        setMasterGuideError('Preparing all lecturer topics… batch ' + (index + 1) + ' of ' + batches.length);
+        const data = await invokeStudyMateAI({
+          action: 'study_guide',
+          courseTitle: selectedCourse.title,
+          courseCode: selectedCourse.course_code || '',
+          sections: batches[index],
+          studentPreferences: studyPreferences,
+        });
+        if (!data?.guide?.chapters?.length) {
+          throw new Error('StudyMate could not finish batch ' + (index + 1) + ' of ' + batches.length + '. Your previous saved study guide is still available. Please retry.');
+        }
+        generatedGuides.push(data.guide);
+      }
+      const uniqueStrings = (items: unknown[]) => [...new Set(items.filter((item): item is string => typeof item === 'string' && item.trim()).map(item => item.trim()))];
+      const mergedGuide = {
+        courseOverview: uniqueStrings(generatedGuides.map(guide => guide.courseOverview))[0] || 'A structured guide to the uploaded lecturer materials.',
+        learningObjectives: uniqueStrings(generatedGuides.flatMap(guide => Array.isArray(guide.learningObjectives) ? guide.learningObjectives : [])),
+        chapters: generatedGuides.flatMap(guide => Array.isArray(guide.chapters) ? guide.chapters : []),
+        revisionQuestions: generatedGuides.flatMap(guide => Array.isArray(guide.revisionQuestions) ? guide.revisionQuestions : []),
+        flashcards: generatedGuides.flatMap(guide => Array.isArray(guide.flashcards) ? guide.flashcards : []),
+        studyTips: uniqueStrings(generatedGuides.flatMap(guide => Array.isArray(guide.studyTips) ? guide.studyTips : [])),
+        sourceCoverage: {
+          sourceCount: allSections.length,
+          generatedBatchCount: generatedGuides.length,
+          sourceTitles: allSections.map(section => section.sourceTitle || section.title || 'Course material'),
+          generatedAt: new Date().toISOString(),
+        },
+      };
+      if (!mergedGuide.chapters.length) throw new Error('The study guide did not contain any chapters. Your previous version has been kept.');
+      const updatedBody = { ...masterNotes.body, aiStudyGuide: mergedGuide, aiStudyGuideGeneratedAt: new Date().toISOString() };
       const { data: saved, error: saveError } = await supabase.from('master_notes')
         .update({ body: updatedBody, revision: (masterNotes.revision || 0) + 1 })
         .eq('id', masterNotes.id).select('id, course_id, title, body, revision').single();
       if (saveError) throw saveError;
       setMasterNotes(saved);
+      setMasterGuideError('');
     } catch (error) {
-      setMasterGuideError(error instanceof Error ? error.message : 'Could not create the study document.');
+      setMasterGuideError(error instanceof Error ? error.message : 'Could not create the study document. Your previous saved notes have been kept.');
     } finally { setMasterGuideLoading(false); }
   }
 
