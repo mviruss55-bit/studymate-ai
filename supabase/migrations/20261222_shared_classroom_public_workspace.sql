@@ -13,6 +13,7 @@ revoke all on table private.studymate_manager_emails from public, anon, authenti
 insert into private.studymate_manager_emails(email)
 values ('mviruss55@icloud.com'), ('mohamedyaan99@gmail.com')
 on conflict (email) do nothing;
+delete from private.studymate_manager_emails where email not in ('mviruss55@icloud.com','mohamedyaan99@gmail.com');
 
 create or replace function private.is_studymate_manager()
 returns boolean language sql stable security definer set search_path = ''
