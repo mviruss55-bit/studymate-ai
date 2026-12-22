@@ -41,6 +41,88 @@ const extractText = (result: any) =>
     .map((part: any) => part.text)
     .join("");
 
+function streamGeminiText(
+  upstream: ReadableStream<Uint8Array>,
+  model: string,
+  abortUpstream: () => void,
+): ReadableStream<Uint8Array> {
+  const reader = upstream.getReader();
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = '';
+  let closed = false;
+  const frame = (value: unknown) => "data: " + JSON.stringify(value) + "\n\n";
+  const parseEvent = (event: string) => {
+    const raw = event.split(/\r?\n/)
+      .filter(line => line.startsWith('data:'))
+      .map(line => line.slice(5).replace(/^ /, ''))
+      .join('\n')
+      .trim();
+    if (!raw || raw === '[DONE]') return '';
+    let payload: any;
+    try { payload = JSON.parse(raw); }
+    catch { return ''; }
+    if (payload?.error) {
+      return frame({ error: { message: String(payload.error.message || 'Gemini streaming failed.') } });
+    }
+    const parts = payload?.candidates?.[0]?.content?.parts;
+    if (!Array.isArray(parts)) return '';
+    // Never expose provider thought/reasoning parts; stream user-facing text only.
+    const text = parts
+      .filter((part: any) => typeof part?.text === 'string' && part.thought !== true)
+      .map((part: any) => part.text)
+      .join('');
+    return text ? frame({ response: text, model }) : '';
+  };
+  const finish = (controller: ReadableStreamDefaultController<Uint8Array>) => {
+    if (closed) return;
+    closed = true;
+    controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+    controller.close();
+  };
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) {
+            buffer += decoder.decode();
+            if (buffer.trim()) {
+              const finalFrame = parseEvent(buffer);
+              if (finalFrame) controller.enqueue(encoder.encode(finalFrame));
+            }
+            finish(controller);
+            return;
+          }
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split(/\r?\n\r?\n/);
+          buffer = events.pop() || '';
+          let emitted = false;
+          for (const event of events) {
+            const output = parseEvent(event);
+            if (output) {
+              controller.enqueue(encoder.encode(output));
+              emitted = true;
+            }
+          }
+          if (emitted) return;
+        }
+      } catch {
+        if (!closed) {
+          controller.enqueue(encoder.encode(frame({ error: { message: 'The AI stream was interrupted. Please try again.' } })));
+          finish(controller);
+          abortUpstream();
+        }
+      }
+    },
+    async cancel(reason) {
+      try { await reader.cancel(reason); } catch { /* Provider stream may already be closed. */ }
+      abortUpstream();
+      closed = true;
+    },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
@@ -130,11 +212,13 @@ Deno.serve(async (req: Request) => {
   const source = JSON.stringify({ courseTitle, courseCode, sections });
   if (source.length > (isChat ? 10000 : 30000)) return json({ error: "This request contains too much source text. Please ask about a smaller topic." }, 413);
   let requestBody: Record<string, unknown>;
+  let chatNeedsDeepReasoning = false;
   if (action === "chat") {
     const question = String(body?.message || "").trim().slice(0, 4000);
     if (!question) return json({ error: "Type a question first." }, 400);
     const isSimpleGreeting = /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you)[!.?\s]*$/i.test(question);
     const needsDeepReasoning = /\b(assignment|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|report|rubric|word count|multi-step|step by step)\b/i.test(question);
+    chatNeedsDeepReasoning = needsDeepReasoning;
     const currentCourseContext = courseTitle
       ? `${courseTitle}${courseCode ? ` (${courseCode})` : ""}`
       : "No course is selected. Treat this as general conversation unless the student names a course.";
@@ -206,8 +290,9 @@ ${sections.length ? source : "No lecturer excerpts were supplied for this turn. 
       systemInstruction: { parts: [{ text: assistantOperatingInstructions }] },
       contents: [...history, { role: "user", parts: [{ text: question }] }],
       generationConfig: {
-        maxOutputTokens: isSimpleGreeting ? 450 : needsDeepReasoning ? 4096 : 2200,
-        thinkingConfig: { thinkingLevel: isSimpleGreeting ? "LOW" : needsDeepReasoning ? "HIGH" : "MEDIUM" },
+        // Keep first-token latency low for everyday chat; preserve budget for complex study work.
+        maxOutputTokens: isSimpleGreeting ? 256 : needsDeepReasoning ? 2800 : 1400,
+        thinkingConfig: { thinkingLevel: isSimpleGreeting ? "LOW" : needsDeepReasoning ? "MEDIUM" : "LOW" },
       },
     };
   } else if (action === "study_guide") {
@@ -234,16 +319,23 @@ ${source}`;
   // Cloudflare Workers AI is primary; this call occurs after the Supabase quota guard.
   // A private shared secret prevents public callers from bypassing that guard.
   // Only use the Worker route when its shared key is long enough to be a strong secret.
-  // The current Supabase value is misconfigured (the deployed Worker rejects it with 401).
+  // If the private relay is unavailable or rejects its shared key, Gemini remains the fallback.
   if (cloudflareInternalKey && cloudflareInternalKey.length >= 32) {
     try {
-      const cfResponse = await fetch(cloudflareWorkerUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-studymate-internal-key": cloudflareInternalKey },
-        body: JSON.stringify({ action, courseTitle, courseCode, requestBody, stream: action === "chat" && body?.stream === true }),
-        // Chat should fail over quickly rather than leaving the student staring at "Thinking…".
-        signal: AbortSignal.timeout(action === "chat" ? 16000 : 30000),
-      });
+      const cfController = new AbortController();
+      const cfTimeout = setTimeout(() => cfController.abort(), action === "chat" ? 14000 : 30000);
+      let cfResponse: Response;
+      try {
+        cfResponse = await fetch(cloudflareWorkerUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-studymate-internal-key": cloudflareInternalKey },
+          body: JSON.stringify({ action, courseTitle, courseCode, requestBody, stream: action === "chat" && body?.stream === true }),
+          signal: cfController.signal,
+        });
+      } finally {
+        // This protects time-to-first-response only; it never cuts off an active token stream.
+        clearTimeout(cfTimeout);
+      }
       if (cfResponse.ok && action === "chat" && body?.stream === true && cfResponse.body && cfResponse.headers.get("content-type")?.includes("text/event-stream")) {
         return new Response(cfResponse.body, {
           status: 200,
@@ -273,7 +365,9 @@ ${source}`;
   // Flash-Lite is the latency-first chat fallback; the larger Flash model is second.
   // Study-guide generation retains the broader quality-oriented fallback chain.
   const modelCandidates = action === "chat"
-    ? ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+    ? (chatNeedsDeepReasoning
+        ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+        : ["gemini-3.5-flash-lite", "gemini-3.8-flash"])
     : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   const maxAttempts = action === "chat" ? 1 : 2;
   let lastProviderMessage = "Gemini is temporarily unavailable.";
@@ -284,18 +378,44 @@ ${source}`;
   for (const model of modelCandidates) {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
-      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? 8000 : 12000);
+      const isStreamingChat = action === "chat" && body?.stream === true;
+      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? (model === "gemini-3.5-flash-lite" ? 12000 : 18000) : 12000);
+      let timeoutCleared = false;
+      const clearRequestTimeout = () => {
+        if (timeoutCleared) return;
+        timeoutCleared = true;
+        clearTimeout(requestTimeout);
+      };
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        const endpoint = isStreamingChat ? "streamGenerateContent?alt=sse" : "generateContent";
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":" + endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify(
-            action === "chat" && model === "gemini-3.5-flash-lite"
-              ? { ...requestBody, generationConfig: { ...((requestBody.generationConfig || {}) as Record<string, unknown>), thinkingConfig: { thinkingLevel: "LOW" } } }
+            action === "chat"
+              ? {
+                  ...requestBody,
+                  generationConfig: {
+                    ...((requestBody.generationConfig || {}) as Record<string, unknown>),
+                    thinkingConfig: { thinkingLevel: chatNeedsDeepReasoning && model !== "gemini-3.5-flash-lite" ? "MEDIUM" : "LOW" },
+                  },
+                }
               : requestBody
           ),
           signal: controller.signal,
         });
+        if (response.ok && isStreamingChat && response.body && response.headers.get("content-type")?.includes("text/event-stream")) {
+          clearRequestTimeout();
+          return new Response(streamGeminiText(response.body, model, () => controller.abort()), {
+            status: 200,
+            headers: {
+              ...corsHeaders,
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "Cache-Control": "no-cache, no-transform",
+              "X-Accel-Buffering": "no",
+            },
+          });
+        }
         const result = await response.json().catch(() => ({}));
         if (response.ok) {
           const output = extractText(result);
@@ -380,7 +500,7 @@ ${source}`;
           await new Promise(resolve => setTimeout(resolve, delay));
         }
       } finally {
-        clearTimeout(requestTimeout);
+        clearRequestTimeout();
       }
     }
   }

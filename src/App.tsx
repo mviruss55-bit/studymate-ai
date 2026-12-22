@@ -2705,9 +2705,58 @@ export default function App() {
     const decoder = new TextDecoder();
     let buffer = '';
     let answer = '';
-    let pending = false;
+    let flushTimer = 0;
     let raf = 0;
-    const flush = () => { raf = 0; pending = false; onText(answer); };
+    let pending = false;
+    const extractChunk = (raw: string) => {
+      if (!raw || raw === '[DONE]') return '';
+      let parsed: any;
+      try { parsed = JSON.parse(raw); }
+      catch { return raw; }
+      if (parsed?.error) throw new Error(String(parsed.error.message || parsed.error));
+      const geminiParts = parsed?.candidates?.[0]?.content?.parts;
+      if (Array.isArray(geminiParts)) {
+        return geminiParts
+          .filter((part: any) => typeof part?.text === 'string' && part.thought !== true)
+          .map((part: any) => part.text)
+          .join('');
+      }
+      return String(
+        parsed.response ??
+        parsed.delta ??
+        parsed.token ??
+        parsed.choices?.[0]?.delta?.content ??
+        parsed.choices?.[0]?.message?.content ??
+        parsed.choices?.[0]?.text ??
+        ''
+      );
+    };
+    const scheduleFlush = () => {
+      if (pending) return;
+      pending = true;
+      // Cap App-wide rerenders at ~30fps instead of repainting for each provider token.
+      flushTimer = window.setTimeout(() => {
+        flushTimer = 0;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          pending = false;
+          onText(answer);
+        });
+      }, 32);
+    };
+    const consumeEvent = (event: string) => {
+      const data = event.split(/\r?\n/)
+        .filter(line => line.startsWith('data:'))
+        .map(line => line.slice(5).replace(/^ /, ''))
+        .join('\n')
+        .trim();
+      if (!data || data === '[DONE]') return;
+      const piece = extractChunk(data);
+      if (piece) {
+        answer += piece;
+        scheduleFlush();
+      }
+    };
     try {
       while (true) {
         const { value, done } = await reader.read();
@@ -2715,33 +2764,24 @@ export default function App() {
         buffer += decoder.decode(value, { stream: true });
         const events = buffer.split(/\r?\n\r?\n/);
         buffer = events.pop() || '';
-        for (const event of events) {
-          const dataLine = event.split(/\r?\n/).find(line => line.startsWith('data:'));
-          if (!dataLine) continue;
-          const raw = dataLine.slice(5).trim();
-          if (!raw || raw === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(raw);
-            const piece = String(parsed.response ?? parsed.delta ?? parsed.token ?? parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '');
-            if (piece) answer += piece;
-          } catch { answer += raw; }
-          if (!pending) {
-            pending = true;
-            raf = requestAnimationFrame(flush);
-          }
-        }
+        for (const event of events) consumeEvent(event);
       }
-      if (buffer.trim()) {
-        const raw = buffer.replace(/^data:\s*/,'').trim();
-        if (raw && raw !== '[DONE]') {
-          try { const parsed = JSON.parse(raw); answer += String(parsed.response ?? parsed.delta ?? parsed.token ?? ''); }
-          catch { answer += raw; }
-        }
-      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeEvent(buffer);
+      if (flushTimer) window.clearTimeout(flushTimer);
       if (raf) cancelAnimationFrame(raf);
+      pending = false;
       if (answer) onText(answer);
+      if (!answer) throw new Error('StudyMate AI returned an empty streamed response. Please try again.');
       return { answer };
+    } catch (error) {
+      if (flushTimer) window.clearTimeout(flushTimer);
+      if (raf) cancelAnimationFrame(raf);
+      pending = false;
+      if (answer) onText(answer);
+      throw error;
     } finally {
+      if (flushTimer) window.clearTimeout(flushTimer);
       if (raf) cancelAnimationFrame(raf);
       reader.releaseLock();
     }
