@@ -2069,7 +2069,7 @@ export default function App() {
                     <span className="home-card-kicker">YOUR LEARNING</span>
                     <h3>My Courses</h3>
                     <p>All your subjects, course materials and learning spaces in one place.</p>
-                    <button type="button" onClick={event => { event.stopPropagation(); navigate('My Courses'); }}>Explore courses <span>→</span></button>
+                    <span className="card-action-label">Explore courses <span aria-hidden="true">→</span></span>
                     <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
@@ -2078,7 +2078,7 @@ export default function App() {
                     <span className="home-card-kicker">STAY ON TRACK</span>
                     <h3>Assignments</h3>
                     <p>Check coursework, presentations, reports and upcoming deadlines.</p>
-                    <button type="button" onClick={event => { event.stopPropagation(); navigate('Assignments'); }}>View deadlines <span>→</span></button>
+                    <span className="card-action-label">View deadlines <span aria-hidden="true">→</span></span>
                     <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
@@ -2087,7 +2087,7 @@ export default function App() {
                     <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
                     <h3>Master Notes</h3>
                     <p>Open a course to read its organised chapters and key ideas.</p>
-                    <button type="button" onClick={event => { event.stopPropagation(); navigate('My Courses'); }}>Browse notes <span>→</span></button>
+                    <span className="card-action-label">Browse notes <span aria-hidden="true">→</span></span>
                     <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
@@ -2096,7 +2096,7 @@ export default function App() {
                     <span className="home-card-kicker">POWERED BY GEMINI</span>
                     <h3>AI Study Room</h3>
                     <p>Get explanations, revision questions and study support based on your notes.</p>
-                    <button type="button" onClick={event => { event.stopPropagation(); navigate('Study Room'); }}>Start studying <span>→</span></button>
+                    <span className="card-action-label">Start studying <span aria-hidden="true">→</span></span>
                     <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
@@ -2159,9 +2159,7 @@ export default function App() {
                           : ''}
                       </p>
                       <small className="muted">Tap anywhere to open your course workspace</small>
-                      <button type="button" onClick={event => { event.stopPropagation(); openCourse(course); }}>
-                        Open workspace <span>→</span>
-                      </button>
+                      <span className="card-action-label">Open workspace <span aria-hidden="true">→</span></span>
                       <span className="home-card-corner" aria-hidden="true">↗</span>
                     </article>
                   ))}
