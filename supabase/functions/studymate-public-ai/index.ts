@@ -358,7 +358,7 @@ Deno.serve(async (req: Request) => {
       if (extractedText.trim()) extractedAttachmentText.push("[Attached document: " + name + "]\n" + extractedText);
       const dataUrl = String(attachment?.dataUrl || "");
       if (dataUrl) {
-        const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/i);
+        const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif|heic|heif)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/i);
         if (!match || match[2].length > 9 * 1024 * 1024) {
           return json({ error: "An attached image or PDF has an unsupported format or is too large." }, 400);
         }
