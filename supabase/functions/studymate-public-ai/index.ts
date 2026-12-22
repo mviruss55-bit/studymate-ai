@@ -203,19 +203,23 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Choose a course with Master Notes first." }, 400);
   }
 
-  const sections = (Array.isArray(body?.sections) ? body.sections : []).slice(0, isChat ? 2 : 12).map((section: any) => ({
+  let sections = (Array.isArray(body?.sections) ? body.sections : []).slice(0, isChat ? 2 : 12).map((section: any) => ({
     title: String(section?.title || section?.sourceTitle || "Course topic").slice(0, 160),
     sourceTitle: String(section?.sourceTitle || section?.title || "Course material").slice(0, 160),
-    sourceExcerpt: String(section?.content || "").slice(0, 3600),
+    content: String(section?.content || section?.sourceExcerpt || "").slice(0, 3600),
   }));
+  const courseId = String(body?.courseId || "").trim();
+  const learnerUserId = String(body?.userId || "").trim();
+  let libraryRetrievalSummary = "No course-library search was performed. Use only the supplied excerpts and be clear about missing course documents.";
+  let courseAssignmentContext = "No separate assignment records were supplied.";
+  let source = JSON.stringify({ courseTitle, courseCode, sections });
   const preferences = body?.studentPreferences && typeof body.studentPreferences === "object" ? body.studentPreferences : {};
   const learningLevel = ["beginner", "intermediate", "advanced"].includes(String(preferences.level)) ? String(preferences.level) : "intermediate";
   const explanationStyle = ["simple", "step-by-step", "examples", "socratic"].includes(String(preferences.explanation)) ? String(preferences.explanation) : "step-by-step";
   const learningGoal = ["understanding", "exam preparation", "assignment support", "quick revision"].includes(String(preferences.goal)) ? String(preferences.goal) : "understanding";
   const detailLevel = ["concise", "balanced", "detailed"].includes(String(preferences.detail)) ? String(preferences.detail) : "balanced";
   const learnerInstruction = `Adapt explanations for a ${learningLevel} learner. Explanation style: ${explanationStyle}. Primary goal: ${learningGoal}. Detail level: ${detailLevel}. Keep important course detail intact.`;
-  const source = JSON.stringify({ courseTitle, courseCode, sections });
-  if (source.length > (isChat ? 10000 : 30000)) return json({ error: "This request contains too much source text. Please ask about a smaller topic." }, 413);
+  if (source.length > (isChat ? 90000 : 30000)) return json({ error: "This request contains too much source text. Please ask about a smaller topic." }, 413);
   let requestBody: Record<string, unknown>;
   let chatNeedsDeepReasoning = false;
   if (action === "chat") {
@@ -227,10 +231,104 @@ Deno.serve(async (req: Request) => {
     const currentCourseContext = courseTitle
       ? `${courseTitle}${courseCode ? ` (${courseCode})` : ""}`
       : "No course is selected. Treat this as general conversation unless the student names a course.";
+    // Fetch course documents from the full StudyMate Library, not only Master Notes.
+    // The database search function verifies the course/user pairing and returns full
+    // assignment briefs plus every chunk from task-relevant lecture documents.
+    if (courseId && learnerUserId) {
+      const retrievalQuery = [
+        question,
+        courseTitle,
+        courseCode,
+        /report|essay|assignment|coursework/i.test(question) ? "assignment brief marking criteria rubric word count deadline report writing references APA 7" : "",
+        /presentation|slides|powerpoint/i.test(question) ? "presentation brief slide deck speaker notes presentation lecture slides" : "",
+        /notes|revision|quiz|explain/i.test(question) ? "lecturer notes key concepts examples definitions revision" : "",
+      ].filter(Boolean).join(" ");
+      try {
+        const { data: libraryChunks, error: libraryError } = await quotaClient.rpc("search_studymate_course_context", {
+          p_course_id: courseId,
+          p_user_id: learnerUserId,
+          p_query: retrievalQuery,
+          p_limit: 36,
+        });
+        if (libraryError) {
+          console.warn("[studymate-ai] Course-library retrieval unavailable; using supplied excerpts.", { message: String(libraryError.message || "").slice(0, 240) });
+          libraryRetrievalSummary = "The course-library search could not be completed. Do not claim to have reviewed an assignment brief or lecturer document that is not present in the supplied excerpts.";
+        } else if (Array.isArray(libraryChunks) && libraryChunks.length) {
+          const documents = new Map<string, { sourceTitle: string; materialType: string; weekLabel: string; chunks: Map<number, string>; totalChunks: number; retrievalGroup: string }>();
+          for (const row of libraryChunks as any[]) {
+            const id = String(row?.source_material_id || "");
+            if (!id) continue;
+            let document = documents.get(id);
+            if (!document) {
+              document = {
+                sourceTitle: String(row?.source_title || "Course material"),
+                materialType: String(row?.material_type || "Course material"),
+                weekLabel: String(row?.week_label || ""),
+                chunks: new Map<number, string>(),
+                totalChunks: Number(row?.chunk_count || 0),
+                retrievalGroup: String(row?.retrieval_group || "relevance_search"),
+              };
+              documents.set(id, document);
+            }
+            document.chunks.set(Number(row?.chunk_index || 0), String(row?.content || ""));
+          }
+          const librarySections = Array.from(documents.values()).map(document => {
+            const orderedChunks = Array.from(document.chunks.entries()).sort((a, b) => a[0] - b[0]);
+            const isComplete = document.totalChunks > 0 && orderedChunks.length === document.totalChunks;
+            return {
+              title: document.sourceTitle,
+              sourceTitle: document.sourceTitle,
+              materialType: document.materialType,
+              weekLabel: document.weekLabel,
+              retrievalGroup: document.retrievalGroup,
+              coverage: isComplete ? "complete source document" : (orderedChunks.length + " of " + document.totalChunks + " chunks retrieved"),
+              content: orderedChunks.map(([index, chunk]) => "[Chunk " + (index + 1) + "]\n" + chunk).join("\n\n"),
+            };
+          });
+          sections = librarySections;
+          const completeDocuments = librarySections.filter(section => section.coverage === "complete source document").length;
+          const assignmentBriefs = librarySections.filter(section => /assignment/i.test(section.materialType));
+          libraryRetrievalSummary = "Live StudyMate Library retrieval succeeded for " + librarySections.length + " source documents (" + libraryChunks.length + " retrieved chunks; " + completeDocuments + " complete documents). " +
+            (assignmentBriefs.length ? "Included " + assignmentBriefs.length + " complete assignment brief(s): " + assignmentBriefs.map(section => section.sourceTitle).join("; ") + ". " : "No assignment brief was found in the retrieved course documents. ") +
+            "Use the supplied documents as the primary authority. Never say the brief or rubric is missing when it is included below.";
+
+          if (/assignment|coursework|assessment|report|essay|presentation|rubric|marking criteria|deadline|submission/i.test(question)) {
+            const { data: assignmentRows, error: assignmentError } = await quotaClient
+              .from("assignments")
+              .select("title, description, due_at, status")
+              .eq("course_id", courseId)
+              .eq("user_id", learnerUserId)
+              .order("due_at", { ascending: true });
+            if (!assignmentError && Array.isArray(assignmentRows) && assignmentRows.length) {
+              courseAssignmentContext = JSON.stringify(assignmentRows.map((row: any) => ({
+                title: String(row?.title || "").slice(0, 180),
+                description: String(row?.description || "").slice(0, 2400),
+                dueAt: row?.due_at || null,
+                status: String(row?.status || "not_started"),
+              })));
+            }
+          }
+          source = JSON.stringify({
+            courseTitle,
+            courseCode,
+            libraryRetrievalSummary,
+            sourceDocuments: librarySections,
+            courseAssignmentRecords: courseAssignmentContext,
+          });
+          if (source.length > 90000) return json({ error: "The retrieved course context is too large for one chat turn. Please narrow the question to a topic or assignment section." }, 413);
+        } else {
+          libraryRetrievalSummary = "The selected course was verified, but no matching documents were found in its searchable StudyMate Library. Do not pretend to have read a brief or rubric. Answer what can be answered generally and identify the missing document.";
+        }
+      } catch (error) {
+        console.warn("[studymate-ai] Course-library retrieval failed; using supplied excerpts.", { message: error instanceof Error ? error.message.slice(0, 240) : "Unknown retrieval error" });
+        libraryRetrievalSummary = "The course-library search was unavailable for this turn. Do not claim to have reviewed documents that were not supplied.";
+      }
+    }
+
     const taskGuidance = /\b(presentation|presenting|slide deck|slides|powerpoint|pptx)\b/i.test(question)
       ? "TASK MODE: PRESENTATION. Build a slide-by-slide plan or draft. Follow the requested slide count, duration, audience and rubric. For each slide provide a clear title, concise on-slide points, useful speaker notes, and a relevant visual or chart suggestion. Keep detailed explanation in speaker notes, not crowded slides. Include an opening, logical flow, conclusion and source slide when appropriate. Never invent data for charts."
       : /\b(written report|report writing|research report|formal report|report)\b/i.test(question)
-        ? "TASK MODE: WRITTEN REPORT. First identify the brief, purpose, audience, word limit, rubric and required structure. Use the lecturer's required structure first. When no structure is supplied, propose suitable sections such as title page, abstract or executive summary, contents, introduction, methodology, literature review or findings, discussion, conclusion, recommendations, references and appendices only where relevant. Keep the report formal and evidence-led. Separate findings from discussion and make recommendations traceable to findings."
+        ? "TASK MODE: WRITTEN REPORT. Inspect the retrieved assignment brief and complete report-writing/reference lectures first. Extract the exact topic, deliverables, structure, word count, rubric, evidence requirements, APA rules and submission details. Do not give a generic report template when those requirements are present. Build the report plan around the lecturer's actual brief, map each requirement to a section, and flag only genuinely missing information. Separate findings from discussion and make recommendations traceable to findings."
         : /\b(essay|academic writing|thesis statement|paragraph structure|written assignment)\b/i.test(question)
           ? "TASK MODE: ACADEMIC WRITING. Help form a focused thesis, coherent argument, logical paragraph sequence, topic sentences, evidence and analysis. Use an appropriate academic register, transitions and a conclusion that answers the question. Do not turn an essay into a report unless the brief asks for a report."
           : /\b(assignment|coursework|assessment|rubric|marking criteria)\b/i.test(question)
@@ -264,7 +362,8 @@ ${taskGuidance}
 
 DELIVERABLE STANDARDS:
 - Assignments: extract the question, deliverables, rubric, word count, deadline, structure and referencing rules from the brief. Make a requirement checklist, outline and then draft or improve the work section by section. Address every part of the question.
-- Written reports: follow the lecturer’s exact format and word allocation. Use a clear purpose, method, evidence/findings, analysis, conclusion and actionable recommendations. Add an executive summary, contents page, appendices or other sections only when required or appropriate to the brief.
+- Written reports: inspect the actual uploaded assignment brief and complete report-writing lecture first. Follow the lecturer's exact topic, section sequence, word allocations, rubric and APA requirements. Do not use a generic template when the brief is available. Map every assessment requirement to the relevant report section and identify the exact evidence expected. Separate findings from discussion and link recommendations to evidence. Add an executive summary, contents page or appendices only when the brief requires them.
+- When an assignment brief or rubric appears in retrieved library sources, never tell the student you do not have the topic or rubric. Read the document context and answer from it. Ask only about information the documents genuinely do not contain.
 - Presentations: make slides readable and concise. Distinguish on-slide wording from speaker notes. Include a logical opening, main points, evidence, conclusion and references. Suggest visuals that genuinely clarify the content; use charts only when real data is available.
 - Notes: create structured topic-based notes from lecturer material, with definitions, explanations, examples, formulas, comparisons, key takeaways and self-check questions. Do not mix assignment briefs into Master Notes.
 - Essays and academic writing: build a clear thesis, focused paragraphs, evidence, critical analysis, transitions and a conclusion that answers the prompt.
@@ -285,7 +384,11 @@ ACADEMIC QUALITY AND SOURCE SAFEGUARDS:
 CONTEXT:
 Learner preferences: ${learnerInstruction}
 CURRENT COURSE: ${currentCourseContext}
-RELEVANT LECTURER EXCERPTS:
+COURSE LIBRARY RETRIEVAL STATUS:
+${libraryRetrievalSummary}
+CURRENT COURSE ASSIGNMENT RECORDS:
+${courseAssignmentContext}
+COMPLETE OR RELEVANT LIBRARY SOURCES:
 ${sections.length ? source : "No lecturer excerpts were supplied. Answer general questions conversationally; ask for course material only when it is genuinely needed."}
 
 FINAL CHECK: answer the actual request, use natural British English, match the required deliverable, obey the supplied brief, and clearly flag unsupported or missing information.
