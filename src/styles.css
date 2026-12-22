@@ -4780,3 +4780,23 @@ body.dark {
 .library-material-card[role="button"]:focus-visible{outline:3px solid rgba(91,145,225,.72);outline-offset:3px;}
 .library-card-action{grid-column:1/-1;justify-self:start;margin-top:4px;pointer-events:none;}
 .library-card-action>svg{flex:0 0 auto;}
+
+
+/* Clear, readable AI-generated Master Notes document */
+.master-notes-ai-actions{display:grid;gap:8px;margin:16px 0 22px;padding:16px;border:1px solid var(--line,rgba(120,140,170,.2));border-radius:18px;background:var(--surface-soft,rgba(120,140,170,.06));}
+.master-notes-ai-actions .primary-button{justify-self:start;display:inline-flex;align-items:center;gap:8px;}
+.master-notes-ai-actions p,.master-notes-ai-generated-note{margin:0;color:var(--muted);font-size:13px;line-height:1.55;}
+.master-notes-ai-document{display:grid;gap:18px;padding:clamp(16px,3vw,28px);margin:20px 0;border:1px solid var(--line,rgba(120,140,170,.2));border-radius:20px;background:var(--surface,rgba(255,255,255,.72));}
+.master-notes-ai-document>h2{margin:0;font-size:clamp(23px,4vw,32px);line-height:1.2;}
+.master-notes-ai-document h3{margin:0 0 9px;font-size:19px;line-height:1.3;}
+.master-notes-ai-document h4{margin:16px 0 7px;font-size:14px;}
+.master-notes-ai-document p,.master-notes-ai-document li{font-size:14px;line-height:1.75;overflow-wrap:anywhere;}
+.master-notes-ai-document ul{padding-left:22px;margin:8px 0;}
+.master-notes-ai-overview,.master-notes-ai-chapter,.master-notes-worked-example,.master-notes-ai-questions{padding:16px;border-radius:15px;background:var(--surface-soft,rgba(120,140,170,.055));}
+.master-notes-ai-chapter{border:1px solid var(--line,rgba(120,140,170,.16));}
+.master-notes-ai-chapter>p:last-child,.master-notes-worked-example p{margin-bottom:0;}
+.master-notes-original-chapters{margin-top:22px;border-top:1px solid var(--line,rgba(120,140,170,.2));padding-top:14px;}
+.master-notes-original-chapters>summary{cursor:pointer;font-weight:700;padding:10px 2px;}
+.master-notes-ai-questions details,.master-notes-ai-document details{padding:12px 0;border-bottom:1px solid var(--line,rgba(120,140,170,.16));}
+.master-notes-ai-questions summary,.master-notes-ai-document details summary{cursor:pointer;font-weight:600;line-height:1.5;}
+@media(max-width:600px){.master-notes-ai-actions .primary-button{width:100%;justify-content:center;}.master-notes-ai-document{padding:14px;border-radius:16px;}.master-notes-ai-document p,.master-notes-ai-document li{font-size:13px;}}
