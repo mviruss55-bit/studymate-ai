@@ -9503,7 +9503,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat-error {
 }
 
 
-/* Restore the original blue-violet 3D StudyMate orb on the movable chat launcher. */
+/* Light-blue and white 3D glass StudyMate chat launcher. */
 .sm-ai-launcher-core {
   position:relative !important; isolation:isolate;
   display:grid !important; place-items:center !important;
@@ -9511,30 +9511,30 @@ html[data-studymate-theme="dark"] .floating-ai-chat-error {
   min-width:50px !important; min-height:50px !important;
   color:#FFFFFF !important; border-radius:50% !important;
   background:
-    radial-gradient(circle at 27% 18%,rgba(255,255,255,.98) 0,rgba(255,255,255,.42) 8%,transparent 27%),
-    radial-gradient(circle at 32% 24%,#B9F4FF 0,#8C9BFF 25%,#8B65F3 52%,#5638B8 76%,#28215F 100%) !important;
-  border:1px solid rgba(255,255,255,.64) !important;
+    radial-gradient(circle at 27% 17%,rgba(255,255,255,1) 0,rgba(255,255,255,.72) 12%,transparent 30%),
+    radial-gradient(circle at 32% 24%,#FFFFFF 0,#DDF7FF 24%,#9DDEFF 52%,#65B9F4 76%,#3988D5 100%) !important;
+  border:1px solid rgba(255,255,255,.88) !important;
   box-shadow:
-    inset 3px 4px 9px rgba(255,255,255,.46),
-    inset -7px -8px 13px rgba(24,17,82,.48),
-    0 0 12px rgba(115,116,255,.42),
-    0 5px 14px rgba(49,42,122,.30) !important;
+    inset 3px 4px 10px rgba(255,255,255,.78),
+    inset -7px -8px 13px rgba(43,116,184,.28),
+    0 0 14px rgba(135,210,255,.52),
+    0 5px 15px rgba(65,139,203,.25) !important;
   transform:translateZ(0) !important;
   transition:transform 220ms cubic-bezier(.22,1,.36,1),filter 220ms ease !important;
 }
 .sm-ai-launcher-core::before {
   content:""; position:absolute; inset:4px 6px 52% 6px; z-index:-1;
-  border-radius:50%; background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,0));
+  border-radius:50%; background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,0));
   filter:blur(2px); pointer-events:none;
 }
 .sm-ai-launcher-core::after {
   content:""; position:absolute; inset:-5px; z-index:-2; border-radius:50%;
-  background:radial-gradient(circle,rgba(128,119,255,.30),rgba(91,165,255,.12) 48%,transparent 72%);
+  background:radial-gradient(circle,rgba(190,237,255,.42),rgba(111,190,245,.16) 48%,transparent 72%);
   filter:blur(7px); pointer-events:none;
 }
 .sm-ai-launcher-core svg {
   width:25px !important; height:25px !important; color:#FFFFFF !important;
-  filter:drop-shadow(0 1px 3px rgba(21,18,74,.55)) !important;
+  filter:drop-shadow(0 1px 3px rgba(36,105,165,.42)) !important;
 }
 .global-ai-chat-bubble:active .sm-ai-launcher-core { transform:scale(.94) !important; }
 @media(prefers-reduced-motion:reduce) {
