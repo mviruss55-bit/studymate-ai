@@ -4985,3 +4985,51 @@ body.dark {
   border-color:rgba(255,255,255,.2);
   box-shadow:0 4px 13px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.16);
 }
+
+
+/* Public classroom manager access */
+.manager-signin-trigger{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:0 14px;border:1px solid var(--line,rgba(120,140,170,.24));
+  border-radius:999px;background:rgba(255,255,255,.72);color:var(--text,#26354c);
+  font:700 12px/1 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer;
+  box-shadow:0 5px 16px rgba(40,60,95,.07),inset 0 1px rgba(255,255,255,.9);
+}
+.manager-signin-trigger svg{width:16px;height:16px}
+.dark .manager-signin-trigger{background:rgba(34,48,69,.82);color:#edf4ff;border-color:rgba(255,255,255,.15)}
+.manager-auth-backdrop{
+  position:fixed;inset:0;z-index:1200;display:grid;place-items:center;
+  padding:20px;background:rgba(13,24,43,.48);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.manager-auth-card{
+  position:relative;width:min(100%,430px);max-height:min(88dvh,720px);overflow:auto;
+  padding:clamp(22px,5vw,32px);border:1px solid rgba(255,255,255,.82);
+  border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(238,244,253,.94));
+  color:#26354c;box-shadow:0 28px 90px rgba(9,20,39,.28),inset 0 1px rgba(255,255,255,.95);
+}
+.manager-auth-close{
+  position:absolute;top:14px;right:14px;width:36px;height:36px;border:0;border-radius:50%;
+  background:rgba(120,140,170,.12);color:inherit;font-size:25px;line-height:1;cursor:pointer;
+}
+.manager-auth-kicker{display:block;margin-bottom:18px;color:#5d79a5;font-size:10px;font-weight:850;letter-spacing:.15em}
+.manager-auth-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:14px;border-radius:16px;background:linear-gradient(145deg,#e7f0ff,#d8e5fb);color:#416bb0}
+.manager-auth-card h2{margin:0 0 8px;font-size:25px;letter-spacing:-.035em}
+.manager-auth-card>p{margin:0 0 20px;color:#69788f;font-size:13px;line-height:1.6}
+.manager-auth-form{display:grid;gap:9px}
+.manager-auth-form label{margin-top:7px;font-size:12px;font-weight:750}
+.manager-auth-form input{width:100%;min-height:46px;padding:0 13px;border:1px solid rgba(107,129,162,.25);border-radius:13px;background:rgba(255,255,255,.9);color:#26354c;font:500 14px 'DM Sans',sans-serif;outline:none}
+.manager-auth-form input:focus{border-color:#7fa2dc;box-shadow:0 0 0 3px rgba(95,139,205,.14)}
+.manager-auth-form button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:47px;margin-top:10px;border:0;border-radius:14px;background:linear-gradient(135deg,#376fc0,#4f8ad4);color:white;font:750 13px 'DM Sans',sans-serif;cursor:pointer}
+.manager-auth-form button:disabled{opacity:.65;cursor:wait}
+.manager-auth-message{margin:14px 0 0!important;padding:10px 12px;border-radius:12px;background:rgba(202,82,82,.08);color:#a13f4b!important;font-size:12px!important;line-height:1.5}
+.manager-auth-card>small{display:block;margin-top:16px;color:#78869a;font-size:11px;text-align:center}
+.dark .manager-auth-card{background:linear-gradient(150deg,rgba(34,48,69,.98),rgba(20,32,50,.98));color:#eef4ff;border-color:rgba(255,255,255,.15)}
+.dark .manager-auth-card>p,.dark .manager-auth-card>small{color:#aab9ce}
+.dark .manager-auth-form input{background:rgba(12,22,37,.72);border-color:rgba(255,255,255,.16);color:#f1f5fb}
+@media(max-width:480px){
+  .manager-signin-trigger{width:39px;height:39px;min-height:39px;padding:0;border-radius:50%}
+  .manager-signin-trigger span{display:none}
+  .manager-auth-backdrop{padding:12px;align-items:center}
+  .manager-auth-card{border-radius:22px;padding:24px 20px}
+}
