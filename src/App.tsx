@@ -985,6 +985,32 @@ export default function App() {
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
+  const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
+    try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
+  });
+  const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
+  useEffect(() => {
+    if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
+  }, [aiBubblePosition]);
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const drag = aiBubbleDrag.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+      if (!drag.moved) return;
+      setAiBubblePosition({ x: Math.max(8, Math.min(window.innerWidth - 66, drag.originX + dx)), y: Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy)) });
+    };
+    const up = (event: PointerEvent) => {
+      if (aiBubbleDrag.current?.pointerId === event.pointerId) { aiBubbleDrag.current = null; setAiBubbleDragging(false); }
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  }, []);
+
   const [studyPreferences, setStudyPreferences] = useState(() => {
     const defaults = { level: 'intermediate', explanation: 'step-by-step', goal: 'understanding', detail: 'balanced' };
     try {
@@ -3531,15 +3557,23 @@ export default function App() {
 
             <button
               type="button"
-              className="master-notes-ai-bubble global-ai-chat-bubble"
+              className={`master-notes-ai-bubble global-ai-chat-bubble${aiBubbleDragging ? ' dragging' : ''}`}
+              style={aiBubblePosition ? { left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
+              onPointerDown={event => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                aiBubbleDrag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
+                setAiBubbleDragging(false);
+              }}
+              onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
               onClick={() => {
+                if (aiBubbleDrag.current?.moved) { aiBubbleDrag.current = null; setAiBubbleDragging(false); return; }
                 if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
                 setAiChatBubbleOpen(open => !open);
               }}
               aria-expanded={aiChatBubbleOpen}
               aria-controls="studymate-floating-chat"
               aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
-              title="Ask StudyMate AI from anywhere"
+              title="Drag to move · tap to chat"
             >
               <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
             </button>
