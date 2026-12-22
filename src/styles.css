@@ -10281,3 +10281,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   .master-notes-chapter-heading{align-items:flex-start}
   .master-notes-chapter-heading .master-notes-chapter-ai{min-height:32px;padding:6px 8px;font-size:10px}
 }
+
+.sm-ai-header-memory{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:#6882a5;font-size:9px;font-weight:650;opacity:.9}
+.sm-ai-header-memory:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#52a487}
+.dark .sm-ai-header-memory{color:#a8bedb}
