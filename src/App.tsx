@@ -264,7 +264,7 @@ function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
     .replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december)(\d{4})\b/gi, '$1 $2')
     .replace(/due\s*dat\s*e?s?/gi, 'due date')
     .replace(/\s+/g, ' ');
-  const headingPattern = /\b(?:due dates?|assignment due|submission dates?|submission deadline|deadline|submit by|due on|due)\b\s*[:\-]?/i;
+  const headingPattern = /\b(?:due dates?|assignment due|submission dates?|submission deadline|exam dates?|examination dates?|mid.?term dates?|test dates?|date of (?:the )?(?:exam|examination|test)|exam timetable|examination timetable|deadline|submit by|scheduled for|due on|due)\b\s*[:\-]?/i;
   const heading = headingPattern.exec(normalizedText);
   if (!heading) return [];
   const start = heading.index + heading[0].length;
