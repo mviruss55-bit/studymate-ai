@@ -452,6 +452,8 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [session, setSession] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [isManager, setIsManager] = useState(false);
+  const [managerSignInOpen, setManagerSignInOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
@@ -475,16 +477,16 @@ export default function App() {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
 
     const [coursesResult, materialsResult, assignmentsResult, notesResult] = await Promise.all([
-      supabase.from('courses').select('id, title, course_code, description, source').eq('user_id', targetUserId),
+      supabase.from('courses').select('id, title, course_code, description, source'),
       supabase.from('course_materials')
         .select('id, course_id, title, material_type, week_label, content_text, processing_status, processing_error, detected_metadata')
-        .eq('user_id', targetUserId),
+        ,
       supabase.from('assignments')
         .select('id, course_id, source_material_id, title, description, due_at, status')
-        .eq('user_id', targetUserId),
+        ,
       supabase.from('master_notes')
         .select('id, course_id, title, body, revision')
-        .eq('user_id', targetUserId)
+        
     ]);
     if (coursesResult.error) throw coursesResult.error;
     if (materialsResult.error) throw materialsResult.error;
@@ -508,7 +510,7 @@ export default function App() {
       const courseMatch = detectCourseMatch(material.title || '', text, courses);
       if (courseMatch.course && courseMatch.course.id !== material.course_id) {
         const { error } = await supabase.from('course_materials').update({ course_id: courseMatch.course.id })
-          .eq('id', material.id).eq('user_id', targetUserId);
+          .eq('id', material.id);
         if (error) throw error;
         material.course_id = courseMatch.course.id;
         coursesCorrected++;
@@ -527,7 +529,7 @@ export default function App() {
               : detectedType === 'Past paper' ? 'past_paper'
               : 'learning_material'
           }
-        }).eq('id', material.id).eq('user_id', targetUserId);
+        }).eq('id', material.id);
         if (error) throw error;
         material.material_type = detectedType;
         material.detected_metadata = {
@@ -548,7 +550,7 @@ export default function App() {
             /recovered from the original uploaded assignment brief|deadline extracted from the original brief|automatically recovered from an uploaded assessment document|possible deadline was found in the uploaded brief|official deadline could not be confirmed from the extracted text/i.test(description);
           if (!generatedFromBrief) continue;
           const { error } = await supabase.from('assignments').delete()
-            .eq('id', linkedRow.id).eq('user_id', targetUserId);
+            .eq('id', linkedRow.id);
           if (error) throw error;
           const index = assignmentRows.findIndex(row => row.id === linkedRow.id);
           if (index >= 0) assignmentRows.splice(index, 1);
@@ -577,7 +579,7 @@ export default function App() {
         const { error } = await supabase.from('assignments').update({
           ...(needsCourse ? { course_id: material.course_id } : {}),
           ...(needsDescription ? { description: baseDescription } : {})
-        }).eq('id', linkedRow.id).eq('user_id', targetUserId);
+        }).eq('id', linkedRow.id);
         if (error) throw error;
         if (needsCourse) linkedRow.course_id = material.course_id;
         if (needsDescription) linkedRow.description = baseDescription;
@@ -633,7 +635,7 @@ export default function App() {
               ...(!candidate.source_material_id ? { source_material_id: material.id } : {}),
               ...(needsTitle && candidate.id === linkedAssignment?.id ? { title: taskTitle } : {}),
               ...(needsDescription ? { description: baseDescription } : {})
-            }).eq('id', candidate.id).eq('user_id', targetUserId);
+            }).eq('id', candidate.id);
             if (error) throw error;
             if (needsDate) candidate.due_at = deadline.dueAt;
             if (needsCourse) candidate.course_id = material.course_id;
@@ -694,7 +696,7 @@ export default function App() {
       const { error } = await supabase.from('master_notes').update({
         body: cleanedBody,
         revision: (note.revision || 0) + 1
-      }).eq('id', note.id).eq('user_id', targetUserId);
+      }).eq('id', note.id);
       if (error) throw error;
       note.body = cleanedBody;
       note.revision = (note.revision || 0) + 1;
@@ -715,7 +717,7 @@ export default function App() {
       if (existingNote) {
         const { error } = await supabase.from('master_notes').update({
           body: noteBody, revision: (existingNote.revision || 0) + 1
-        }).eq('id', existingNote.id).eq('user_id', targetUserId);
+        }).eq('id', existingNote.id);
         if (error) throw error;
         existingNote.body = noteBody;
         existingNote.revision = (existingNote.revision || 0) + 1;
@@ -737,7 +739,12 @@ export default function App() {
     return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded, notesRebuilt };
   }
   async function refreshWorkspace() {
-    if (!userId || refreshing) return;
+    if (refreshing) return;
+    if (!isManager || !userId) {
+      setSyncRevision(value => value + 1);
+      setRefreshMessage('Shared classroom refreshed.');
+      return;
+    }
     setRefreshing(true);
     setRefreshMessage('Checking your documents and organising your workspace…');
     setWorkspaceError('');
@@ -900,7 +907,7 @@ export default function App() {
 
   // Restore and monitor the Supabase login session.
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) { setAuthReady(true); return; }
 
     let mounted = true;
     let authEventReceived = false;
@@ -940,6 +947,20 @@ export default function App() {
     };
   }, []);
 
+  // Verify manager permissions with the protected database function.
+  useEffect(() => {
+    if (!supabase || !session || !userId) { setIsManager(false); return; }
+    let cancelled = false;
+    supabase.rpc('is_studymate_manager').then(({ data, error }) => {
+      if (!cancelled) setIsManager(!error && data === true);
+    }).catch(() => { if (!cancelled) setIsManager(false); });
+    return () => { cancelled = true; };
+  }, [session, userId]);
+
+  useEffect(() => {
+    if (page === 'Settings' && !isManager) setPage('Home');
+  }, [page, isManager]);
+
   // Close the profile menu when the user taps outside it or presses Escape.
   useEffect(() => {
     if (!profileOpen) return;
@@ -969,10 +990,9 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [authNotification]);
 
-  // Load only the signed-in student's courses.
-  // Supabase RLS enforces ownership.
+  // Load shared classroom courses without requiring a student account.
   useEffect(() => {
-    if (!supabase || !userId) {
+    if (!supabase || !authReady) {
       setCourses([]);
       return;
     }
@@ -1009,12 +1029,12 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [userId, syncRevision]);
+  }, [authReady, userId, syncRevision]);
 
 
   async function createManualCourse(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !userId || !newCourseTitle.trim()) return;
+    if (!supabase || !isManager || !userId || !newCourseTitle.trim()) return;
     setCreatingCourse(true);
     setUploadMessage('');
     const { data, error } = await supabase.from('courses').insert({
@@ -1068,7 +1088,7 @@ export default function App() {
   }
 
   async function uploadSingleLibraryFile(file: File): Promise<boolean> {
-    if (!supabase || !userId) return false;
+    if (!supabase || !isManager || !userId) return false;
     const extension = file.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return false; }
     const supportedMimeTypes: Record<string, string> = {
@@ -1256,13 +1276,13 @@ export default function App() {
       setProcessingStep('');
     }
   }
-  async function openLibraryFile(storagePath: string) {
-    if (!supabase) return;
+  async function openLibraryFile(materialId: string) {
+    if (!supabase || !materialId) return;
     const newWindow = window.open('about:blank', '_blank');
-    const { data, error } = await supabase.storage.from('studymate-files').createSignedUrl(storagePath, 60);
+    const { data, error } = await supabase.functions.invoke('studymate-public-file', { body: { materialId } });
     if (error || !data?.signedUrl) {
       newWindow?.close();
-      setUploadMessage(error?.message || 'Could not open this file.');
+      setUploadMessage(data?.error || error?.message || 'Could not open this course document.');
       return;
     }
     if (newWindow) {
@@ -1297,7 +1317,7 @@ export default function App() {
 
   // Load the selected course's own content.
   useEffect(() => {
-    if (!supabase || !userId || !selectedCourseId) return;
+    if (!supabase || !authReady || !selectedCourseId) return;
 
     let cancelled = false;
 
@@ -1310,30 +1330,30 @@ export default function App() {
         await Promise.all([
           supabase
             .from('assignments')
-            .select('id, title, description, due_at, status, source_material_id, course_materials(title, storage_path)')
+            .select('id, title, description, due_at, status, source_material_id, course_materials(title)')
             .eq('course_id', selectedCourseId)
-            .eq('user_id', userId)
+            
             .order('due_at', { ascending: true }),
 
           supabase
             .from('tutorials')
             .select('id, title, instructions, week_label, due_at, status')
             .eq('course_id', selectedCourseId)
-            .eq('user_id', userId)
+            
             .order('created_at', { ascending: true }),
 
           supabase
             .from('course_materials')
             .select('id, title, material_type, week_label, content_text, created_at')
             .eq('course_id', selectedCourseId)
-            .eq('user_id', userId)
+            
             .order('created_at', { ascending: true }),
 
           supabase
             .from('master_notes')
             .select('id, title, body, revision, updated_at')
             .eq('course_id', selectedCourseId)
-            .eq('user_id', userId)
+            
             .maybeSingle()
         ]);
 
@@ -1371,12 +1391,12 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [userId, selectedCourseId, syncRevision]);
+  }, [authReady, userId, selectedCourseId, syncRevision]);
 
   // Automatically re-check saved uploads after sign-in so older notes and assessments. This is a one-time per-user pass.
   // are classified and placed into their correct course folders without a manual refresh.
   useEffect(() => {
-    if (!supabase || !userId || autoOrganizedUserRef.current === userId) return;
+    if (!supabase || !isManager || !userId || autoOrganizedUserRef.current === userId) return;
     autoOrganizedUserRef.current = userId;
     let cancelled = false;
     reconcileWorkspaceData(userId).then(result => {
@@ -1392,11 +1412,11 @@ export default function App() {
       }
     });
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, isManager]);
 
-  // Load current records and keep deadline reminders live while Home/Assignments is open.
+  // Load shared records and keep deadline reminders live while Home/Assignments is open.
   useEffect(() => {
-    if (!supabase || !userId || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
+    if (!supabase || !authReady || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
     let cancelled = false;
     let assignmentFetchInProgress = false;
     let assignmentRefreshQueued = false;
@@ -1414,8 +1434,8 @@ export default function App() {
       try {
         const { data, error } = await supabase
           .from('assignments')
-          .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
-          .eq('user_id', userId)
+          .select('id, title, description, due_at, status, course_id, source_material_id, courses(title), course_materials(title)')
+          
           .order('due_at', { ascending: true, nullsFirst: false });
         if (!cancelled) {
           if (error) setWorkspaceError('Could not refresh saved deadlines: ' + error.message);
@@ -1443,8 +1463,8 @@ export default function App() {
       setWorkspaceError('');
       const { data, error } = await supabase
         .from('course_materials')
-        .select('id, title, material_type, week_label, source_url, storage_path, content_text, processing_status, processing_error, course_id, courses(title)')
-        .eq('user_id', userId)
+        .select('id, title, material_type, week_label, source_url, content_text, processing_status, course_id, courses(title)')
+        
         .order('created_at', { ascending: false });
       if (cancelled) return;
       if (error) setWorkspaceError(error.message);
@@ -1455,12 +1475,11 @@ export default function App() {
     if (page === 'Home' || page === 'Assignments') {
       loadAssignments(true);
       const channel = supabase
-        .channel('studymate-deadline-sync-' + userId)
+        .channel('studymate-deadline-sync-public')
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
           table: 'assignments',
-          filter: 'user_id=eq.' + userId
         }, () => { void loadAssignments(false); })
         .subscribe();
 
@@ -1482,11 +1501,11 @@ export default function App() {
 
     loadLibrary();
     return () => { cancelled = true; };
-  }, [userId, page, syncRevision]);
+  }, [authReady, userId, page, syncRevision]);
 
   // Load the student's saved Master Notes for the self-guided revision room.
   useEffect(() => {
-    if (!supabase || !userId || page !== 'Study Room') return;
+    if (!supabase || !authReady || page !== 'Study Room') return;
     let cancelled = false;
     async function loadStudyRoomNotes() {
       if (!supabase) return;
@@ -1495,7 +1514,7 @@ export default function App() {
       const { data, error } = await supabase
         .from('master_notes')
         .select('id, course_id, title, body, revision')
-        .eq('user_id', userId);
+        ;
       if (cancelled) return;
       if (error) {
         setStudyRoomError(error.message);
@@ -1508,7 +1527,7 @@ export default function App() {
     }
     loadStudyRoomNotes();
     return () => { cancelled = true; };
-  }, [userId, page, syncRevision]);
+  }, [authReady, userId, page, syncRevision]);
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
   const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
@@ -1558,7 +1577,7 @@ export default function App() {
   }
 
   async function generateMasterNotesDocument() {
-    if (!supabase || !selectedCourse || !masterNotes || !(masterNotes.body?.sections?.length)) return;
+    if (!supabase || !isManager || !selectedCourse || !masterNotes || !(masterNotes.body?.sections?.length)) return;
     setMasterGuideLoading(true);
     setMasterGuideError('');
     try {
@@ -1721,66 +1740,31 @@ export default function App() {
     }
   }
 
-  async function auth(mode: 'in' | 'up') {
-    if (!supabase) {
-      setMessage('Supabase is not configured yet.');
-      return;
-    }
-
-    if (!email || !password) {
-      setMessage('Please enter your email and password.');
-      return;
-    }
-
+  async function auth(_mode: 'in' | 'up' = 'in') {
+    if (!supabase) { setMessage('StudyMate backend is not configured.'); return; }
+    if (!email || !password) { setMessage('Enter your manager email and password.'); return; }
     setLoading(true);
     setMessage('');
-
     try {
-      const result =
-        mode === 'in'
-          ? await supabase.auth.signInWithPassword({ email, password })
-          : await supabase.auth.signUp({ email, password });
-
-      if (result.error) {
-        setMessage(result.error.message);
-        return;
-      }
-
-      if (mode === 'up') {
-        // Always return newly registered students to the sign-in screen.
-        // If email confirmation is disabled and Supabase creates a session,
-        // sign out so registration does not skip the sign-in step.
-        if (result.data.session) {
-          await supabase.auth.signOut();
-        }
-
+      const result = await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) { setMessage(result.error.message); return; }
+      const { data: managerAccess, error: managerError } = await supabase.rpc('is_studymate_manager');
+      if (managerError || managerAccess !== true) {
+        await supabase.auth.signOut();
         setSession(false);
         setUserId(null);
-        setAuthMode('in');
-        setPassword('');
-        const confirmationRequested =
-          !!result.data.user &&
-          !result.data.session &&
-          (result.data.user.identities === undefined || result.data.user.identities.length > 0);
-
-        const emailVerificationNotEnabled = !!result.data.user && !!result.data.session;
-
-        setMessage(
-          confirmationRequested
-            ? 'Your account has been created and a verification email has been requested. Check your inbox and spam folder, verify your email, then sign in.'
-            : emailVerificationNotEnabled
-              ? 'Your account was created, but email verification is not enabled for this app. No verification email was sent. Please ask the StudyMate administrator to enable email confirmations in Supabase Auth.'
-              : 'This email may already be registered. Try signing in or use password recovery.'
-        );
-        if (result.data.user) setAuthNotification(true);
-      } else {
-        setMessage('Signed in successfully.');
+        setUserEmail('');
+        setIsManager(false);
+        setMessage('This account is not authorised to manage StudyMate. The public classroom remains available without signing in.');
+        return;
       }
+      setIsManager(true);
+      setManagerSignInOpen(false);
+      setPassword('');
+      setMessage('');
     } catch {
-      setMessage('Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+      setMessage('Could not verify manager access. Please try again.');
+    } finally { setLoading(false); }
   }
 
   async function signInWithProvider(provider: 'google' | 'apple') {
@@ -1807,24 +1791,24 @@ export default function App() {
   }
 
   async function updateAssignmentStatus(id: string, status: string) {
-    if (!supabase) return;
-    const { error } = await supabase.from('assignments').update({ status }).eq('id', id).eq('user_id', userId);
+    if (!supabase || !isManager) return;
+    const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
     if (error) { setWorkspaceError(`Could not update assignment: ${error.message}`); return; }
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
     setAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
   }
 
   async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
-    if (!supabase) return;
+    if (!supabase || !isManager) return;
     const due_at = dateValue ? new Date(dateValue + 'T23:59:00').toISOString() : null;
-    const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id).eq('user_id', userId);
+    const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id);
     if (error) { setWorkspaceError(`Could not update deadline: ${error.message}`); return; }
     setAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
   }
 
   async function saveProfile() {
-    if (!supabase || !userId) return;
+    if (!supabase || !isManager || !userId) return;
     setProfileSaving(true);
     setProfileMessage('');
     const { error } = await supabase.from('profiles').upsert({
@@ -1854,6 +1838,7 @@ export default function App() {
     if (!supabase) return;
 
     await supabase.auth.signOut();
+    setIsManager(false);
     setPage('Home');
     setSelectedCourseId(null);
   }
@@ -1901,134 +1886,6 @@ export default function App() {
     );
   }
 
-  if (!session) {
-    return (
-      <div className="auth-screen">
-        {authNotification && (
-          <button
-            type="button"
-            className="ios-auth-notification"
-            onClick={() => setAuthNotification(false)}
-            role="status"
-            aria-live="polite"
-            aria-label="Confirmation email notification. Dismiss."
-          >
-            <span className="ios-notification-icon"><GraduationCap size={21} /></span>
-            <span className="ios-notification-copy">
-              <span className="ios-notification-topline">
-                <b>StudyMate AI</b><small>NOW</small>
-              </span>
-              <strong>{authNotification && message.includes('No verification email was sent') ? 'Email verification needs setup' : 'Check your email for verification'}</strong>
-              <span>{message}</span>
-            </span>
-            <span className="ios-notification-check">✓</span>
-          </button>
-        )}
-        <div className="auth-glow auth-glow-one" />
-        <div className="auth-glow auth-glow-two" />
-        <div className="auth-layout">
-          <section className="auth-welcome">
-            <div className="auth-brand">
-              <div className="auth-brandmark"><GraduationCap size={27} /></div>
-              <span>StudyMate <b>AI</b></span>
-            </div>
-            <div className="auth-welcome-copy">
-              <span className="auth-kicker">YOUR PERSONAL LEARNING SPACE</span>
-              <h1>Make every study session<br /><em>count.</em></h1>
-              <p>Bring your courses, assignments and study tools together in one calm, organised space.</p>
-              <div className="auth-feature"><BookOpen size={17} /> Your courses, all in one place</div>
-              <div className="auth-feature"><Sparkles size={17} /> A smarter way to study</div>
-            </div>
-            <span className="auth-footnote">Built for focused learning · Zikura students</span>
-          </section>
-
-          <section className="auth-panel-wrap">
-            <div className="auth-panel">
-              <div className="auth-panel-heading">
-                <span className="auth-panel-icon"><LogIn size={21} /></span>
-                <div>
-                  <h2>{authMode === 'in' ? 'Welcome back' : 'Create your account'}</h2>
-                  <p>{authMode === 'in' ? 'Sign in to continue to StudyMate AI.' : 'Set up your personal StudyMate account.'}</p>
-                </div>
-              </div>
-
-              <div className="auth-tabs" role="tablist" aria-label="Account access">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authMode === 'in'}
-                  className={authMode === 'in' ? 'active' : ''}
-                  onClick={() => { setAuthMode('in'); setMessage(''); }}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={authMode === 'up'}
-                  className={authMode === 'up' ? 'active' : ''}
-                  onClick={() => { setAuthMode('up'); setMessage(''); }}
-                >
-                  Create account
-                </button>
-              </div>
-
-
-              <form className="auth-form" onSubmit={event => { event.preventDefault(); auth(authMode); }}>
-                <label htmlFor="study-email">Email address</label>
-                <input
-                  id="study-email"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  placeholder="you@example.com"
-                  type="email"
-                  autoComplete="email"
-                  required
-                />
-
-                <div className="auth-password-label">
-                  <label htmlFor="study-password">Password</label>
-                </div>
-                <input
-                  id="study-password"
-                  value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  placeholder="Enter your password"
-                  type="password"
-                  autoComplete={authMode === 'in' ? 'current-password' : 'new-password'}
-                  minLength={6}
-                  required
-                />
-
-                <button className="auth-submit" type="submit" disabled={loading}>
-                  {loading
-                    ? 'Please wait…'
-                    : authMode === 'in'
-                    ? 'Sign in'
-                    : 'Create account'}
-                  {!loading && <LogIn size={15} aria-hidden="true" />}
-                </button>
-              </form>
-
-              {message && <div className="auth-message" role="status">{message}</div>}
-
-              <p className="auth-switch">
-                {authMode === 'in' ? "Don't have an account?" : 'Already have an account?'}
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode(authMode === 'in' ? 'up' : 'in'); setMessage(''); }}
-                >
-                  {authMode === 'in' ? 'Create account' : 'Sign in'}
-                </button>
-              </p>
-              <p className="auth-privacy">Your account and study data are private to you.</p>
-            </div>
-          </section>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className={dark ? 'app dark' : 'app'}>
 
@@ -2045,7 +1902,7 @@ export default function App() {
 
         <div className="navlabel">WORKSPACE</div>
 
-        {nav.map(item => (
+        {nav.filter(item => item.name !== 'Settings' || isManager).map(item => (
           <button
             key={item.name}
             className={activeNavPage === item.name ? 'navitem active' : 'navitem'}
@@ -2097,6 +1954,7 @@ export default function App() {
             {dark ? <Sun /> : <Moon />}
           </button>
 
+          {isManager ? (
           <div className="profile-area" ref={profileAreaRef}>
             <button
               className="profile"
@@ -2124,6 +1982,11 @@ export default function App() {
               </div>
             )}
           </div>
+          ) : (
+            <button className="manager-signin-trigger" type="button" onClick={() => { if (session) void signOut(); setEmail(''); setPassword(''); setMessage(''); setManagerSignInOpen(true); }} aria-label="Manager sign in" title="Manager sign in">
+              <LogIn size={17} /><span>Manager sign in</span>
+            </button>
+          )}
         </header>
 
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
@@ -2409,13 +2272,13 @@ export default function App() {
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
-                      <div className="master-notes-ai-actions">
+                      {isManager && <div className="master-notes-ai-actions">
                         <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
                           {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? 'Regenerate study notes with Gemini' : 'Create proper study notes with Gemini'}</>}
                         </button>
                         <p>Turns lecturer materials into connected explanations, examples, key concepts and revision questions. Original sources stay available below.</p>
                         {masterGuideError && <div className="notice error">{masterGuideError}</div>}
-                      </div>
+                      </div>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
@@ -2651,6 +2514,8 @@ export default function App() {
                   <div><h2>Your lecture library</h2><p>Upload and organise your study materials by course.</p></div>
                   <span className="pill">{libraryMaterials.length} materials</span>
                 </div>
+{isManager && (
+                  <>
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
@@ -2734,6 +2599,9 @@ export default function App() {
                     <label>Course code (optional)<input className="settings-input" value={newCourseCode} onChange={event => setNewCourseCode(event.target.value)} placeholder="e.g. HRM101" maxLength={40} /></label>
                     <button type="submit" className="primary-button" disabled={creatingCourse || !newCourseTitle.trim()}>{creatingCourse ? 'Creating…' : 'Create course'}</button>
                   </form>
+                )}
+
+                  </>
                 )}
                 <div className="library-search-row">
                   <label className="library-search"><Search size={17} /><input value={librarySearch} onChange={event => setLibrarySearch(event.target.value)} placeholder="Search your documents…" /></label>
@@ -2896,6 +2764,26 @@ export default function App() {
         </section>
       </main>
 
+      {managerSignInOpen && (
+        <div className="manager-auth-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setManagerSignInOpen(false); setMessage(''); } }}>
+          <section className="manager-auth-card" role="dialog" aria-modal="true" aria-labelledby="manager-auth-title">
+            <button type="button" className="manager-auth-close" onClick={() => { setManagerSignInOpen(false); setMessage(''); }} aria-label="Close manager sign in">×</button>
+            <span className="manager-auth-kicker">STUDYMATE ADMINISTRATION</span>
+            <div className="manager-auth-icon"><ShieldCheck size={22} /></div>
+            <h2 id="manager-auth-title">Manager sign in</h2>
+            <p>Students can use the classroom without an account. Sign in here only to manage courses, uploads and Master Notes.</p>
+            <form className="manager-auth-form" onSubmit={event => { event.preventDefault(); void auth('in'); }}>
+              <label htmlFor="manager-email">Manager email</label>
+              <input id="manager-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
+              <label htmlFor="manager-password">Password</label>
+              <input id="manager-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
+              <button type="submit" disabled={loading}>{loading ? 'Verifying access…' : 'Sign in securely'} <LogIn size={16} /></button>
+            </form>
+            {message && <p className="manager-auth-message" role="status">{message}</p>}
+            <small>Only the two authorised managers can sign in.</small>
+          </section>
+        </div>
+      )}
       {selectedAssignment && (
         <div className="assignment-modal-backdrop" role="presentation" onMouseDown={event => {
           if (event.target === event.currentTarget) setSelectedAssignmentId(null);
@@ -2914,11 +2802,12 @@ export default function App() {
               <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(selectedAssignment.due_at)}</b></div>
               <div className="assignment-detail-row"><span>Deadline status</span><b>{assignmentDeadlineState(selectedAssignment.due_at, selectedAssignment.status)}</b></div>
               {selectedAssignment.description && <p className="assignment-modal-description">{selectedAssignment.description}</p>}
-              {selectedAssignment.course_materials?.storage_path && (
-                <button type="button" className="secondary-button" onClick={() => openLibraryFile(selectedAssignment.course_materials.storage_path)}>
+              {selectedAssignment.source_material_id && (
+                <button type="button" className="secondary-button" onClick={() => openLibraryFile(selectedAssignment.source_material_id)}>
                   <Download size={16} /> Open original assignment brief
                 </button>
               )}
+              {isManager ? (
               <label className="settings-label">Correct deadline
                 <input className="settings-input" type="date" value={selectedAssignment.due_at ? new Date(selectedAssignment.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(selectedAssignment.id, event.target.value)} />
               </label>
@@ -2929,13 +2818,14 @@ export default function App() {
                 <option value="submitted">Submitted</option>
                 <option value="completed">Completed</option>
               </select>
+              ) : <p className="muted">Deadlines and assessment status are maintained by the StudyMate managers.</p>}
             </div>
           </section>
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
-        {mobileNav.map(item => (
+        {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
           <button
             key={item.name}
             type="button"
