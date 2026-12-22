@@ -2714,7 +2714,7 @@ export default function App() {
       role: item?.role === 'assistant' ? 'assistant' : 'user',
       content: String(item?.content || '').slice(0, 700)
     })).filter(item => item.content.trim());
-    const safePayload = { ...payload, message: messageText.slice(0, 4000), sections: compactSections, history: compactHistory, stream: true };
+    const safePayload: Record<string, unknown> = { ...payload, message: messageText.slice(0, 4000), sections: compactSections, history: compactHistory, stream: true };
     // Verify course-library ownership server-side. The current Supabase session
     // is read from the client's auth store; greetings keep the zero-session fast path.
     let bearerToken = supabaseAnonKey;
