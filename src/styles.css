@@ -4497,3 +4497,40 @@ body.dark {
   .home-actions-stack .tile,
   .course-picker-stack .tile { min-height: 88px; }
 }
+
+
+/* Library's virtual folders keep uploaded documents and assessments organised. */
+.library-folder-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 14px;
+}
+.library-folder-tabs button {
+  appearance: none;
+  border: 1px solid rgba(135,153,183,.3);
+  border-radius: 999px;
+  padding: 9px 13px;
+  color: var(--text);
+  background: rgba(255,255,255,.52);
+  font: 600 12px 'DM Sans',sans-serif;
+  cursor: pointer;
+}
+.library-folder-tabs button.active {
+  border-color: rgba(93,123,183,.55);
+  background: rgba(112,145,207,.17);
+  box-shadow: inset 0 1px rgba(255,255,255,.6);
+}
+.dark .library-folder-tabs button {
+  color: #e7edf8;
+  border-color: rgba(255,255,255,.14);
+  background: rgba(255,255,255,.06);
+}
+.dark .library-folder-tabs button.active {
+  background: rgba(112,145,207,.22);
+  border-color: rgba(140,170,225,.42);
+}
+@media (max-width: 640px) {
+  .library-folder-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .library-folder-tabs button { min-height: 42px; padding: 8px 10px; text-align: left; }
+}
