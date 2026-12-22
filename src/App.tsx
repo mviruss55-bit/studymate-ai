@@ -126,7 +126,6 @@ function detectMaterialType(fileName: string, text = ''): string {
   return 'Reading material';
 }
 
-function detectAssignmentKind(
 function detectAssignmentKind(title = '', description = ''): string {
   const titleValue = title.toLowerCase();
   // A component's own title is more reliable than a brief description that may list several tasks.
@@ -194,7 +193,6 @@ function isMasterNotesMaterialType(materialType: string, title = '', text = ''):
   return notesByName || notesByType || slidesByType || lectureContent;
 }
 
-function detectWeekLabel(
 function detectWeekLabel(fileName: string, text = ''): string | null {
   return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
 }
