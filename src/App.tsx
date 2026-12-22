@@ -2064,40 +2064,40 @@ export default function App() {
 
                 <div className="gridcards home-actions-stack">
 
-                  <article className="tile glass-hover">
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
                     <div className="tileicon"><GraduationCap /></div>
+                    <span className="home-card-kicker">YOUR LEARNING</span>
                     <h3>My Courses</h3>
-                    <p>Open your individual course workspaces.</p>
-                    <button onClick={() => navigate('My Courses')}>
-                      Open courses <span>→</span>
-                    </button>
+                    <p>All your subjects, course materials and learning spaces in one place.</p>
+                    <button type="button" onClick={event => { event.stopPropagation(); navigate('My Courses'); }}>Explore courses <span>→</span></button>
+                    <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
-                  <article className="tile glass-hover">
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
                     <div className="tileicon"><CalendarDays /></div>
+                    <span className="home-card-kicker">STAY ON TRACK</span>
                     <h3>Assignments</h3>
-                    <p>Keep track of deadlines and progress.</p>
-                    <button onClick={() => navigate('Assignments')}>
-                      View assignments <span>→</span>
-                    </button>
+                    <p>Check coursework, presentations, reports and upcoming deadlines.</p>
+                    <button type="button" onClick={event => { event.stopPropagation(); navigate('Assignments'); }}>View deadlines <span>→</span></button>
+                    <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
-                  <article className="tile glass-hover">
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
                     <div className="tileicon"><NotebookPen /></div>
+                    <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
                     <h3>Master Notes</h3>
-                    <p>One continuous document for each course.</p>
-                    <button onClick={() => navigate('My Courses')}>
-                      Explore notes <span>→</span>
-                    </button>
+                    <p>Open a course to read its organised chapters and key ideas.</p>
+                    <button type="button" onClick={event => { event.stopPropagation(); navigate('My Courses'); }}>Browse notes <span>→</span></button>
+                    <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
-                  <article className="tile glass-hover">
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open AI Study Room" onClick={() => navigate('Study Room')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Study Room'); } }}>
                     <div className="tileicon"><Sparkles /></div>
+                    <span className="home-card-kicker">POWERED BY GEMINI</span>
                     <h3>AI Study Room</h3>
-                    <p>Study explanations, summaries and revision.</p>
-                    <button onClick={() => navigate('Study Room')}>
-                      Open study room <span>→</span>
-                    </button>
+                    <p>Get explanations, revision questions and study support based on your notes.</p>
+                    <button type="button" onClick={event => { event.stopPropagation(); navigate('Study Room'); }}>Start studying <span>→</span></button>
+                    <span className="home-card-corner" aria-hidden="true">↗</span>
                   </article>
 
                 </div>
@@ -2149,22 +2149,20 @@ export default function App() {
 
                 <div className="gridcards course-picker-stack">
                   {courses.map(course => (
-                    <article className="tile glass-hover" key={course.id}>
+                    <article className="tile glass-hover course-picker-card" key={course.id} role="button" tabIndex={0} aria-label={`Open ${course.title} workspace`} onClick={() => openCourse(course)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCourse(course); } }}>
                       <div className="tileicon"><BookOpen /></div>
                       <h3>{course.title}</h3>
-
                       <p>
                         {course.course_code || 'Course'}
                         {course.description
                           ? ` · ${course.description}`
                           : ''}
                       </p>
-
-                      <small className="muted">Personal course workspace</small>
-
-                      <button onClick={() => openCourse(course)}>
+                      <small className="muted">Tap anywhere to open your course workspace</small>
+                      <button type="button" onClick={event => { event.stopPropagation(); openCourse(course); }}>
                         Open workspace <span>→</span>
                       </button>
+                      <span className="home-card-corner" aria-hidden="true">↗</span>
                     </article>
                   ))}
                 </div>
