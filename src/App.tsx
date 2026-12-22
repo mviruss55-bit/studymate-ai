@@ -1882,22 +1882,6 @@ export default function App() {
                   </header>
                   <div className="course-workspace-window-content">
                     <>
-                <div className="connect glass-hover">
-                  <div>
-                    <div className="connecttitle">
-                      <GraduationCap size={18} />
-                      {selectedCourse.title}
-                    </div>
-                    <p>
-                      {selectedCourse.description ||
-                        'Your personal workspace for this course.'}
-                    </p>
-                  </div>
-                  <span className="pill">
-                    Personal course
-                  </span>
-                </div>
-
                 <div className="sectiongrid">
                   <button onClick={() => setCourseSection('assignments')}>
                     <CalendarDays />
@@ -1922,7 +1906,7 @@ export default function App() {
                   <div>
                     <h2>
                       {courseSection === 'overview'
-                        ? 'Course overview'
+                        ? 'Choose a section'
                         : courseSection === 'assignments'
                         ? 'Course assignments'
                         : courseSection === 'tutorials'
@@ -1930,7 +1914,7 @@ export default function App() {
                         : 'Master Notes'}
                     </h2>
                     <p>
-                      All information is scoped to this course.
+                      Open the course area you need.
                     </p>
                   </div>
                 </div>
@@ -1938,37 +1922,6 @@ export default function App() {
                 {sectionLoading && (
                   <div className="notice">
                     <RefreshCw size={18} /> Loading course content...
-                  </div>
-                )}
-
-                {!sectionLoading && courseSection === 'overview' && (
-                  <div className="gridcards">
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><CalendarDays /></div>
-                      <h3>Assignments</h3>
-                      <p>{assignments.length} course assignments.</p>
-                      <button onClick={() => setCourseSection('assignments')}>
-                        Open assignments →
-                      </button>
-                    </article>
-
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><Library /></div>
-                      <h3>Tutorials</h3>
-                      <p>{tutorials.length} course tutorials.</p>
-                      <button onClick={() => setCourseSection('tutorials')}>
-                        Open tutorials →
-                      </button>
-                    </article>
-
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><NotebookPen /></div>
-                      <h3>Master Notes</h3>
-                      <p>One continuous document for this course.</p>
-                      <button onClick={() => setCourseSection('notes')}>
-                        Open notes →
-                      </button>
-                    </article>
                   </div>
                 )}
 
@@ -2029,7 +1982,7 @@ export default function App() {
                 {!sectionLoading && courseSection === 'notes' && (
                   <div className="master-notes-view">
                     <div className="master-notes-reader-header">
-                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Close Master Notes">← Back to course</button>
+                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
                       <span className="assignment-modal-eyebrow">Course learning notes</span>
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>Lecturer notes and presentations, organised into one readable study document.</p>
@@ -2055,7 +2008,7 @@ export default function App() {
                     className="secondary"
                     onClick={() => setCourseSection('overview')}
                   >
-                    <ChevronLeft size={17} /> Course overview
+                    <ChevronLeft size={17} /> All course sections
                   </button>
                 )}
                   </>
