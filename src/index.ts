@@ -61,12 +61,25 @@ export default {
         ? classifyReasoning(messages)
         : { reasoning_effort: "medium", max_completion_tokens: 6000 };
       const result = await env.AI.run(MODEL, {
-        messages,
+        messages: action === "chat" ? [
+          ...(messages[0]?.role === "system" ? [messages[0]] : []),
+          ...messages.filter(message => message.role !== "system").slice(-9)
+        ] : messages,
         max_completion_tokens: reasoning.max_completion_tokens,
         reasoning_effort: reasoning.reasoning_effort,
         temperature: 0.2,
+        ...(action === "chat" && body?.stream === true ? { stream: true } : {}),
         ...(action === "study_guide" ? { response_format: { type: "json_object" } } : {}),
       });
+      if (action === "chat" && body?.stream === true && result && typeof result.getReader === "function") {
+        return new Response(result, {
+          headers: {
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+          },
+        });
+      }
       const output = typeof result?.response === "string"
         ? result.response
         : typeof result?.choices?.[0]?.message?.content === "string"

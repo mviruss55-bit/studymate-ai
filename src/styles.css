@@ -9038,3 +9038,86 @@ html, body {
 /* Keep the scrim above the floating dock and the chat sheet above the scrim. */
 .sm-chat-backdrop { z-index: 1400 !important; }
 .sm-chat-sheet { z-index: 1410 !important; }
+
+
+/* Siri-inspired AI state: a restrained animated rim, live voice waveform and stream entrance. */
+@property --sm-siri-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.sm-siri-shell {
+  position: relative;
+  isolation: isolate;
+}
+.sm-siri-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--sm-siri-angle),#38bdf8,#818cf8,#f472b6,#34d399,#38bdf8);
+  -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  filter: blur(5px);
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.sm-siri-shell.is-thinking::before,.sm-siri-shell.is-listening::before {
+  opacity: .95;
+  animation: smSiriSpin 3.2s linear infinite;
+}
+@keyframes smSiriSpin { to { --sm-siri-angle: 360deg; } }
+.sm-siri-thinking {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 9px;
+  padding: 8px 13px;
+  border: 1px solid rgba(129,140,248,.18);
+  border-radius: 999px;
+  color: var(--sm-ink);
+  background: radial-gradient(circle at 18% 50%,rgba(56,189,248,.22),transparent 62%),var(--glass-bg-strong,rgba(255,255,255,.72));
+  animation: smSiriPulse 1.5s ease-in-out infinite;
+}
+.sm-siri-orb {
+  width: 10px;height:10px;border-radius:50%;
+  background: conic-gradient(#38bdf8,#818cf8,#f472b6,#34d399,#38bdf8);
+  box-shadow: 0 0 12px rgba(99,102,241,.55);
+  animation: smSiriOrb 1.3s ease-in-out infinite alternate;
+}
+.sm-siri-thinking-wave { display:inline-flex;align-items:center;gap:2px;height:14px; }
+.sm-siri-thinking-wave i { width:2px;height:5px;border-radius:9px;background:currentColor;opacity:.55;animation:smWave .8s ease-in-out infinite; }
+.sm-siri-thinking-wave i:nth-child(2){animation-delay:.12s}
+.sm-siri-thinking-wave i:nth-child(3){animation-delay:.24s}
+.sm-siri-thinking-wave i:nth-child(4){animation-delay:.36s}
+@keyframes smSiriPulse { 0%,100%{transform:scale(.985);opacity:.84}50%{transform:scale(1);opacity:1} }
+@keyframes smSiriOrb { to{transform:scale(1.5);filter:blur(1px)} }
+.sm-mic-btn {
+  position:relative;
+  display:inline-flex;
+  flex:0 0 42px;
+  width:42px;height:42px;
+  align-items:center;justify-content:center;gap:4px;
+  border:1px solid var(--hairline,rgba(120,130,150,.2));
+  border-radius:15px;
+  color:var(--text-primary,currentColor);
+  background:var(--surface-card,rgba(255,255,255,.78));
+}
+.sm-mic-btn.is-listening {
+  color:#2563eb;
+  background:rgba(56,189,248,.12);
+  box-shadow:0 0 0 4px rgba(56,189,248,.10),0 0 20px rgba(99,102,241,.22);
+}
+.sm-wave { display:inline-flex;align-items:center;gap:2px;height:16px; }
+.sm-wave i { display:block;width:2px;height:5px;border-radius:9px;background:currentColor;animation:smWave .9s ease-in-out infinite; }
+.sm-wave i:nth-child(2){animation-delay:.15s}.sm-wave i:nth-child(3){animation-delay:.3s}.sm-wave i:nth-child(4){animation-delay:.45s}
+@keyframes smWave { 0%,100%{height:5px;opacity:.5}50%{height:16px;opacity:1} }
+.sm-msg--ai .chat-markdown > * { animation:smAiTextSettle 260ms ease-out both; }
+@keyframes smAiTextSettle { from{opacity:.78;filter:blur(2px)}to{opacity:1;filter:blur(0)} }
+@media (prefers-reduced-motion:reduce) {
+  .sm-siri-shell::before,.sm-siri-thinking,.sm-siri-orb,.sm-siri-thinking-wave i,.sm-wave i,.sm-msg--ai .chat-markdown > * {animation:none!important;filter:none!important;transition:none!important}
+}

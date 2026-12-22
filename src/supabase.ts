@@ -11,4 +11,6 @@ const key =
   (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ||
   'sb_publishable_rpAiWZn_-ZUfC69LLekbqw_lGuZpb7u';
 
+export const supabaseUrl = url;
+export const supabaseAnonKey = key;
 export const supabase = createClient(url, key);

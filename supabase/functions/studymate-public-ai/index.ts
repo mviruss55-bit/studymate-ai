@@ -202,10 +202,21 @@ ${source}`;
       const cfResponse = await fetch(cloudflareWorkerUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-studymate-internal-key": cloudflareInternalKey },
-        body: JSON.stringify({ action, courseTitle, courseCode, requestBody }),
+        body: JSON.stringify({ action, courseTitle, courseCode, requestBody, stream: action === "chat" && body?.stream === true }),
         // Chat should fail over quickly rather than leaving the student staring at "Thinking…".
         signal: AbortSignal.timeout(action === "chat" ? 24000 : 30000),
       });
+      if (cfResponse.ok && action === "chat" && body?.stream === true && cfResponse.body && cfResponse.headers.get("content-type")?.includes("text/event-stream")) {
+        return new Response(cfResponse.body, {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+          },
+        });
+      }
       const cfResult = await cfResponse.json().catch(() => ({}));
       if (cfResponse.ok) {
         if (action === "chat" && typeof cfResult.answer === "string" && cfResult.answer.trim()) return json({ answer: cfResult.answer, model: cfResult.model || "Cloudflare Workers AI" });

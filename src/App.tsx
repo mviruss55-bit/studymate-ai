@@ -6,10 +6,10 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff
 } from 'lucide-react';
 
-import { supabase } from './supabase';
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 
 type Page =
   | 'Home'
@@ -1363,6 +1363,10 @@ export default function App() {
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
+  const [aiVoiceListening, setAiVoiceListening] = useState(false);
+  const [aiVoiceSupported, setAiVoiceSupported] = useState(false);
+  const speechRecognitionRef = useRef<any>(null);
+  const voiceBaseTextRef = useRef('');
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
@@ -1373,6 +1377,14 @@ export default function App() {
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const supported = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    setAiVoiceSupported(supported);
+    return () => {
+      try { speechRecognitionRef.current?.abort?.(); } catch { /* Recognition may already be closed. */ }
+      speechRecognitionRef.current = null;
+    };
+  }, []);
 
   // Track the actually visible viewport so the chat composer stays above
   // the iOS/Android on-screen keyboard, including browser chrome changes.
@@ -2587,6 +2599,131 @@ export default function App() {
     throw new Error(lastMessage);
   }
 
+  async function streamAiChatReply(payload: Record<string, unknown>, onText: (text: string) => void): Promise<{ answer: string; model?: string }> {
+    const response = await fetch(`${supabaseUrl}/functions/v1/studymate-public-ai`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+        Accept: 'text/event-stream, application/json'
+      },
+      body: JSON.stringify({ ...payload, stream: true })
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail?.error || `StudyMate AI request failed (HTTP ${response.status}).`);
+    }
+    if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
+      const data = await response.json();
+      const answer = String(data?.answer || '');
+      if (answer) onText(answer);
+      return { answer, model: data?.model };
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let answer = '';
+    let pending = false;
+    let raf = 0;
+    const flush = () => { raf = 0; pending = false; onText(answer); };
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop() || '';
+        for (const event of events) {
+          const dataLine = event.split(/\r?\n/).find(line => line.startsWith('data:'));
+          if (!dataLine) continue;
+          const raw = dataLine.slice(5).trim();
+          if (!raw || raw === '[DONE]') continue;
+          try {
+            const parsed = JSON.parse(raw);
+            const piece = String(parsed.response ?? parsed.delta ?? parsed.token ?? '');
+            if (piece) answer += piece;
+          } catch { answer += raw; }
+          if (!pending) {
+            pending = true;
+            raf = requestAnimationFrame(flush);
+          }
+        }
+      }
+      if (buffer.trim()) {
+        const raw = buffer.replace(/^data:\s*/,'').trim();
+        if (raw && raw !== '[DONE]') {
+          try { const parsed = JSON.parse(raw); answer += String(parsed.response ?? parsed.delta ?? parsed.token ?? ''); }
+          catch { answer += raw; }
+        }
+      }
+      if (raf) cancelAnimationFrame(raf);
+      if (answer) onText(answer);
+      return { answer };
+    } finally {
+      if (raf) cancelAnimationFrame(raf);
+      reader.releaseLock();
+    }
+  }
+
+  function toggleAiVoiceTyping() {
+    if (aiVoiceListening) {
+      try { speechRecognitionRef.current?.stop?.(); } catch { /* Recognition may already have ended. */ }
+      setAiVoiceListening(false);
+      return;
+    }
+    const SpeechRecognitionCtor = typeof window !== 'undefined'
+      ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
+      : null;
+    if (!SpeechRecognitionCtor) {
+      setAiChatError('Voice typing is not supported in this browser. Please use your keyboard or try a supported version of Safari or Chrome.');
+      return;
+    }
+    if (!window.isSecureContext) {
+      setAiChatError('Voice typing needs a secure HTTPS connection. Open StudyMate AI using its https:// address.');
+      return;
+    }
+    try {
+      const recognition = new SpeechRecognitionCtor();
+      speechRecognitionRef.current = recognition;
+      recognition.lang = navigator.language || 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+      voiceBaseTextRef.current = aiChatInput.trim();
+      recognition.onstart = () => { setAiChatError(''); setAiVoiceListening(true); };
+      recognition.onresult = (event: any) => {
+        let finalText = '';
+        let interimText = '';
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const transcript = String(event.results[index]?.[0]?.transcript || '');
+          if (event.results[index].isFinal) finalText += transcript;
+          else interimText += transcript;
+        }
+        const combined = [voiceBaseTextRef.current, finalText, interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+        setAiChatInput(combined);
+      };
+      recognition.onerror = (event: any) => {
+        setAiVoiceListening(false);
+        const code = String(event?.error || 'mic-error');
+        setAiChatError(code === 'not-allowed' || code === 'service-not-allowed'
+          ? 'Microphone permission is blocked. Allow microphone access for StudyMate AI in your browser settings, then try again.'
+          : code === 'no-speech'
+            ? 'I did not hear anything. Tap the microphone and try speaking again.'
+            : 'Voice typing stopped (' + code + '). You can continue typing.');
+      };
+      recognition.onend = () => {
+        setAiVoiceListening(false);
+        speechRecognitionRef.current = null;
+      };
+      recognition.start();
+    } catch {
+      setAiVoiceListening(false);
+      speechRecognitionRef.current = null;
+      setAiChatError('The microphone could not start. Check browser microphone permissions and try again.');
+    }
+  }
+
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
     if (!question || !supabase || aiChatLoading) return;
@@ -2599,7 +2736,9 @@ export default function App() {
     if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
     setAiChatLoading(true);
     try {
-      const data = await invokeStudyMateAI({
+      const assistantIndex = previousMessages.length + (alreadyQueued ? 1 : 2);
+      setAiChatMessages(current => [...current, { role: 'assistant', content: '' }]);
+      const data = await streamAiChatReply({
         action: 'chat',
         courseTitle: selectedStudyCourse?.title || selectedCourse?.title || '',
         courseCode: selectedStudyCourse?.course_code || selectedCourse?.course_code || '',
@@ -2607,9 +2746,21 @@ export default function App() {
         studentPreferences: studyPreferences,
         message: question,
         history,
+      }, streamedText => {
+        setAiChatMessages(current => {
+          const next = [...current];
+          const target = next.length - 1;
+          if (target >= 0 && next[target]?.role === 'assistant') next[target] = { role: 'assistant', content: streamedText };
+          return next;
+        });
       });
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
-      setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
+      setAiChatMessages(current => {
+        const next = [...current];
+        const target = next.length - 1;
+        if (target >= 0 && next[target]?.role === 'assistant') next[target] = { role: 'assistant', content: data.answer };
+        return next;
+      });
     } catch (error) {
       // Keep the failed question in the conversation, but leave the composer
       // empty so the student can immediately type a new message.
@@ -4044,7 +4195,7 @@ export default function App() {
               />
               <section
                 id="studymate-floating-chat"
-                className="floating-ai-chat sm-chat-sheet is-open"
+                className={`floating-ai-chat sm-chat-sheet is-open sm-siri-shell${aiChatLoading ? ' is-thinking' : ''}${aiVoiceListening ? ' is-listening' : ''}`}
                 role="dialog"
                 aria-modal="true"
                 aria-label="StudyMate AI chat"
@@ -4078,7 +4229,7 @@ export default function App() {
                       <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}
-                  {aiChatLoading && <div className="floating-ai-chat-thinking sm-typing lg-surface" role="status" aria-label="StudyMate AI is thinking"><span /><span /><span /></div>}
+                  {aiChatLoading && <div className="sm-siri-thinking" role="status" aria-label="StudyMate AI is thinking"><span className="sm-siri-orb" /> <span>Thinking</span><span className="sm-siri-thinking-wave"><i/><i/><i/><i/></span></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
@@ -4099,6 +4250,7 @@ export default function App() {
                     autoCapitalize="sentences"
                     enterKeyHint="enter"
                   />
+                  <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading} aria-label={aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceListening ? 'Stop voice typing' : aiVoiceSupported ? 'Voice typing' : 'Voice typing may not be supported in this browser'}><span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}</button>
                   <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
                 </form>
               </section>
