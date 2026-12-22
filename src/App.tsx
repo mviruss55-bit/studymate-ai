@@ -3526,6 +3526,15 @@ export default function App() {
           courseTitle: chatCourse?.title || '',
           courseCode: chatCourse?.course_code || '',
           masterNotesTitle: masterNotes && selectedCourse?.id === chatCourse?.id ? masterNotes.title : '',
+          masterNotesSearch: page === 'Course Workspace' && courseSection === 'notes' ? masterNotesSearch : '',
+          selectedAssignment: selectedAssignment ? {
+            title: String(selectedAssignment.title || '').slice(0, 180),
+            description: String(selectedAssignment.description || '').slice(0, 1200),
+            dueAt: selectedAssignment.due_at || null,
+          } : null,
+          librarySearch: page === 'Lecture Library' ? librarySearch : '',
+          libraryFolder: page === 'Lecture Library' ? libraryFolderFilter : '',
+          studyRoomGoal: page === 'Study Room' ? studyPreferences.goal : '',
         },
       }, streamedText => {
         setAiChatMessages(current => {
