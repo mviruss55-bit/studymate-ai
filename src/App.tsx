@@ -3611,19 +3611,21 @@ export default function App() {
       {courseSelectionOpen && (
         <div className="manager-auth-backdrop course-selection-backdrop" role="presentation">
           <section className="manager-auth-card course-selection-card" role="dialog" aria-modal="true" aria-labelledby="course-selection-title">
-            <span className="manager-auth-kicker">WELCOME TO STUDYMATE</span>
+            <span className="manager-auth-kicker">PERSONALISE YOUR STUDY SPACE</span>
             <div className="manager-auth-icon"><GraduationCap size={22} /></div>
             <h2 id="course-selection-title">Choose your courses</h2>
-            <p>Select up to four courses. Your choices are saved in this browser.</p>
+            <p className="course-selection-description">Select the four courses you are studying. We’ll remember your choices on this device.</p>
+            <div className="course-selection-progress"><span>YOUR COURSES</span><strong>{courseSelectionDraft.length} <i>/ {Math.min(4, courses.length)} selected</i></strong></div>
             <div className="course-selection-list">
-              {courses.map(course => <label className="course-selection-option" key={course.id}>
+              {courses.map(course => <label className={`course-selection-option${courseSelectionDraft.includes(course.id) ? ' is-selected' : ''}`} key={course.id}>
                 <input type="checkbox" checked={courseSelectionDraft.includes(course.id)} disabled={!courseSelectionDraft.includes(course.id) && courseSelectionDraft.length >= 4} onChange={event => setCourseSelectionDraft(current => event.target.checked ? [...current, course.id] : current.filter(id => id !== course.id))} />
-                <span><strong>{course.title}</strong><small>{course.course_code || 'Course'}</small></span>
+                <span className="course-selection-option-copy"><strong>{course.title}</strong><small>{course.course_code || 'Course'}</small></span>
+                <span className="course-selection-check" aria-hidden="true">{courseSelectionDraft.includes(course.id) ? '✓' : ''}</span>
               </label>)}
             </div>
-            <small>{courseSelectionDraft.length} of {Math.min(4, courses.length)} selected</small>
-            {courseSelectionMessage && <p role="alert">{courseSelectionMessage}</p>}
-            <button type="button" className="primary-button" onClick={saveCourseSelection} disabled={courseSelectionDraft.length !== Math.min(4, courses.length)}>Save my courses</button>
+            {courseSelectionMessage && <p className="course-selection-error" role="alert">{courseSelectionMessage}</p>}
+            <button type="button" className="primary-button course-selection-save" onClick={saveCourseSelection} disabled={courseSelectionDraft.length !== Math.min(4, courses.length)}>Save my courses <ChevronRight size={17} /></button>
+            <small className="course-selection-footnote">You can change these any time from My Courses.</small>
           </section>
         </div>
       )}
