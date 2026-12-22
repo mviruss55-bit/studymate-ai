@@ -209,7 +209,8 @@ function looksLikeTeachingMaterial(title = '', text = ''): boolean {
   const explicitAssessmentTitle = /\b(assignments?|assessments?|course\s*work|coursework|submission|quiz|test paper|exam)\b/.test(name);
   if (!explicitAssessmentTitle && /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?)\b/.test(name)) return true;
   if (/degree level course notes|detailed lecture notes|how to use these notes|notes\s+by:|lecture objectives|learning outcomes/.test(content.slice(0, 7000))) return true;
-  const questionAnswerPairs = (sample.match(/(?:^|\n)\s*q\s*:/gi) || []).length;
+  // Numbered Q&A teaching slides should count as structured lecturer material.
+  const questionAnswerPairs = (sample.match(/(?:^|\n)\s*(?:\d+[.)]\s*)?q\s*:/gi) || []).length;
   const structuredHeadings = sample.split(/\n+/).filter(line => {
     const value = line.trim();
     return value.length >= 4 && value.length <= 85 && !/[.!?]$/.test(value) &&
