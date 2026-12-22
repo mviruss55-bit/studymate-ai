@@ -217,7 +217,7 @@ Deno.serve(async (req: Request) => {
     if (!courseId || !learnerUserId) {
       return json({ error: "Select a course to search its private StudyMate Library." }, 400);
     }
-    const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!bearerToken || bearerToken === anonKey) {
       return json({ error: "Please sign in again to access your private course library." }, 401);
     }
