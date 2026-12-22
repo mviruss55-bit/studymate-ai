@@ -3586,3 +3586,86 @@ select:focus-visible {
 .dark .master-notes-view,
 .dark .master-notes-reader-header { background: #172438; }
 .dark .master-notes-reader-back { border-color: rgba(116,139,177,.28); background: rgba(118,151,204,.14); }
+
+
+/* Final responsive and accessibility pass: keep every workspace readable without horizontal overflow. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { min-width: 320px; }
+.content, .page-motion, .gridcards, .tile, .authcard, .connect,
+.library-upload-panel, .library-create-course, .assignment-modal,
+.assignment-modal-body, .master-notes-view, .master-note-section {
+  min-width: 0;
+  max-width: 100%;
+}
+.content > .page-motion { width: 100%; }
+.tile h3, .tile p, .assignment-card-main strong, .master-note-section,
+.library-material-card h3, .library-material-card p {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.master-note-section p,
+.master-note-section li,
+.master-note-section dd {
+  font-size: clamp(14px, 1.05vw, 16px);
+  line-height: 1.7;
+}
+.master-note-section h4 { font-size: 13px; }
+.master-note-section dt { font-size: 14px; }
+.assignment-modal-header h2 { font-size: clamp(19px, 2vw, 25px); }
+.assignment-detail-row { gap: 14px; }
+.assignment-detail-row > * { min-width: 0; overflow-wrap: anywhere; }
+.assignment-modal-description { font-size: 14px; line-height: 1.7; }
+.library-material-card { min-width: 0; }
+.library-material-card small { overflow-wrap: anywhere; }
+.reminders-panel { min-width: 0; }
+.reminder-glance-item > span:nth-child(2) { min-width: 0; }
+.reminder-glance-item strong,
+.reminder-expanded-item strong { overflow-wrap: anywhere; }
+button, input, select, textarea { font: inherit; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 3px solid #3977dc;
+  outline-offset: 3px;
+}
+button:disabled { cursor: not-allowed; }
+@media (min-width: 701px) {
+  .content { width: 100%; }
+  .content > .page-motion { max-width: 1180px; margin-inline: auto; }
+  .gridcards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  .master-notes-view { padding-inline: clamp(24px, 4vw, 72px); }
+  .master-note-section { width: min(100%, 1040px); margin-inline: auto; }
+}
+@media (max-width: 520px) {
+  .content { padding-left: 14px; padding-right: 14px; }
+  .gridcards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tile { padding: 16px; }
+  .tile p { min-height: 0; font-size: 13px; }
+  .tile h3 { font-size: 15px; }
+  .sectionhead { flex-wrap: wrap; }
+  .sectionhead .secondary { min-height: 42px; font-size: 12px; }
+  .assignment-summary-row { gap: 8px; }
+  .assignment-summary-row span { flex: 1 1 110px; font-size: 12px; }
+  .assignment-card-toggle { min-height: 112px; padding: 15px; }
+  .library-upload-form, .library-upload-form label { min-width: 0; width: 100%; }
+  .library-upload-form input, .library-upload-form select { width: 100%; max-width: 100%; }
+  .assignment-modal-header { gap: 12px; }
+  .assignment-modal-body { padding-left: 16px; padding-right: 16px; }
+  .reminder-glance-item { gap: 10px; }
+  .reminder-glance-item strong { font-size: 13px; line-height: 1.4; }
+}
+@media (max-width: 360px) {
+  .content { padding-left: 11px; padding-right: 11px; }
+  .mobile-nav { left: 7px; right: 7px; }
+  .mobile-nav button small { font-size: 9px; }
+  .assignment-modal-body { padding-left: 13px; padding-right: 13px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .content { padding-top: 18px; padding-bottom: 86px; }
+  .assignment-modal-header { padding-top: max(10px, env(safe-area-inset-top, 10px)); }
+  .master-notes-view { padding-top: max(10px, env(safe-area-inset-top, 10px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+}
