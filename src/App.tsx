@@ -5100,7 +5100,8 @@ export default function App() {
                     aiChatStickToBottomRef.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 140;
                   }}
                 >
-                  {aiChatMessages.length === 0 && (
+                  {aiChatMemoryLoading && <div className="sm-chat-memory-loading" role="status"><RefreshCw size={14} className="spin" /> Restoring your saved conversation…</div>}
+                  {aiChatMessages.length === 0 && !aiChatMemoryLoading && (
                     <div className="floating-ai-chat-empty">
                       <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><MessageCircle size={34} strokeWidth={1.8} /></span></div>
                       <p className="sm-ai-greeting">What can I help you with?</p>
