@@ -8685,17 +8685,17 @@ html, body {
 /* One actual row in the DOM: dock + detached AI button have guaranteed spacing. */
 .lg-dock-wrap {
   position:fixed;
-  left:50%;
-  right:auto;
+  left:0;
+  right:0;
   bottom:calc(12px + env(safe-area-inset-bottom,0px));
   z-index:1300;
   display:flex;
   align-items:center;
   justify-content:center;
   gap:10px;
-  width:min(480px,calc(100vw - 20px));
-  padding:0;
-  transform:translate3d(-50%,0,0);
+  width:auto;
+  padding:0 14px;
+  transform:none;
   pointer-events:none;
 }
 .lg-dock {
@@ -8791,9 +8791,11 @@ html, body {
   transition:opacity 220ms ease,max-height 360ms var(--spring-dock),transform 360ms var(--spring-dock) !important;
 }
 .lg-dock.is-shrunk {
-  padding:4px !important;
+  left:auto !important;
+  right:auto !important;
   gap:0 !important;
-  transform:scale(.9) !important;
+  padding:4px 8px !important;
+  transform:translate3d(0,4px,0) scale(.82) !important;
 }
 .lg-dock.is-shrunk .lg-dock-tab { min-height:46px !important; padding:7px 3px !important; }
 .lg-dock.is-shrunk .lg-dock-label {
@@ -8860,6 +8862,7 @@ html, body {
     right:24px;
     bottom:24px;
     width:auto;
+    padding:0;
     transform:none;
   }
   .lg-dock { display:none !important; }
@@ -8874,12 +8877,12 @@ html, body {
   to { opacity:1; filter:blur(0); transform:translate3d(0,0,0); }
 }
 @media (max-width:700px) {
-  .lg-dock-wrap { width:calc(100vw - 20px); gap:8px; }
+  .lg-dock-wrap { left:0; right:0; width:auto; padding:0 14px; gap:8px; transform:none; }
   .lg-dock { display:flex !important; }
   .main { padding-bottom:calc(148px + env(safe-area-inset-bottom,0px)) !important; }
 }
 @media (max-width:360px) {
-  .lg-dock-wrap { width:calc(100vw - 14px); gap:6px; }
+  .lg-dock-wrap { left:0; right:0; width:auto; padding:0 7px; gap:6px; transform:none; }
   .lg-dock-tab { padding-left:1px !important; padding-right:1px !important; }
   .lg-dock-tab svg { width:17px; height:17px; }
   .lg-dock-label { font-size:8px !important; }
