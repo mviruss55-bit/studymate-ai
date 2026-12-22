@@ -2897,7 +2897,7 @@ export default function App() {
         const id = (typeof crypto !== 'undefined' && 'randomUUID' in crypto) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
         if (mimeType.startsWith('image/')) {
           if (!/^image\/(jpeg|png|webp|gif)$/i.test(mimeType)) {
-            throw new Error(file.name + ': use a JPG, PNG, WebP or GIF image. Convert HEIC photos to JPG first.');
+            throw new Error(file.name + ': use a JPG, PNG, WebP, GIF, HEIC or HEIF image.');
           }
           if (file.size > 4 * 1024 * 1024) throw new Error(file.name + ' is larger than the 4 MB image limit.');
           const [dataUrl, previewUrl] = await Promise.all([readBlobAsDataUrl(file), Promise.resolve(URL.createObjectURL(file))]);
@@ -3300,7 +3300,17 @@ export default function App() {
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
-    const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\s]*$/i.test(question);
+    const requestedCourse = courses.find(course => {
+      const code = String(course.course_code || '').split('-')[0].trim();
+      return code.length >= 4 && question.toUpperCase().includes(code.toUpperCase());
+    });
+    // Prefer an explicitly named course (for example ENG101), then the active
+    // workspace course, Study Room selection, and available courses.
+    const chatCourse = requestedCourse || selectedCourse || selectedStudyCourse || visibleCourses[0] || courses[0] || null;
+    const chatCourseNotes = chatCourse
+      ? studyRoomNotes.find(note => note.course_id === chatCourse.id) || null
+      : null;
+    const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-10);
     const exportFormats = requestedAiExportFormats(question);
     const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl }) => ({ id, name, mimeType, kind, previewUrl }));
@@ -3319,11 +3329,11 @@ export default function App() {
       setAiChatMessages(current => [...current, { role: 'assistant', content: '', exportFormats }]);
       const data = await streamAiChatReply({
         action: 'chat',
-        courseTitle: isQuickGreeting ? '' : (selectedStudyCourse?.title || selectedCourse?.title || ''),
-        courseCode: isQuickGreeting ? '' : (selectedStudyCourse?.course_code || selectedCourse?.course_code || ''),
-        courseId: isQuickGreeting ? '' : (selectedStudyCourse?.id || selectedCourse?.id || ''),
+        courseTitle: isQuickGreeting ? '' : (chatCourse?.title || ''),
+        courseCode: isQuickGreeting ? '' : (chatCourse?.course_code || ''),
+        courseId: isQuickGreeting ? '' : (chatCourse?.id || ''),
         userId: isQuickGreeting ? '' : (userId || ''),
-        sections: isQuickGreeting ? [] : (selectedStudyNotes?.body?.sections || []),
+        sections: isQuickGreeting ? [] : (chatCourseNotes?.body?.sections || []),
         studentPreferences: isQuickGreeting ? {} : studyPreferences,
         message: question,
         attachments: pendingFiles,
@@ -4862,7 +4872,7 @@ export default function App() {
                   className="sm-chat-file-input"
                   type="file"
                   multiple
-                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf,.docx,.pptx,.txt,.csv"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,application/pdf,.pdf,.docx,.pptx,.txt,.csv"
                   onChange={handleAiChatAttachmentSelection}
                   aria-label="Attach images or documents"
                 />
