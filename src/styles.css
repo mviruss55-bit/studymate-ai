@@ -4690,4 +4690,38 @@ body.dark {
 .dark .study-flashcard h3{color:#f0f5ff}
 .dark .study-flashcard>p{color:#c4d1e4}
 @media(max-width:520px){.study-room-intro{align-items:flex-start;padding:15px}.study-flashcard{min-height:245px;border-radius:19px}.study-flashcard-actions button{flex:1}}
+/* ChatGPT-powered Study Room guide */
+.ai-study-panel{display:grid;gap:14px;padding:20px;border:1px solid rgba(255,255,255,.82);border-radius:22px;background:linear-gradient(145deg,rgba(250,252,255,.86),rgba(235,243,255,.72));box-shadow:inset 0 1px rgba(255,255,255,.9),0 12px 30px rgba(44,68,108,.07)}
+.ai-study-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.ai-study-panel-heading h3{margin:5px 0 5px;color:#263f60;font:800 17px Manrope,sans-serif}
+.ai-study-panel-heading p{margin:0;color:#72829a;font:500 11px/1.6 'DM Sans',sans-serif;max-width:540px}
+.ai-study-mark{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:14px;color:#4779df;background:rgba(112,153,225,.13)}
+.ai-study-generate{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+.ai-study-generate:disabled{opacity:.65;cursor:wait}
+.ai-study-error{margin:0;padding:11px 13px;border-radius:12px;background:rgba(191,73,73,.08);color:#a64a4a;font:600 11px/1.6 'DM Sans',sans-serif}
+.ai-study-guide{display:grid;gap:15px;margin-top:3px}
+.ai-study-guide>section,.ai-study-overview,.ai-study-chapter{padding:15px 16px;border:1px solid rgba(132,154,188,.2);border-radius:15px;background:rgba(255,255,255,.68)}
+.ai-study-guide h4{margin:0 0 9px;color:#2e4b72;font:800 13px Manrope,sans-serif}
+.ai-study-guide h5{margin:12px 0 6px;color:#526c90;font:800 10px 'DM Sans',sans-serif}
+.ai-study-guide p,.ai-study-guide li{color:#50637c;font:500 11.5px/1.75 'DM Sans',sans-serif}
+.ai-study-guide p{margin:0;white-space:pre-line}
+.ai-study-guide ul{margin:7px 0 0;padding-left:18px}
+.ai-study-guide li+li{margin-top:4px}
+.ai-study-chapter h4{margin:6px 0 9px}
+.ai-study-example{margin-top:12px;padding:11px 12px;border-radius:11px;background:rgba(87,130,196,.08)}
+.ai-study-example b{display:block;margin-bottom:5px;color:#486b9d;font:800 10px 'DM Sans',sans-serif}
+.ai-study-questions details,.ai-study-flashcards details{padding:11px 0;border-top:1px solid rgba(132,154,188,.18)}
+.ai-study-questions details:first-of-type,.ai-study-flashcards details:first-of-type{border-top:0}
+.ai-study-questions summary,.ai-study-flashcards summary{color:#344f73;font:700 11px/1.6 'DM Sans',sans-serif;cursor:pointer}
+.ai-study-questions summary small{float:right;color:#8393aa;font-size:9px}
+.ai-study-questions details p,.ai-study-flashcards details p{padding:9px 0 0 12px}
+.ai-study-disclaimer{color:#8b98aa!important;font-size:9px!important}
+.dark .ai-study-panel{border-color:rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(40,57,81,.85),rgba(31,45,66,.82))}
+.dark .ai-study-panel-heading h3,.dark .ai-study-guide h4,.dark .ai-study-questions summary,.dark .ai-study-flashcards summary{color:#e5efff}
+.dark .ai-study-panel-heading p,.dark .ai-study-guide p,.dark .ai-study-guide li{color:#c1cee0}
+.dark .ai-study-guide>section,.dark .ai-study-overview,.dark .ai-study-chapter{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.045)}
+.dark .ai-study-guide h5,.dark .ai-study-example b{color:#b9d0f4}
+.dark .ai-study-example{background:rgba(120,160,220,.1)}
+.dark .ai-study-questions details,.dark .ai-study-flashcards details{border-color:rgba(255,255,255,.1)}
+@media(max-width:520px){.ai-study-panel{padding:15px;border-radius:18px}.ai-study-guide>section,.ai-study-overview,.ai-study-chapter{padding:13px}.ai-study-panel-heading h3{font-size:15px}}
 
