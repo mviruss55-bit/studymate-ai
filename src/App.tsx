@@ -1398,7 +1398,9 @@ export default function App() {
     setUploadMessage('');
     let storagePath = '';
     let materialId: string | null = null;
+    let failureStage = 'validating the selected file';
     try {
+      failureStage = 'reading the PDF or document';
       let extractedText = '';
       let extractionWarning = '';
       try {
@@ -1413,6 +1415,7 @@ export default function App() {
         extractedText = '';
       }
 
+      failureStage = 'matching the document to its course';
       const courseMatch = detectCourseMatch(file.name, extractedText, courses);
       // Exact filename course codes/titles outrank generic words inside the brief.
       // Only use the user's fallback selection when automatic matching found no evidence.
@@ -1440,6 +1443,7 @@ export default function App() {
         : [];
       const detectedDueAt = detectedDeadlines[0]?.dueAt || null;
 
+      failureStage = 'checking whether this file was already uploaded';
       setProcessingStep('Checking for duplicate documents…');
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
@@ -1458,6 +1462,7 @@ export default function App() {
         return 'duplicate';
       }
 
+      failureStage = 'saving the document record';
       // Every material in this batch points to its original entry inside one uploaded ZIP.
       // The original bytes are preserved; previews extract the entry on demand.
       storagePath = archivePath;
@@ -1477,6 +1482,7 @@ export default function App() {
       if (recordError || !material) throw recordError || new Error('Could not save the document record.');
       materialId = material.id;
 
+      failureStage = 'reading the existing Master Notes';
       setProcessingStep('Organising the document and updating your course…');
       const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes')
         .select('id, title, body, revision').eq('course_id', course.id).maybeSingle();
@@ -1497,6 +1503,7 @@ export default function App() {
       const baseSections = eligibleExistingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section));
       const mergedSections = (noteSection ? [...baseSections, noteSection] : baseSections).sort(compareNoteSections);
       if (mergedSections.length > 0 || existingNotes) {
+        failureStage = 'saving the updated Master Notes';
         const noteBody = { ...existingBody, format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections, ...(existingBody.aiStudyGuide ? { aiStudyGuideStale: true } : {}) };
         const noteValues = {
           user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
@@ -1513,6 +1520,7 @@ export default function App() {
       }
 
       if (isAssessmentDocument(documentTitle, detectedMaterialType, extractedText)) {
+        failureStage = 'saving the assignment details';
         const primaryDeadline = detectedDeadlines[0] || null;
         const assignmentTitle = detectedDeadlines.length > 1 && primaryDeadline
           ? documentTitle + ' — ' + primaryDeadline.label
@@ -1556,6 +1564,7 @@ export default function App() {
         }
       }
 
+      failureStage = 'finishing the document record';
       const { error: completionError } = await supabase.from('course_materials').update({
         processing_status: extractionWarning ? 'needs_review' : 'completed', processing_error: extractionWarning || null
       }).eq('id', material.id);
@@ -1583,7 +1592,7 @@ export default function App() {
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
       // The archive can contain other successfully saved materials; never remove it on one row's failure.
       setSyncRevision(value => value + 1);
-      return 'failed:' + errorMessage;
+      return 'failed:' + failureStage + ' — ' + errorMessage;
     } finally {
       setProcessingStep('');
     }
