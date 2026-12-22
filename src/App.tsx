@@ -753,6 +753,11 @@ export default function App() {
   const [aiStudyGuide, setAiStudyGuide] = useState<any | null>(null);
   const [aiStudyLoading, setAiStudyLoading] = useState(false);
   const [aiStudyError, setAiStudyError] = useState('');
+  const [aiChatMessages, setAiChatMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatLoading, setAiChatLoading] = useState(false);
+  const [aiChatError, setAiChatError] = useState('');
+
 
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
@@ -1412,6 +1417,43 @@ export default function App() {
       ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
     ]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
+
+  async function sendAiChatMessage() {
+    const question = aiChatInput.trim();
+    if (!question || !supabase || !selectedStudyNotes || !selectedStudyCourse || aiChatLoading) return;
+    const history = aiChatMessages.slice(-10);
+    setAiChatInput('');
+    setAiChatError('');
+    setAiChatMessages(current => [...current, { role: 'user', content: question }]);
+    setAiChatLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+        body: {
+          action: 'chat',
+          courseTitle: selectedStudyCourse.title,
+          courseCode: selectedStudyCourse.course_code || '',
+          sections: selectedStudyNotes.body?.sections || [],
+          message: question,
+          history,
+        },
+      });
+      if (error) {
+        let message = error.message || 'Could not contact StudyMate AI.';
+        try {
+          const detail = await (error as any).context?.json?.();
+          if (detail?.error) message = detail.error;
+        } catch { /* Use the SDK error when no JSON response is available. */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
+      setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
+    } catch (error) {
+      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer.');
+    } finally {
+      setAiChatLoading(false);
+    }
+  }
 
   async function generateAiStudyGuide() {
     if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
@@ -2597,6 +2639,9 @@ export default function App() {
                     setStudyRoomCardRevealed(false);
                     setAiStudyGuide(null);
                     setAiStudyError('');
+                    setAiChatMessages([]);
+                    setAiChatInput('');
+                    setAiChatError('');
                   }}>
                     <option value="">Select a course</option>
                     {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
@@ -2611,6 +2656,21 @@ export default function App() {
                     <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes.body?.sections?.length)}>
                       {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with ChatGPT'}</>}
                     </button>
+                    <section className="ai-tutor-chat">
+                      <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
+                      <p className="ai-tutor-chat-sub">Ask questions about this course. ChatGPT will use your lecturer's Master Notes as its main reference.</p>
+                      {aiChatMessages.length > 0 && (
+                        <div className="ai-tutor-messages" aria-live="polite">
+                          {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
+                          {aiChatLoading && <article className="ai-tutor-message assistant"><small>STUDYMATE AI</small><p><RefreshCw size={13} className="spin" /> Thinking…</p></article>}
+                        </div>
+                      )}
+                      {aiChatError && <p className="ai-study-error" role="alert">{aiChatError}</p>}
+                      <div className="ai-tutor-composer">
+                        <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
+                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <span aria-hidden="true">→</span></button>
+                      </div>
+                    </section>
                     {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
                     {aiStudyGuide && (
                       <div className="ai-study-guide" aria-live="polite">
