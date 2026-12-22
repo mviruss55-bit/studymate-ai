@@ -989,6 +989,7 @@ export default function App() {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
   });
   const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const suppressAiBubbleClick = useRef(false);
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
@@ -1003,7 +1004,7 @@ export default function App() {
       setAiBubblePosition({ x: Math.max(8, Math.min(window.innerWidth - 66, drag.originX + dx)), y: Math.max(8, Math.min(window.innerHeight - 66, drag.originY + dy)) });
     };
     const up = (event: PointerEvent) => {
-      if (aiBubbleDrag.current?.pointerId === event.pointerId) { aiBubbleDrag.current = null; setAiBubbleDragging(false); }
+      if (aiBubbleDrag.current?.pointerId === event.pointerId) { suppressAiBubbleClick.current = aiBubbleDrag.current.moved; aiBubbleDrag.current = null; setAiBubbleDragging(false); }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -3566,7 +3567,7 @@ export default function App() {
               }}
               onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
               onClick={() => {
-                if (aiBubbleDrag.current?.moved) { aiBubbleDrag.current = null; setAiBubbleDragging(false); return; }
+                if (suppressAiBubbleClick.current) { suppressAiBubbleClick.current = false; return; }
                 if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
                 setAiChatBubbleOpen(open => !open);
               }}
