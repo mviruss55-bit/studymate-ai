@@ -843,7 +843,7 @@ export default function App() {
       const sectionsChanged = keptSections.length !== sections.length ||
         keptSections.some((section: any, index: number) => section !== sections[index]);
       if (!sectionsChanged) continue;
-      const cleanedBody = { ...body, generatedAt: new Date().toISOString(), sourceCount: keptSections.length, sections: keptSections };
+      const cleanedBody = { ...body, generatedAt: new Date().toISOString(), sourceCount: keptSections.length, sections: keptSections, ...(body.aiStudyGuide ? { aiStudyGuideStale: true } : {}) };
       const { error } = await supabase.from('master_notes').update({
         body: cleanedBody,
         revision: (note.revision || 0) + 1
@@ -864,7 +864,7 @@ export default function App() {
       if (sections.some(section => section.sourceMaterialId === material.id)) continue;
       const newSection = buildStudyNotes(text, material.title, material.material_type, material.week_label || null, material.id);
       const mergedSections = [...sections, newSection].sort(compareNoteSections);
-      const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
+      const noteBody = { ...existingBody, format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections, ...(existingBody.aiStudyGuide ? { aiStudyGuideStale: true } : {}) };
       if (existingNote) {
         const { error } = await supabase.from('master_notes').update({
           body: noteBody, revision: (existingNote.revision || 0) + 1
@@ -1475,7 +1475,7 @@ export default function App() {
       const baseSections = eligibleExistingSections.filter(section => section.sourceMaterialId !== material.id && !sameDocument(section));
       const mergedSections = (noteSection ? [...baseSections, noteSection] : baseSections).sort(compareNoteSections);
       if (mergedSections.length > 0 || existingNotes) {
-        const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
+        const noteBody = { ...existingBody, format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections, ...(existingBody.aiStudyGuide ? { aiStudyGuideStale: true } : {}) };
         const noteValues = {
           user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
           body: noteBody, revision: (existingNotes?.revision || 0) + 1
@@ -2061,7 +2061,7 @@ export default function App() {
         },
       };
       if (!mergedGuide.chapters.length) throw new Error('The study guide did not contain any chapters. Your previous version has been kept.');
-      const updatedBody = { ...masterNotes.body, aiStudyGuide: mergedGuide, aiStudyGuideGeneratedAt: new Date().toISOString() };
+      const updatedBody = { ...masterNotes.body, aiStudyGuide: mergedGuide, aiStudyGuideGeneratedAt: new Date().toISOString(), aiStudyGuideStale: false };
       const { data: saved, error: saveError } = await supabase.from('master_notes')
         .update({ body: updatedBody, revision: (masterNotes.revision || 0) + 1 })
         .eq('id', masterNotes.id).select('id, course_id, title, body, revision').single();
@@ -2738,7 +2738,7 @@ export default function App() {
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
                         <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
-                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? 'Regenerate study notes with Gemini' : 'Create proper study notes with Gemini'}</>}
+                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'Update study notes with Gemini' : 'Regenerate study notes with Gemini') : 'Create proper study notes with Gemini'}</>}
                         </button>
                         <p>Turns lecturer materials into connected explanations, examples, key concepts and revision questions. Original sources stay available below.</p>
                         {masterGuideError && <div className="notice error">{masterGuideError}</div>}
@@ -2798,7 +2798,7 @@ export default function App() {
                           <section className="master-notes-ai-document">
                             <div className="master-notes-section-kicker">STUDYMATE AI · EXPLAINED STUDY NOTES</div>
                             <h2>Course study guide</h2>
-                            <p className="master-notes-ai-generated-note">Prepared from the uploaded lecturer materials. Check the original sources for full detail.</p>
+                            <p className="master-notes-ai-generated-note">{masterNotes.body.aiStudyGuideStale ? 'New lecturer material has been added since this guide was generated. Regenerate it to include the latest sources.' : 'Prepared from the uploaded lecturer materials. Check the original sources for full detail.'}</p>
                             {masterNotes.body.aiStudyGuide.sourceCoverage && <p className="master-notes-source-coverage" role="status">Coverage: {masterNotes.body.aiStudyGuide.sourceCoverage.sourceCount} lecturer source(s) processed across {masterNotes.body.aiStudyGuide.sourceCoverage.generatedBatchCount} generation batch(es).</p>}
                             <div className="master-notes-ai-overview"><h3>Course overview</h3><p>{masterNotes.body.aiStudyGuide.courseOverview}</p></div>
                             {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <section><h3>Learning objectives</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
