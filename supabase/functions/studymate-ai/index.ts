@@ -72,23 +72,40 @@ Deno.serve(async (req: Request) => {
   const source = JSON.stringify({ courseTitle, courseCode, sections });
   if (source.length > 30000) return json({ error: "This course has too much source text for one request. Generate a guide from fewer chapters at a time." }, 413);
 
-  const prompt = `Create a high-quality study guide using ONLY the supplied lecturer material.
+  const action = String(body?.action || "study_guide");
+  let requestBody: Record<string, unknown>;
+  if (action === "chat") {
+    const question = String(body?.message || "").trim().slice(0, 1800);
+    if (!question) return json({ error: "Type a question first." }, 400);
+    const history = Array.isArray(body?.history) ? body.history.slice(-10).map((item: any) => ({
+      role: item?.role === "assistant" ? "assistant" : "user",
+      content: String(item?.content || "").slice(0, 1800),
+    })).filter((item: any) => item.content) : [];
+    requestBody = {
+      model: "gpt-6.1-terra", store: false, max_output_tokens: 1800,
+      instructions: `You are StudyMate AI, a friendly, accurate university study tutor. Answer the student's question using the selected course lecturer material as the primary source. Explain step by step in clear student-friendly language. You may use general knowledge to clarify concepts, but clearly distinguish it from what the lecturer material states. Never invent course rules, deadlines or citations. If the material does not contain the answer, say that clearly and suggest what source is missing. Do not complete graded assignments dishonestly; teach the method and help the student develop their own answer. Course: ${courseTitle} (${courseCode || "no course code"}). Lecturer source context: ${source}`,
+      input: [...history, { role: "user", content: question }],
+    };
+  } else {
+    const prompt = `Create a high-quality study guide using ONLY the supplied lecturer material.
 Course: ${courseTitle} (${courseCode || "no course code"}).
 
 Teach the concepts in clear student-friendly language, not merely by copying the source. Preserve terminology, formulas, distinctions and examples accurately. Do not invent facts, references, course requirements or syllabus topics. If no worked example is supported, say so. Make revision questions test understanding and application and provide source-grounded model answers. Keep flashcards concise and useful for active recall. Flag unclear or missing information. Exclude assignment instructions from study content.
 
 LECTURER MATERIAL:
 ${source}`;
+    requestBody = {
+      model: "gpt-6.1-terra", store: false, max_output_tokens: 6000,
+      input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
+      text: { format: { type: "json_schema", name: "studymate_course_study_guide", strict: true, schema } },
+    };
+  }
 
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gpt-6.1-terra", store: false, max_output_tokens: 6000,
-        input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
-        text: { format: { type: "json_schema", name: "studymate_course_study_guide", strict: true, schema } },
-      }),
+      body: JSON.stringify(requestBody),
     });
     const result = await response.json();
     if (!response.ok) {
@@ -96,8 +113,8 @@ ${source}`;
     }
     const output = (result.output || []).flatMap((item: any) => item.content || [])
       .filter((item: any) => item.type === "output_text").map((item: any) => item.text).join("");
-    if (!output) return json({ error: "The AI returned no study guide. Please try again." }, 502);
-    return json({ guide: JSON.parse(output), model: "gpt-6.1-terra" });
+    if (!output) return json({ error: "The AI returned no answer. Please try again." }, 502);
+    return action === "chat" ? json({ answer: output, model: "gpt-6.1-terra" }) : json({ guide: JSON.parse(output), model: "gpt-6.1-terra" });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Unexpected AI service error." }, 500);
   }
