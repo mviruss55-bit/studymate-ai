@@ -34,3 +34,15 @@ The `studymate-files` bucket is private and accepts PDF, DOCX, PPTX and TXT file
 
 ## Current project status
 StudyMate currently focuses on student-managed courses, private document uploads, automatic text extraction, assessment tracking and lecturer-only Master Notes. Moodle endpoints are intentionally paused and return `410 INTEGRATION_PAUSED`; use manual course and document upload features until institutional integration is approved.
+
+## ChatGPT-powered Study Room setup
+
+The Study Room's AI Study Guide uses the OpenAI Responses API through the authenticated Supabase Edge Function `studymate-ai`. The OpenAI key is server-side only and must never be added to frontend environment variables or committed to Git.
+
+Before using the AI button:
+1. Create an API key in the OpenAI API platform and ensure API billing is enabled. ChatGPT subscriptions and API billing are separate.
+2. In Supabase Dashboard → Edge Functions → Secrets, add `OPENAI_API_KEY` with the key value.
+3. The `studymate-ai` Edge Function is deployed with JWT verification enabled. The browser calls it through the signed-in Supabase session.
+4. Build/deploy the updated frontend through Cloudflare Pages.
+
+The function sends only the selected course's Master Notes content to the Responses API, uses structured JSON output, sets `store: false`, and returns a course overview, explained chapters, learning objectives, revision questions, flashcards and study tips. The current model is `gpt-6.1-terra`. API usage is billed by OpenAI separately from a ChatGPT plan.
