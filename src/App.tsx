@@ -4278,7 +4278,7 @@ export default function App() {
               >
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><MessageCircle size={21} strokeWidth={1.9} /></div>
+                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><MessageCircle size={21} strokeWidth={1.9} /><span>StudyMate AI</span></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
@@ -4301,12 +4301,17 @@ export default function App() {
                       </div>
                     </div>
                   )}
-                  {aiChatMessages.map((message, index) => (
-                    <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
-                      {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
-                      <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
-                    </article>
-                  ))}
+                  {aiChatMessages.map((message, index) => {
+                    // The empty assistant item is only a streaming placeholder;
+                    // show the named three-dot indicator instead of a blank bubble.
+                    if (message.role === "assistant" && !message.content.trim()) return null;
+                    return (
+                      <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
+                        {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
+                        <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
+                      </article>
+                    );
+                  })}
                   {aiChatLoading && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
