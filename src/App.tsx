@@ -1,5 +1,5 @@
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
