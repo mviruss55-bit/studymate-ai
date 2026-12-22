@@ -76,6 +76,10 @@ Supabase reports the function as ACTIVE, version 2, with gateway JWT verificatio
 
 The SQL script at `chatgpt-app/oauth-read-only-policies.sql` was applied to the Supabase project and the resulting policies were re-read and checked. The test used simulated Supabase JWT claims; it is not a substitute for a live ChatGPT OAuth handshake or a two-real-account isolation test.
 
+## Public listing materials
+
+Static policy drafts are included at `/privacy.html` and `/terms.html` for the Cloudflare Pages site. Both currently contain a support-email placeholder and are not ready to publish or submit. Replace the placeholder with a monitored contact address and have the operator review both policies before using these URLs in the ChatGPT app listing. Cloudflare Pages also receives `public/_redirects` so `/oauth/consent` resolves to the React app.
+
 ## Known project security item
 
 Supabase's security advisor currently reports leaked-password protection is disabled. Enable it in Supabase Auth before public launch. This is separate from MCP OAuth.
