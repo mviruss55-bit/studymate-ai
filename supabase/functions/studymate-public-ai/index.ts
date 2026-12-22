@@ -270,11 +270,10 @@ ${source}`;
     return json({ error: "Cloudflare AI is unavailable and the Gemini API key is malformed. Check the GEMINI_API_KEY secret." }, 503);
   }
 
-  // Flash-Lite is first for routine tutoring because it has recently remained available
-  // during periods when the larger Flash endpoint returned 503 overload responses.
-  // Keep Flash as a fallback, and retain the broader chain for study-guide generation.
+  // Flash-Lite is the latency-first chat fallback; the larger Flash model is second.
+  // Study-guide generation retains the broader quality-oriented fallback chain.
   const modelCandidates = action === "chat"
-    ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    ? ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
     : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   const maxAttempts = action === "chat" ? 1 : 2;
   let lastProviderMessage = "Gemini is temporarily unavailable.";
@@ -285,7 +284,7 @@ ${source}`;
   for (const model of modelCandidates) {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
-      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? (model === "gemini-3.5-flash-lite" ? 10000 : 22000) : 12000);
+      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? 8000 : 12000);
       try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",
