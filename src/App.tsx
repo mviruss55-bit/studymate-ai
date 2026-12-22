@@ -2230,7 +2230,7 @@ export default function App() {
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
         {mobileIndex >= 0 && (
-          <span className="nav-glider" style={{ left: `${mobileIndex * 20}%` }} aria-hidden="true" />
+          <span className="nav-glider" style={{ left: `calc(7px + ${mobileIndex} * ((100% - 26px) / 5))` }} aria-hidden="true" />
         )}
 
         {mobileNav.map(item => (
