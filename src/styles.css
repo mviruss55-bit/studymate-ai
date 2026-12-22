@@ -7355,3 +7355,19 @@ body.dark {
 @media(min-width:701px) and (orientation:landscape){
   .floating-ai-chat{width:min(1040px,calc(100vw - 100px))!important;height:min(700px,calc(100dvh - 56px))!important;max-height:min(700px,calc(100dvh - 56px))!important}
 }
+
+
+/* Refined chat motion and touch behaviour. */
+.floating-ai-chat-messages{scroll-behavior:smooth;scroll-padding-block:14px}
+.floating-ai-chat-message{animation:studymate-message-in .2s cubic-bezier(.2,.75,.25,1) both;will-change:transform,opacity}
+.floating-ai-chat-thinking{display:flex;align-items:center;gap:8px;padding:5px 2px;animation:studymate-message-in .18s ease-out both}
+.floating-ai-chat-composer textarea{transition:border-color .16s ease,box-shadow .16s ease,height .12s ease}
+.floating-ai-chat-composer button{transition:transform .14s ease,opacity .14s ease,background-color .14s ease}
+.floating-ai-chat-composer button:active{transform:scale(.96)}
+.floating-ai-chat-composer button:focus-visible{outline:3px solid rgba(79,127,206,.3);outline-offset:2px}
+@keyframes studymate-message-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+  .floating-ai-chat-messages{scroll-behavior:auto}
+  .floating-ai-chat-message,.floating-ai-chat-thinking{animation:none!important}
+  .floating-ai-chat-composer textarea,.floating-ai-chat-composer button{transition:none!important}
+}
