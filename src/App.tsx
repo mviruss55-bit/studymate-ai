@@ -2008,7 +2008,7 @@ export default function App() {
       // Generate in small batches so every uploaded lecture source is covered.
       // The old single-request path silently discarded sources after the first ten.
       const allSections = [...masterNotes.body.sections]
-        .filter((section: GeneratedNoteSection) => section && (section.content || section.summary || section.topicBlocks?.length))
+        .filter((section: GeneratedNoteSection) => Boolean(section && (section.content || section.summary || section.topicBlocks?.length)))
         .sort(compareNoteSections);
       const batches: GeneratedNoteSection[][] = [];
       for (let index = 0; index < allSections.length; index += 4) batches.push(allSections.slice(index, index + 4));
