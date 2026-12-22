@@ -107,17 +107,17 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
   const name = String(title || '').toLowerCase();
   const type = String(materialType || '').toLowerCase();
   const content = String(text || '').slice(0, 12000).toLowerCase();
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
   if (/assignment|coursework|course[\s_-]*work|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
   if (/assignment brief|assignment task|assignment question|assignment & presentation|assignment and presentation|assessment brief|assessment task|coursework brief|course[\s_-]*work|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
-  if (/assignment brief|past paper|assessment|coursework|submission|answer guide/.test(type)) return true;
+  if (/assignment brief|past paper|assessment|coursework|submission|answer guide|exam/.test(type)) return true;
   return false;
 }
 
 function detectMaterialType(fileName: string, text = ''): string {
   const name = fileName.toLowerCase();
   const content = text.slice(0, 30000).toLowerCase();
-  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|exam(ination)? paper|question paper|mid.?term|final exam/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
+  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
   if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
@@ -130,16 +130,19 @@ function detectAssignmentKind(title = '', description = ''): string {
   if (/presentation|presenting|powerpoint|\bpptx?\b|slides/.test(titleValue)) return 'Presentation';
   if (/written\s+report|report writing|research report|individual report|group report|\breport\b/.test(titleValue)) return 'Written report';
   if (/course[\s_-]*work/.test(titleValue)) return 'Coursework';
-  if (/test|quiz|mid.?term|final exam|examination/.test(titleValue)) return 'Test';
+  if (/past.?paper|exam|examination|mid.?term/.test(titleValue)) return 'Exam';
+  if (/test|quiz/.test(titleValue)) return 'Test';
 
   const value = (title + ' ' + description).toLowerCase();
   const hasPresentation = /presentation|presenting|powerpoint|\bpptx?\b|slides/.test(value);
   const hasReport = /written report|report writing|research report|individual report|group report|essay/.test(value);
-  const hasTest = /test|quiz|mid.?term|final exam|examination/.test(value);
-  const kinds = [hasPresentation, hasReport, hasTest].filter(Boolean).length;
+  const hasExam = /past.?paper|exam|examination|mid.?term/.test(value);
+  const hasTest = /test|quiz/.test(value);
+  const kinds = [hasPresentation, hasReport, hasExam, hasTest].filter(Boolean).length;
   if (kinds > 1) return 'Assignment';
   if (hasPresentation) return 'Presentation';
   if (hasReport) return 'Written report';
+  if (hasExam) return 'Exam';
   if (hasTest) return 'Test';
   if (/course[\s_-]*work/.test(value)) return 'Coursework';
   return 'Assignment';
@@ -268,7 +271,9 @@ function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
       ? 'In-class Essay'
       : /presentation|presenting|slide deck/.test(context)
         ? 'Presentation'
-        : /written\s+report|report/.test(context)
+        : /exam|examination|mid.?term|final/.test(context)
+          ? 'Exam'
+          : /written\s+report|report/.test(context)
           ? 'Written Report'
           : /coursework/.test(context)
             ? 'Coursework'
@@ -820,7 +825,7 @@ export default function App() {
               ? { ...item, label: detectedAssignmentKind === 'Written report' ? 'Written Report' : detectedAssignmentKind }
               : item
           ).sort((a, b) => {
-            const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : 3;
+            const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : item.label === 'Exam' ? 3 : 4;
             return rank(a) - rank(b);
           })
         : [];
