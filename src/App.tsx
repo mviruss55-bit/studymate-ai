@@ -540,12 +540,6 @@ export default function App() {
     }
   });
 
-  // Keep each learner's chosen study approach on this device; no student account is required.
-  useEffect(() => {
-    try { window.localStorage.setItem('studymate-learning-preferences-v1', JSON.stringify(studyPreferences)); }
-    catch { /* Storage restrictions must not prevent studying. */ }
-  }, [studyPreferences]);
-
   // Keep the student's appearance preference across refreshes without making
   // storage availability a requirement for the app to load.
   useEffect(() => {
@@ -941,6 +935,12 @@ export default function App() {
       return { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
     } catch { return defaults; }
   });
+
+  // Keep each learner's chosen study approach on this device; no student account is required.
+  useEffect(() => {
+    try { window.localStorage.setItem('studymate-learning-preferences-v1', JSON.stringify(studyPreferences)); }
+    catch { /* Storage restrictions must not prevent studying. */ }
+  }, [studyPreferences]);
 
 
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
