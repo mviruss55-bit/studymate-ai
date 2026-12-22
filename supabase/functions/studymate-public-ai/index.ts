@@ -380,7 +380,7 @@ Deno.serve(async (req: Request) => {
     })).filter((item: any) => item.content) : [];
     const conversationContext = conversationTurns.map((turn: any) => turn.role.toUpperCase() + ": " + turn.content).join("\n");
     const taskContextText = [question, conversationContext].filter(Boolean).join("\n");
-    const isSimpleGreeting = conversationTurns.length === 0 && conversationTurns.length === 0 && 
+    const isSimpleGreeting = conversationTurns.length === 0 && /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg)[!.?\\s]*$/i.test(question);
     const needsDeepReasoning = /\b(assignment|coursework|assessment|presentation|slides|powerpoint|written report|report|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|rubric|marking criteria|word count|academic writing|proofread|reference list|apa 7|multi-step|step by step)\b/i.test(taskContextText);
     chatNeedsDeepReasoning = needsDeepReasoning;
     const currentCourseContext = courseTitle
