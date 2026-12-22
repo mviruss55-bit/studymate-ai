@@ -1045,6 +1045,8 @@ export default function App() {
   const visibleAssignments = useMemo(() => allAssignments.filter(item => visibleCourseIds.has(item.course_id)), [allAssignments, visibleCourseIds]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
+  const [assignmentHelpCourseId, setAssignmentHelpCourseId] = useState('');
+  const [assignmentHelpPrompt, setAssignmentHelpPrompt] = useState('');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
   const courseWorkspaceRef = useRef<HTMLElement | null>(null);
@@ -2051,6 +2053,14 @@ export default function App() {
     () => courses.find(course => course.id === selectedStudyCourseId) || null,
     [courses, selectedStudyCourseId]
   );
+  const assignmentHelpCourse = useMemo(
+    () => visibleCourses.find(course => course.id === assignmentHelpCourseId) || visibleCourses[0] || null,
+    [visibleCourses, assignmentHelpCourseId]
+  );
+  const assignmentHelpItems = useMemo(
+    () => sortAssignmentsByDeadline(visibleAssignments.filter(item => !assignmentHelpCourse || item.course_id === assignmentHelpCourse.id)).slice(0, 4),
+    [visibleAssignments, assignmentHelpCourse]
+  );
   const masterSlideChapters = useMemo(() => {
     const chapters = masterNotes?.body?.aiStudyGuide?.chapters;
     if (Array.isArray(chapters) && chapters.length) return chapters;
@@ -2837,6 +2847,49 @@ export default function App() {
                       ))}
                     </div>
                   )}
+                </section>
+
+                <section className="assignment-help-hub" aria-labelledby="assignment-help-title">
+                  <div className="assignment-help-heading">
+                    <div>
+                      <span className="home-card-kicker">PERSONALISED ACADEMIC SUPPORT</span>
+                      <h2 id="assignment-help-title">Assignment Help Centre</h2>
+                      <p>Plan, understand and complete your coursework with guidance tailored to your selected courses.</p>
+                    </div>
+                    <span className="assignment-help-heading-icon"><Sparkles size={21} /></span>
+                  </div>
+                  <label className="assignment-help-course-label" htmlFor="assignment-help-course">Choose a course</label>
+                  <select id="assignment-help-course" className="assignment-help-course-select" value={assignmentHelpCourse?.id || ''} onChange={event => setAssignmentHelpCourseId(event.target.value)}>
+                    {visibleCourses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
+                  </select>
+                  <div className="assignment-help-tools">
+                    {[
+                      { icon: FileText, title: 'Understand the brief', prompt: 'Help me understand my assignment brief. Break down the task, requirements, deliverables and marking criteria. Ask me to share the brief if it is not available.' },
+                      { icon: NotebookPen, title: 'Plan my assignment', prompt: 'Help me create a clear assignment plan with sections, key points, research tasks and a realistic writing schedule. Do not invent assignment requirements.' },
+                      { icon: Search, title: 'Research & sources', prompt: 'Help me identify suitable academic research topics, search terms and credible sources for my assignment. Explain how to evaluate sources and avoid fabricated references.' },
+                      { icon: BookOpen, title: 'Writing & structure', prompt: 'Guide me through academic writing, paragraph structure, critical analysis and a clear introduction and conclusion. Keep the work original and explain improvements.' },
+                      { icon: GraduationCap, title: 'Referencing & citations', prompt: 'Help me apply APA 7 referencing and in-text citations. Check the details I provide and never invent publication details or references.' },
+                      { icon: Sparkles, title: 'Presentation support', prompt: 'Help me turn my assignment topic into a clear presentation outline with slide-by-slide content and speaker notes.' }
+                    ].map(tool => <button type="button" className="assignment-help-tool" key={tool.title} onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatMessages([]); setAiChatInput(tool.prompt); setAiChatError(''); setAiChatBubbleOpen(true); }}>
+                      <span className="assignment-help-tool-icon"><tool.icon size={18} /></span>
+                      <span><strong>{tool.title}</strong><small>Get step-by-step AI guidance</small></span>
+                      <ChevronRight size={16} />
+                    </button>)}
+                  </div>
+                  <div className="assignment-help-current">
+                    <div className="assignment-help-current-heading">
+                      <div><strong>Coursework to work on</strong><small>{assignmentHelpCourse?.title || 'Choose a course above'}</small></div>
+                      <button type="button" onClick={() => navigate('Assignments')}>All assignments <ChevronRight size={14} /></button>
+                    </div>
+                    {!assignmentHelpCourse ? <p className="assignment-help-empty">Select your courses to see relevant assignment support.</p> : assignmentHelpItems.length === 0 ? <p className="assignment-help-empty">No assignments are currently listed for this course. You can still ask AI for help planning your coursework.</p> : assignmentHelpItems.map(item => <button type="button" className="assignment-help-item" key={item.id} onClick={() => { setSelectedAssignmentId(item.id); navigate('Assignments'); }}>
+                      <span className="assignment-help-item-copy"><strong>{item.title}</strong><small>{detectAssignmentKind(item.title || '', item.description || '')} · Due {formatDate(item.due_at)}</small></span>
+                      <span className="assignment-help-item-status">{assignmentDeadlineState(item.due_at, item.status)}</span>
+                    </button>)}
+                  </div>
+                  <div className="assignment-help-ai">
+                    <div><Sparkles size={18} /><span><strong>StudyMate AI assignment coach</strong><small>Get help understanding tasks, planning, drafting, research and checking your work.</small></span></div>
+                    <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatMessages([]); setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
+                  </div>
                 </section>
 
                 <div className="gridcards home-actions-stack">
