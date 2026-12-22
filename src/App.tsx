@@ -1,10 +1,6 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import * as mammoth from 'mammoth';
-import JSZip from 'jszip';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
@@ -14,8 +10,6 @@ import {
 } from 'lucide-react';
 
 import { supabase } from './supabase';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Page =
   | 'Home'
@@ -182,7 +176,12 @@ async function extractStudyText(file: File): Promise<string> {
   if (extension === 'txt') return (await file.text()).trim();
   const buffer = await file.arrayBuffer();
   if (extension === 'pdf') {
-    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const [{ getDocument, GlobalWorkerOptions }, worker] = await Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    ]);
+    GlobalWorkerOptions.workerSrc = worker.default;
+    const pdf = await getDocument({ data: buffer }).promise;
     const pages: string[] = [];
     const skippedPages: number[] = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -216,10 +215,12 @@ async function extractStudyText(file: File): Promise<string> {
     return extracted;
   }
   if (extension === 'docx') {
+    const mammoth = await import('mammoth');
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
     return result.value.trim();
   }
   if (extension === 'pptx') {
+    const { default: JSZip } = await import('jszip');
     const zip = await JSZip.loadAsync(buffer);
     const paths = Object.keys(zip.files).filter(path => /^ppt\/slides\/slide\d+\.xml$/i.test(path)).sort((a,b) => Number(a.match(/slide(\d+)/i)?.[1] || 0) - Number(b.match(/slide(\d+)/i)?.[1] || 0));
     const slides: string[] = [];
@@ -943,6 +944,8 @@ export default function App() {
 
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [courseSection, setCourseSection] = useState<CourseSection>('overview');
+  const [masterNotesMinimized, setMasterNotesMinimized] = useState(false);
+  const [masterNotesExpanded, setMasterNotesExpanded] = useState(true);
 
   const [assignments, setAssignments] = useState<any[]>([]);
   const [tutorials, setTutorials] = useState<any[]>([]);
@@ -955,6 +958,7 @@ export default function App() {
   const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
+  const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
@@ -979,6 +983,7 @@ export default function App() {
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
+  const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [studyPreferences, setStudyPreferences] = useState(() => {
     const defaults = { level: 'intermediate', explanation: 'step-by-step', goal: 'understanding', detail: 'balanced' };
     try {
@@ -1009,14 +1014,20 @@ export default function App() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
+  const deferredLibrarySearch = useDeferredValue(librarySearch);
   const [libraryFolderFilter, setLibraryFolderFilter] = useState<'all' | 'notes' | 'assessments' | 'readings'>('all');
   const [processingStep, setProcessingStep] = useState('');
 
   const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
 
-  const selectedCourse =
-    courses.find(course => course.id === selectedCourseId) ?? null;
-  const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+  const selectedCourse = useMemo(
+    () => courses.find(course => course.id === selectedCourseId) ?? null,
+    [courses, selectedCourseId]
+  );
+  const selectedAssignment = useMemo(
+    () => allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null,
+    [allAssignments, assignments, selectedAssignmentId]
+  );
   const autoOrganizedUserRef = useRef<string | null>(null);
 
   // Keep the course window keyboard-accessible and prevent background scrolling.
@@ -1316,6 +1327,7 @@ export default function App() {
     }
     if (currentGroup.length) archiveGroups.push(currentGroup);
 
+    const { default: JSZip } = await import('jszip');
     try {
       for (let groupIndex = 0; groupIndex < archiveGroups.length; groupIndex += 1) {
         const group = archiveGroups[groupIndex];
@@ -1620,6 +1632,7 @@ export default function App() {
       const { data, error } = await supabase.functions.invoke('studymate-public-file', { body: { materialId } });
       if (error || !data?.signedUrl) throw new Error(data?.error || error?.message || 'Could not open this course document.');
       if (data.archiveEntry) {
+        const { default: JSZip } = await import('jszip');
         const response = await fetch(data.signedUrl);
         if (!response.ok) throw new Error('The document archive could not be downloaded for preview.');
         const archive = await JSZip.loadAsync(await response.blob());
@@ -1895,42 +1908,67 @@ export default function App() {
   }, [authReady, userId, page, syncRevision]);
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
-  const filteredLibraryMaterials = libraryMaterials.filter((item: any) => {
-    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
-    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
-    return libraryFolderFilter === 'all' ||
-      (libraryFolderFilter === 'notes' && isNotes) ||
-      (libraryFolderFilter === 'assessments' && isAssessment) ||
-      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
-  }).filter((item: any) => {
-    const term = librarySearch.trim().toLowerCase();
-    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
-  });
-  const libraryCourseGroups = Array.from(filteredLibraryMaterials.reduce((groups: Map<string, any[]>, item: any) => {
-    const courseName = item.courses?.title ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '') : 'Unassigned course';
-    const group = groups.get(courseName) || [];
-    group.push(item);
-    groups.set(courseName, group);
-    return groups;
-  }, new Map<string, any[]>()).entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
-  const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
-  const masterSlideChapters = Array.isArray(masterNotes?.body?.aiStudyGuide?.chapters) && masterNotes.body.aiStudyGuide.chapters.length
-    ? masterNotes.body.aiStudyGuide.chapters
-    : (Array.isArray(masterNotes?.body?.sections) ? masterNotes.body.sections.map((section: GeneratedNoteSection) => ({
-        title: section.title || section.sourceTitle || 'Course topic',
-        explanation: section.summary || 'Review the key ideas from this lecturer topic.',
-        keyConcepts: section.keyPoints || [],
-        workedExample: '',
-        examFocus: []
-      })) : []);
-  const selectedStudyNotes = studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null;
-  const studyRoomCards = (Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [])
-    .flatMap((section: GeneratedNoteSection) => [
+  const filteredLibraryMaterials = useMemo(() => {
+    const term = deferredLibrarySearch.trim().toLowerCase();
+    return libraryMaterials.filter((item: any) => {
+      const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
+      const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
+      const matchesFolder = libraryFolderFilter === 'all' ||
+        (libraryFolderFilter === 'notes' && isNotes) ||
+        (libraryFolderFilter === 'assessments' && isAssessment) ||
+        (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
+      if (!matchesFolder) return false;
+      return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text]
+        .some(value => String(value || '').toLowerCase().includes(term));
+    });
+  }, [libraryMaterials, libraryFolderFilter, deferredLibrarySearch]);
+
+  const libraryCourseGroups = useMemo(() => {
+    const groups = new Map<string, any[]>();
+    for (const item of filteredLibraryMaterials) {
+      const courseName = item.courses?.title
+        ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '')
+        : 'Unassigned course';
+      const group = groups.get(courseName) || [];
+      group.push(item);
+      groups.set(courseName, group);
+    }
+    return Array.from(groups.entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
+  }, [filteredLibraryMaterials]);
+
+  const selectedStudyCourse = useMemo(
+    () => courses.find(course => course.id === selectedStudyCourseId) || null,
+    [courses, selectedStudyCourseId]
+  );
+  const masterSlideChapters = useMemo(() => {
+    const chapters = masterNotes?.body?.aiStudyGuide?.chapters;
+    if (Array.isArray(chapters) && chapters.length) return chapters;
+    const sections = masterNotes?.body?.sections;
+    return Array.isArray(sections) ? sections.map((section: GeneratedNoteSection) => ({
+      title: section.title || section.sourceTitle || 'Course topic',
+      explanation: section.summary || 'Review the key ideas from this lecturer topic.',
+      keyConcepts: section.keyPoints || [],
+      workedExample: '',
+      examFocus: []
+    })) : [];
+  }, [masterNotes?.body?.aiStudyGuide?.chapters, masterNotes?.body?.sections]);
+
+  const selectedStudyNotes = useMemo(
+    () => studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null,
+    [studyRoomNotes, selectedStudyCourseId]
+  );
+  const studyRoomCards = useMemo(() => {
+    const sections = Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [];
+    return sections.flatMap((section: GeneratedNoteSection) => [
       ...(section.glossary || []).map(item => ({ front: item.term, back: item.definition, chapter: section.title || section.sourceTitle })),
       ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
     ]);
+  }, [selectedStudyNotes?.body?.sections]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
-  const aiQuizQuestions = Array.isArray(aiStudyGuide?.revisionQuestions) ? aiStudyGuide.revisionQuestions : [];
+  const aiQuizQuestions = useMemo(
+    () => Array.isArray(aiStudyGuide?.revisionQuestions) ? aiStudyGuide.revisionQuestions : [],
+    [aiStudyGuide?.revisionQuestions]
+  );
   const activeAiQuizQuestion = aiQuizQuestions[quizQuestionIndex] || null;
   function resetAiQuiz() {
     setQuizQuestionIndex(0);
@@ -1957,13 +1995,32 @@ export default function App() {
     // A greeting does not need course content. For other chat questions, send
     // only a small context window rather than the entire Master Notes library.
     const chatSections = action === 'chat'
-      ? (isSimpleGreeting ? [] : (Array.isArray(body.sections) ? body.sections : []).slice(0, 2).map((section: any) => ({
-          ...section,
-          content: String(section?.content || '').slice(0, 2200),
-          topicBlocks: Array.isArray(section?.topicBlocks) ? section.topicBlocks.slice(0, 3) : [],
-          keyPoints: Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 4) : [],
-          glossary: Array.isArray(section?.glossary) ? section.glossary.slice(0, 4) : [],
-        })))
+      ? (isSimpleGreeting ? [] : (() => {
+          const words = (value: string) => String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+          const titleBoostFor = (title: string, terms: Set<string>) => words(title).reduce((score: number, term: string) => score + (terms.has(term) ? 5 : 0), 0);
+          const questionTerms = new Set(words(questionText));
+          const ranked = (Array.isArray(body.sections) ? body.sections : []).map((section: any) => {
+            const title = String(section?.title || section?.sourceTitle || 'Course topic');
+            const source = String(section?.content || '');
+            const paragraphs = source.split(/\n{1,2}/).map((part: string) => part.trim()).filter((part: string) => part.length > 45);
+            const scored = paragraphs.map((paragraph: string, index: number) => {
+              const terms = words(paragraph);
+              const overlap = terms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 1 : 0), 0);
+              const titleBoost = words(title).reduce((score: number, term: string) => score + (questionTerms.has(term) ? 5 : 0), 0);
+              return { paragraph, index, score: overlap + titleBoost };
+            }).sort((a: any, b: any) => b.score - a.score || a.index - b.index);
+            const excerpt = scored.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\n\n');
+            const fallback = String(section?.summary || section?.keyPoints?.slice?.(0, 3)?.join('\n') || source.slice(0, 900));
+            const score = scored.reduce((total: number, item: any) => total + item.score, 0) + titleBoostFor(title, questionTerms);
+            return { section, title, content: (excerpt || fallback).slice(0, 2100), score };
+          }).sort((a: any, b: any) => b.score - a.score);
+          let remaining = 5200;
+          return ranked.slice(0, 3).map((item: any) => {
+            const content = item.content.slice(0, Math.min(2200, remaining));
+            remaining -= content.length;
+            return { ...item.section, content, topicBlocks: [], keyPoints: [], glossary: [] };
+          }).filter((section: any) => section.content.length > 0);
+        })())
       : (Array.isArray(body.sections) ? body.sections : []);
     const compactSections = chatSections
       .slice(0, action === 'chat' ? 2 : 12)
@@ -1981,11 +2038,11 @@ export default function App() {
                 return sourceContent.slice(start, start + 650);
               }),
               sourceContent.slice(-1200)
-            ].join('\\n\\n');
+            ].join('\n\n');
         const topicText = Array.isArray(section?.topicBlocks)
           ? section.topicBlocks.slice(0, 8).map((block: any) =>
-              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 3).map((paragraph: string) => String(paragraph).slice(0, 260)) : [])].filter(Boolean).join('\\n')
-            ).join('\\n\\n').slice(0, 1900)
+              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 3).map((paragraph: string) => String(paragraph).slice(0, 260)) : [])].filter(Boolean).join('\n')
+            ).join('\n\n').slice(0, 1900)
           : '';
         const supportingText = [
           sampledSource,
@@ -1993,7 +2050,7 @@ export default function App() {
           section?.summary,
           ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 8) : []),
           ...(Array.isArray(section?.glossary) ? section.glossary.slice(0, 8).map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : [])
-        ].filter(value => typeof value === 'string' && value.trim()).join('\\n\\n');
+        ].filter(value => typeof value === 'string' && value.trim()).join('\n\n');
         return {
           title: String(section?.title || section?.sourceTitle || 'Course topic').slice(0, 140),
           sourceTitle: String(section?.sourceTitle || section?.title || 'Course material').slice(0, 140),
@@ -2007,16 +2064,16 @@ export default function App() {
       sections: compactSections,
       ...(action === 'chat' ? {
         message: String(body.message || '').slice(0, 1600),
-        history: (Array.isArray(body.history) ? body.history : []).slice(-6).map((item: any) => ({
+        history: (Array.isArray(body.history) ? body.history : []).slice(-4).map((item: any) => ({
           role: item?.role === 'assistant' ? 'assistant' : 'user',
-          content: String(item?.content || '').slice(0, 700)
+          content: String(item?.content || '').slice(0, 450)
         }))
       } : {})
     };
 
     const encodedSize = new TextEncoder().encode(JSON.stringify(safeBody)).length;
-    if (encodedSize > (action === 'chat' ? 12000 : 36000)) {
-      throw new Error('This course contains too much material for one AI request. Please try again after selecting fewer or shorter topics.');
+    if (encodedSize > (action === 'chat' ? 10000 : 36000)) {
+      throw new Error('StudyMate could not reduce this request enough. Try asking one focused question about a specific topic.');
     }
 
     let lastMessage = 'Could not contact StudyMate AI.';
@@ -2397,25 +2454,27 @@ export default function App() {
     });
   }
 
-  const reminderToday = new Date();
-  reminderToday.setHours(0, 0, 0, 0);
-  const reminderWindowEnd = new Date(reminderToday);
-  reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
-  const reminderEligible = allAssignments.filter(item => {
-    if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
-    const kind = detectAssignmentKind(item.title || '', item.description || '');
-    return ['Written report', 'Presentation', 'Exam', 'Coursework', 'Assignment', 'In-class essay', 'Test'].includes(kind);
-  });
-  const upcomingReminders = reminderEligible.filter(item => {
-    const due = new Date(item.due_at as string);
-    due.setHours(0, 0, 0, 0);
-    return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
-  }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
-  const overdueReminders = reminderEligible.filter(item => {
-    const due = new Date(item.due_at as string);
-    due.setHours(0, 0, 0, 0);
-    return Number.isFinite(due.getTime()) && due < reminderToday;
-  }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+  const reminderDateKey = new Date().toLocaleDateString();
+  const { upcomingReminders, overdueReminders } = useMemo(() => {
+    const reminderToday = new Date();
+    reminderToday.setHours(0, 0, 0, 0);
+    const reminderWindowEnd = new Date(reminderToday);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+    const eligible = allAssignments.filter(item =>
+      Boolean(item.due_at) && !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
+    );
+    const upcoming = eligible.filter(item => {
+      const due = new Date(item.due_at as string);
+      due.setHours(0, 0, 0, 0);
+      return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+    }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
+    const overdue = eligible.filter(item => {
+      const due = new Date(item.due_at as string);
+      due.setHours(0, 0, 0, 0);
+      return Number.isFinite(due.getTime()) && due < reminderToday;
+    }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+    return { upcomingReminders: upcoming, overdueReminders: overdue };
+  }, [allAssignments, reminderDateKey]);
   const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : [];
 
   if (!authReady) {
@@ -2809,7 +2868,17 @@ export default function App() {
                 )}
 
                 {!sectionLoading && courseSection === 'notes' && (
-                  <div className="master-notes-view">
+                  masterNotesMinimized ? (
+                    <button type="button" className="master-notes-restore" onClick={() => setMasterNotesMinimized(false)}><NotebookPen size={18} /> Continue Master Notes <span>{selectedCourse?.course_code || selectedCourse?.title}</span></button>
+                  ) : <div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
+                    <div className="master-notes-window-toolbar">
+                      <div><strong>Master Notes</strong><small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small></div>
+                      <div className="master-notes-window-controls">
+                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><span>—</span></button>
+                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? '↙' : '⛶'}</button>
+                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close">×</button>
+                      </div>
+                    </div>
                     <div className="master-notes-reader-header">
                       <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
                       <span className="assignment-modal-eyebrow">Your course study document</span>
@@ -2819,6 +2888,7 @@ export default function App() {
                         {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
                       </div>
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
+
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
@@ -2837,10 +2907,10 @@ export default function App() {
                           </label>
                           <ol>
                             {masterNotes.body.aiStudyGuide?.chapters?.length
-                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
+                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
                                   <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>AI study topic</span></li>
                                 ))
-                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
+                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
                                   <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                                 ))}
                           </ol>
@@ -3328,21 +3398,6 @@ export default function App() {
                     <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes?.body?.sections?.length)}>
                       {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
                     </button>
-                    <section className="ai-tutor-chat">
-                      <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
-                      <p className="ai-tutor-chat-sub">{selectedStudyNotes?.body?.sections?.length ? 'Ask questions about this course. Your lecturer Master Notes are the main reference, with explanations adapted to your learning preferences.' : 'Ask questions about this course. No Master Notes are available yet, so the tutor will use general subject knowledge and tell you when course-specific material is missing.'}</p>
-                      {aiChatMessages.length > 0 && (
-                        <div className="ai-tutor-messages" aria-live="polite">
-                          {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
-                          {aiChatLoading && <article className="ai-tutor-message assistant"><small>STUDYMATE AI</small><p><RefreshCw size={13} className="spin" /> Thinking…</p></article>}
-                        </div>
-                      )}
-                      {aiChatError && <div className="ai-study-error" role="alert"><p>{aiChatError}</p><button type="button" className="secondary-button" onClick={() => void sendAiChatMessage()} disabled={aiChatLoading || !aiChatInput.trim()}>Retry question</button></div>}
-                      <div className="ai-tutor-composer">
-                        <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
-                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <Send size={14} aria-hidden="true" /></button>
-                      </div>
-                    </section>
                     {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
                     {aiStudyGuide && (
                       <div className="ai-study-guide" aria-live="polite">
@@ -3429,6 +3484,58 @@ export default function App() {
               </section>
             )}
 
+            <button
+              type="button"
+              className="master-notes-ai-bubble global-ai-chat-bubble"
+              onClick={() => {
+                if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
+                setAiChatBubbleOpen(open => !open);
+              }}
+              aria-expanded={aiChatBubbleOpen}
+              aria-controls="studymate-floating-chat"
+              aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
+              title="Ask StudyMate AI from anywhere"
+            >
+              <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
+            </button>
+            {aiChatBubbleOpen && (
+              <section
+                id="studymate-floating-chat"
+                className="floating-ai-chat"
+                role="dialog"
+                aria-modal="false"
+                aria-label="StudyMate AI chat"
+              >
+                <header className="floating-ai-chat-header">
+                  <div className="floating-ai-chat-avatar"><MessageCircle size={19} /></div>
+                  <div><strong>StudyMate AI</strong><small>{selectedStudyCourse?.title || selectedCourse?.title || 'Course companion'}</small></div>
+                  <button type="button" className="floating-ai-chat-close" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
+                </header>
+                <div className="floating-ai-chat-messages" aria-live="polite">
+                  {aiChatMessages.length === 0 && (
+                    <p className="floating-ai-chat-welcome">Hi! Ask me about your course notes, concepts or examples.</p>
+                  )}
+                  {aiChatMessages.map((message, index) => (
+                    <article className={`floating-ai-chat-message ${message.role}`} key={index}>
+                      <small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small>
+                      <p>{message.content}</p>
+                    </article>
+                  ))}
+                  {aiChatLoading && <p className="floating-ai-chat-thinking"><RefreshCw size={14} className="spin" /> Thinking…</p>}
+                  {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
+                </div>
+                <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
+                  <input
+                    value={aiChatInput}
+                    onChange={event => setAiChatInput(event.target.value)}
+                    placeholder="Message StudyMate AI…"
+                    aria-label="Message StudyMate AI"
+                    disabled={aiChatLoading}
+                  />
+                  <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message"><Send size={17} /></button>
+                </form>
+              </section>
+            )}
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
