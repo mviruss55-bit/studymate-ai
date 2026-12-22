@@ -3275,7 +3275,7 @@ export default function App() {
             x: 0.9, y: 1.68, w: 11.35, h: 4.75,
             fontFace: 'Aptos', fontSize: 19, color: '25364F',
             breakLine: false, paraSpaceAfter: 15,
-            bullet: { indent: 16 }, hanging: 4, margin: 0.12,
+            bullet: { indent: 16 }, margin: 0.12,
           });
           slide.addText('STUDYMATE AI  •  ' + (index + 1).toString().padStart(2, '0'), {
             x: 0.72, y: 7.08, w: 11.85, h: 0.18,
