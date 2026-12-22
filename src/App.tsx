@@ -50,6 +50,8 @@ function cleanMasterNoteText(value: unknown): string {
     // Remove broken PDF/PPT extraction glyphs (private-use icons, replacement boxes and controls).
     .replace(/[\uE000-\uF8FF\uFFFD\u0000-\u001F\u007F-\u009F]/g, ' ')
     .replace(/[□▪▫■]/g, ' ')
+    // Remove play-button glyphs commonly inserted between slide headings and text.
+    .replace(/[▶►⏵⏯️]/gu, ' ')
     .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/\s*([;:,])\s*/g, '$1 ')
@@ -524,17 +526,23 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
 
   // Convert the lecturer's extracted text into readable topic blocks instead of
   // presenting the upload as one long copied document.
-  const lines = cleaned.split(/\n+/).map(line => line.trim()).filter(Boolean);
-  const headingPattern = /^(?:(?:chapter|unit|topic|week|module)\s+\d+[\w.-]*|\d+(?:\.\d+)*[.)]?\s+[A-Z]).{0,100}$/i;
+  const prepared = cleaned
+    // Recover inline headings that PDF/PPT extraction has joined to their body text.
+    .replace(/\s+(?=(?:STEP\s+\d+\s*[:.-]|WHAT THE FIRM LEARNS\b))/gi, '\\n')
+    .replace(/\s+(?=[A-Z][A-Z0-9 &'(),:/+-]{7,72}\s+(?:A|An|The|What|Why|How)\b)/g, '\\n')
+    .replace(/\s*:\s*(?=(?:Expectations|Outcomes|Content|Definition|Examples|Characteristics)\b)/gi, ':\\n');
+  const lines = prepared.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const headingPattern = /^(?:(?:chapter|unit|topic|week|module)\s+\d+[\w.-]*|step\s+\d+\s*[:.-]?|what the firm learns\.?|\d+(?:\.\d+)*[.)]?\s+[A-Z]).{0,100}$/i;
   const isHeading = (line: string, index: number) => {
-    if (line.length < 4 || line.length > 88 || /[.!?]$/.test(line)) return false;
+    if (line.length < 4 || line.length > 100) return false;
     if (headingPattern.test(line)) return true;
     if (/^[A-Z0-9 &'(),:/+-]{5,88}$/.test(line) && /[A-Z]/.test(line)) return true;
-    const words = line.split(/\s+/);
+    if (/^[A-Z][A-Za-z &'()-]{2,60}:$/.test(line)) return true;
+    const words = line.replace(/[.:]$/, '').split(/\s+/);
     const titleCase = words.filter(word => /^[A-Z][a-z]/.test(word) || /^[A-Z]{2,}$/.test(word)).length;
     const nextLine = lines[index + 1] || '';
-    return words.length >= 2 && words.length <= 9 && titleCase / words.length >= .72 &&
-      nextLine.length > 45 && !/^(figure|table|source|page)\s*\d*/i.test(line);
+    return words.length >= 2 && words.length <= 9 && titleCase / words.length >= .82 &&
+      nextLine.length > 45 && !/[.!?]$/.test(line) && !/^(figure|table|source|page)\s*\d*/i.test(line);
   };
 
   const topicBlocks: StudyTopicBlock[] = [];
