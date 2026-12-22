@@ -1414,7 +1414,7 @@ export default function App() {
   const aiChatStickToBottomRef = useRef(true);
   useEffect(() => {
     const nativeSpeech = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
-    const recordedSpeech = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined');
+    const recordedSpeech = typeof navigator !== 'undefined' && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices);
     setAiVoiceSupported(nativeSpeech || recordedSpeech);
     return () => {
       try { speechRecognitionRef.current?.abort?.(); } catch { /* Recognition may already be closed. */ }
@@ -3208,7 +3208,7 @@ export default function App() {
         pptx.author = 'StudyMate AI';
         pptx.subject = 'Academic presentation';
         pptx.title = title.replace(/\.pptx$/i, '');
-        pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'en-GB' };
+        pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos' };
         const lines = message.content.replace(/\r/g, '').split('\n');
         const slides: { title: string; body: string[]; notes: string[] }[] = [];
         let current: { title: string; body: string[]; notes: string[] } | null = null;
@@ -3272,7 +3272,7 @@ export default function App() {
           slide.addText(bulletLines.join('\n'), {
             x: 0.9, y: 1.68, w: 11.35, h: 4.75,
             fontFace: 'Aptos', fontSize: 19, color: '25364F',
-            breakLine: false, valign: 'mid', paraSpaceAfterPt: 15,
+            breakLine: false, paraSpaceAfterPt: 15,
             bullet: { indent: 16 }, hanging: 4, margin: 0.12,
           });
           slide.addText('STUDYMATE AI  •  ' + (index + 1).toString().padStart(2, '0'), {
