@@ -1084,6 +1084,7 @@ export default function App() {
   const suppressAiBubbleClick = useRef(false);
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
 
   // Track the actually visible viewport so the chat composer stays above
   // the iOS/Android on-screen keyboard, including browser chrome changes.
@@ -1109,6 +1110,17 @@ export default function App() {
       document.documentElement.style.removeProperty('--studymate-visual-top');
     };
   }, [aiChatBubbleOpen]);
+  useEffect(() => {
+    const input = aiChatInputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  }, [aiChatInput]);
+  useEffect(() => {
+    const panel = aiChatMessagesRef.current;
+    if (!panel) return;
+    panel.scrollTo({ top: panel.scrollHeight, behavior: 'smooth' });
+  }, [aiChatMessages, aiChatLoading, aiChatError]);
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
   }, [aiBubblePosition]);
@@ -3672,7 +3684,7 @@ export default function App() {
                   <div><strong>StudyMate AI</strong><small>{selectedStudyCourse?.title || selectedCourse?.title || 'Course companion'}</small></div>
                   <button type="button" className="floating-ai-chat-close" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
                 </header>
-                <div className="floating-ai-chat-messages" aria-live="polite">
+                <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
                     <p className="floating-ai-chat-welcome">Welcome back! 👋 I’m here to help you learn. Ask me about your notes, assignments, concepts or anything you’re working through.</p>
                   )}
@@ -3690,17 +3702,18 @@ export default function App() {
                     ref={aiChatInputRef}
                     rows={1}
                     value={aiChatInput}
-                    onChange={event => {
-                      setAiChatInput(event.target.value);
-                      event.currentTarget.style.height = 'auto';
-                      event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 120) + 'px';
+                    onChange={event => setAiChatInput(event.target.value)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        void sendAiChatMessage();
+                      }
                     }}
                     placeholder="Message StudyMate AI…"
                     aria-label="Message StudyMate AI"
                     autoComplete="off"
                     autoCapitalize="sentences"
                     enterKeyHint="enter"
-                    disabled={aiChatLoading}
                   />
                   <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
                 </form>
