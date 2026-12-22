@@ -2629,10 +2629,10 @@ export default function App() {
 
   function queueAiChatMemorySave(course: Course | null, messages: AiChatMessage[], memorySummary: string) {
     if (!aiChatMemoryClientId) return;
-    setAiChatMemoryStatus('saving');
     const queued = aiChatMemorySaveQueueRef.current
       .catch(() => undefined)
       .then(async () => {
+        setAiChatMemoryStatus('saving');
         await requestAiChatMemory('save_chat_memory', course, {
           messages: messages.slice(-16),
           memorySummary,
