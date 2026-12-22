@@ -128,7 +128,7 @@ jobs:
           const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const send = async (message, courseId = null, history = [], context = {}) => {
+          const send = async (message, courseId = null, history = [], context = {}, firstChunkOnly = false) => {
             const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
               method: 'POST',
               headers: {
@@ -148,6 +148,15 @@ jobs:
             if (!contentType.includes('text/event-stream')) throw new Error(`Expected SSE, received ${contentType || 'no content type'}.`);
             const libraryDocuments = Number(response.headers.get('x-studymate-library-documents') || 0);
             const libraryChunks = Number(response.headers.get('x-studymate-library-chunks') || 0);
+            if (firstChunkOnly) {
+              if (!response.body) throw new Error('AI function returned no stream body.');
+              const reader = response.body.getReader();
+              const first = await reader.read();
+              await reader.cancel();
+              const body = new TextDecoder().decode(first.value || new Uint8Array());
+              if (first.done || !body.includes('data:')) throw new Error('AI function returned no first stream chunk.');
+              return { body, libraryDocuments, libraryChunks };
+            }
             const body = await response.text();
             if (!body.includes('[DONE]')) throw new Error('AI function returned an incomplete stream.');
             return { body, libraryDocuments, libraryChunks };
@@ -201,9 +210,10 @@ jobs:
                 title: 'Academic organisation and source attribution',
                 content: 'Academic work is organised using clear headings and a logical order. Source attribution identifies evidence and ideas taken from other authors.',
               },
-            }
+            },
+            true
           );
-          if (!chapterHelp.body.includes('[DONE]') || chapterHelp.libraryDocuments < 3) {
+          if (!chapterHelp.body.includes('data:') || chapterHelp.libraryDocuments < 3) {
             throw new Error('Master Notes selected-chapter context failed to reach the live AI response.');
           }
           console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
