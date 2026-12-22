@@ -2175,31 +2175,36 @@ export default function App() {
     // otherwise a normal course can exceed the function's 40 KB request limit.
     const action = String(body.action || 'study_guide');
     const questionText = String(body.message || '').trim();
-    const isSimpleGreeting = action === 'chat' && /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum)[!.?\s]*$/i.test(questionText);
-    // A greeting does not need course content. For other chat questions, send
-    // only a small context window rather than the entire Master Notes library.
+    const isSimpleGreeting = action === 'chat' && /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up)[!.?\s]*$/i.test(questionText);
+    const isCasualChat = action === 'chat' && /^(i'?m bored|just chatting|let'?s chat|nothing much|not sure|just saying hi|how'?s it going|what'?s up)[!.?\s]*$/i.test(questionText);
+    // Greetings and casual conversation should not be contaminated with unrelated lecture excerpts.
+    // For course questions, retrieve a few genuinely relevant paragraphs, not the first pages of the library.
     const chatSections = action === 'chat'
-      ? (isSimpleGreeting ? [] : (() => {
-          const words = (value: string) => String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
-          const titleBoostFor = (title: string, terms: Set<string>) => words(title).reduce((score: number, term: string) => score + (terms.has(term) ? 5 : 0), 0);
+      ? (isSimpleGreeting || isCasualChat ? [] : (() => {
+          const stopWords = new Set(['the','and','for','with','that','this','from','what','when','where','which','have','your','you','can','could','would','should','about','into','onto','how','why','who','are','was','were','does','did','not','but','our','their','they','them','then','than','also','please','help','explain','tell','give','make','show','need','want']);
+          const words = (value: string) => (String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((word: string) => !stopWords.has(word));
           const questionTerms = new Set(words(questionText));
           const ranked = (Array.isArray(body.sections) ? body.sections : []).map((section: any) => {
             const title = String(section?.title || section?.sourceTitle || 'Course topic');
             const source = String(section?.content || '');
+            const titleTerms = [...new Set(words(title))];
+            const titleBoost = titleTerms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 6 : 0), 0);
             const paragraphs = source.split(/\n{1,2}/).map((part: string) => part.trim()).filter((part: string) => part.length > 45);
             const scored = paragraphs.map((paragraph: string, index: number) => {
-              const terms = words(paragraph);
-              const overlap = terms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 1 : 0), 0);
-              const titleBoost = words(title).reduce((score: number, term: string) => score + (questionTerms.has(term) ? 5 : 0), 0);
+              const uniqueTerms = [...new Set(words(paragraph))];
+              const overlap = uniqueTerms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 2 : 0), 0);
               return { paragraph, index, score: overlap + titleBoost };
             }).sort((a: any, b: any) => b.score - a.score || a.index - b.index);
-            const excerpt = scored.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\n\n');
+            const matched = scored.filter((item: any) => item.score > 0);
+            const excerpt = matched.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\n\n');
             const fallback = String(section?.summary || section?.keyPoints?.slice?.(0, 3)?.join('\n') || source.slice(0, 900));
-            const score = scored.reduce((total: number, item: any) => total + item.score, 0) + titleBoostFor(title, questionTerms);
-            return { section, title, content: (excerpt || fallback).slice(0, 2100), score };
+            const score = matched.slice(0, 8).reduce((total: number, item: any) => total + item.score, 0);
+            return { section, title, content: (excerpt || fallback).slice(0, 2200), score };
           }).sort((a: any, b: any) => b.score - a.score);
-          let remaining = 5200;
-          return ranked.slice(0, 3).map((item: any) => {
+          const relevant = ranked.filter((item: any) => item.score > 0);
+          const chosen = relevant.length ? relevant : ranked;
+          let remaining = 4400;
+          return chosen.slice(0, 2).map((item: any) => {
             const content = item.content.slice(0, Math.min(2200, remaining));
             remaining -= content.length;
             return { ...item.section, content, topicBlocks: [], keyPoints: [], glossary: [] };
@@ -2247,7 +2252,7 @@ export default function App() {
       ...body,
       sections: compactSections,
       ...(action === 'chat' ? {
-        message: String(body.message || '').slice(0, 1600),
+        message: String(body.message || '').slice(0, 4000),
         history: (Array.isArray(body.history) ? body.history : []).slice(-6).map((item: any) => ({
           role: item?.role === 'assistant' ? 'assistant' : 'user',
           content: String(item?.content || '').slice(0, 700)
