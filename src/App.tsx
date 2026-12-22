@@ -628,10 +628,8 @@ export default function App() {
   const [librarySearch, setLibrarySearch] = useState('');
   const [processingStep, setProcessingStep] = useState('');
 
-  const mobileIndex = Math.max(
-    0,
-    mobileNav.findIndex(item => item.name === page)
-  );
+  const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
+  const mobileIndex = mobileNav.findIndex(item => item.name === activeNavPage);
 
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
@@ -1376,23 +1374,6 @@ export default function App() {
     setSelectedCourseId(null);
   }
 
-  function handleNavTouch(event: React.TouchEvent<HTMLElement>) {
-    const touch = event.touches[0];
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    if (!touch || rect.width === 0) return;
-
-    const index = Math.max(
-      0,
-      Math.min(
-        4,
-        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
-      )
-    );
-
-    navigate(mobileNav[index].name);
-  }
-
   function formatDate(value: string | null) {
     if (!value) return 'No due date';
 
@@ -1573,8 +1554,9 @@ export default function App() {
         {nav.map(item => (
           <button
             key={item.name}
-            className={page === item.name ? 'navitem active' : 'navitem'}
+            className={activeNavPage === item.name ? 'navitem active' : 'navitem'}
             onClick={() => navigate(item.name)}
+            aria-current={activeNavPage === item.name ? 'page' : undefined}
           >
             <item.icon size={18} />
             {item.name}
@@ -2246,22 +2228,18 @@ export default function App() {
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav
-        className="mobile-nav liquid-nav"
-        onTouchStart={handleNavTouch}
-        onTouchMove={handleNavTouch}
-      >
-        <span
-          className="nav-glider"
-          style={{ left: `${mobileIndex * 20}%` }}
-        />
+      <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
+        {mobileIndex >= 0 && (
+          <span className="nav-glider" style={{ left: `${mobileIndex * 20}%` }} aria-hidden="true" />
+        )}
 
         {mobileNav.map(item => (
           <button
             key={item.name}
             onClick={() => navigate(item.name)}
-            className={page === item.name ? 'selected' : ''}
-            aria-current={page === item.name ? 'page' : undefined}
+            className={activeNavPage === item.name ? 'selected' : ''}
+            aria-current={activeNavPage === item.name ? 'page' : undefined}
+            aria-label={item.name}
           >
             <item.icon size={19} />
             <small>
