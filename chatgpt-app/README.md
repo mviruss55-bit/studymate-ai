@@ -10,6 +10,7 @@ Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase M
 - A React single-page consent screen at `/oauth/consent`, using the existing StudyMate Supabase session.
 - A compact responsive dashboard widget resource (`ui://studymate/dashboard.html`) attached to the overview tool. It shows course, assessment and Master Notes counts, upcoming deadlines, courses, exams and Master Notes.
 - No service-role key, shared student credentials, Moodle token, or user_id tool argument.
+- OAuth RLS boundary applied to the Supabase project: OAuth tokens can read only profiles, courses, assignments, course materials and Master Notes; they cannot write rows, access Moodle connection records, internal note updates, study tasks, tutorials, sync events or private Storage objects. Normal StudyMate browser sessions retain their owner-scoped write access.
 - No write tools.
 
 The MCP server queries the current user's rows through the authenticated Supabase client and existing RLS. The lecture-material search repeats StudyMate's positive-only Master Notes source rule: lecturer lecture notes and lecture presentations/slides are eligible; assignments, coursework, assessments, exams, tests, past papers and general readings are excluded.
@@ -55,6 +56,10 @@ Deployed function endpoint:
 `https://jjauutcqysriuqgjtdjt.supabase.co/functions/v1/mcp`
 
 Supabase reports the function as ACTIVE, version 2, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. Do not add it to ChatGPT until the release gates above pass.
+
+## RLS change applied
+
+The SQL script at `chatgpt-app/oauth-read-only-policies.sql` was applied to the Supabase project and the resulting policies were re-read and checked. The test used simulated Supabase JWT claims; it is not a substitute for a live ChatGPT OAuth handshake or a two-real-account isolation test.
 
 ## Known project security item
 
