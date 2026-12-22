@@ -3863,7 +3863,7 @@ export default function App() {
                 <div className="lg-dock-wrap">
                   
                   <nav
-                  className={`mobile-nav liquid-nav lg-dock active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-shrunk' : ''}`}
+                  className={`mobile-nav liquid-nav lg-dock lg-surface active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-shrunk' : ''}`}
                   aria-label="Main navigation"
                   data-glass-version="3"
                   onPointerMove={event => {
@@ -3904,7 +3904,7 @@ export default function App() {
                   <button
                   ref={aiChatBubbleRef}
                   type="button"
-                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
+                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
                   onPointerDown={event => {
                   const rect = event.currentTarget.getBoundingClientRect();

@@ -8492,7 +8492,7 @@ html[data-studymate-theme="dark"] .course-workspace-window .course-workspace-win
   --sm-hairline: var(--hairline);
   --sm-accent: var(--accent);
   --sm-glass-light: var(--glass-bg);
-  --sm-glass-edge: var(--glass-rim);
+  --sm-glass-edge: var(--hairline);
   --sm-glass-highlight: rgba(255,255,255,.9);
   --sm-spring: var(--spring-tap);
   --sm-spring-dock: var(--spring-dock);
@@ -8526,7 +8526,7 @@ html[data-studymate-theme="dark"] .course-workspace-window .course-workspace-win
   --sm-hairline: var(--hairline);
   --sm-accent: var(--accent);
   --sm-glass-light: var(--glass-bg);
-  --sm-glass-edge: var(--glass-rim);
+  --sm-glass-edge: var(--hairline);
   --sm-glass-highlight: rgba(255,255,255,.18);
 }
 html, body {
@@ -8651,7 +8651,7 @@ html, body {
   -webkit-backdrop-filter:blur(20px) saturate(180%) !important;
   backdrop-filter:blur(20px) saturate(180%) !important;
 }
-.lg-header::before { display:none; }
+.lg-header::before { inset:0; }
 .lg-icon-btn {
   width:38px;
   height:38px;
