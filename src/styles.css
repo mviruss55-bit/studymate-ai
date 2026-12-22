@@ -6713,3 +6713,74 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .dark .master-notes-window-toolbar strong { color:#edf3ff; }
 .dark .master-notes-window-controls button,.dark .master-notes-restore { background:rgba(46,65,91,.96); color:#dce9ff; border-color:rgba(255,255,255,.14); }
 @media(max-width:700px) { .master-notes-window.is-expanded { padding: max(8px,env(safe-area-inset-top)) 8px max(18px,env(safe-area-inset-bottom)); } .master-notes-window-controls button { width:34px;height:33px; } }
+
+
+/* Master Notes PDF reader: remove the nested-card appearance and present a paper document on a quiet reading canvas. */
+.master-notes-window:not(.is-expanded) {
+  background: transparent !important;
+}
+.master-notes-window .master-notes-reader-header {
+  width: min(100%, 860px) !important;
+  padding: 8px 2px 18px !important;
+  margin: 0 auto 10px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.master-notes-window .master-notes-reader-header h2 {
+  margin-top: 12px;
+}
+.master-notes-window .master-notes-document {
+  width: min(100%, 860px) !important;
+  margin: 0 auto 34px !important;
+  padding: clamp(28px, 5vw, 64px) !important;
+  border: 1px solid #dce2eb !important;
+  border-radius: 3px !important;
+  background: #fff !important;
+  box-shadow: 0 2px 5px rgba(25,38,58,.05), 0 18px 48px rgba(25,38,58,.12) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: #26344a !important;
+}
+.master-notes-window .master-notes-cover {
+  min-height: 260px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.master-notes-window .master-notes-contents {
+  border: 0;
+  border-top: 1px solid #e3e8ef;
+  border-radius: 0;
+  background: transparent;
+}
+.master-notes-window .master-notes-chapter {
+  border-radius: 0;
+}
+.master-notes-window .master-notes-window-toolbar {
+  width: min(100%, 860px);
+  margin-inline: auto;
+  border-radius: 12px;
+}
+.dark .master-notes-window .master-notes-document {
+  border-color: #35445a !important;
+  background: #fdfefe !important;
+  color: #26344a !important;
+}
+.dark .master-notes-window .master-notes-reader-header {
+  color: inherit;
+}
+@media (max-width: 600px) {
+  .master-notes-window .master-notes-document {
+    width: 100% !important;
+    padding: 25px 20px !important;
+    margin-bottom: 24px !important;
+    border-radius: 2px !important;
+  }
+  .master-notes-window .master-notes-cover {
+    min-height: 210px;
+  }
+}
