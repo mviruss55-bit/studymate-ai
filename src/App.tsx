@@ -3468,9 +3468,7 @@ export default function App() {
               aria-label="Open StudyMate AI chat"
               title="Ask StudyMate AI from anywhere"
             >
-              <span className="master-notes-ai-bubble-icon"><MessageCircle size={21} /></span>
-              <span className="master-notes-ai-bubble-copy"><strong>Ask StudyMate AI</strong><small>Available anywhere</small></span>
-              <Sparkles size={17} className="master-notes-ai-bubble-sparkle" />
+              <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
             </button>
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
