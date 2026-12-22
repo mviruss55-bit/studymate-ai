@@ -2459,7 +2459,7 @@ export default function App() {
     const reminderToday = new Date();
     reminderToday.setHours(0, 0, 0, 0);
     const reminderWindowEnd = new Date(reminderToday);
-    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 5);
     const eligible = allAssignments.filter(item =>
       !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
     );
@@ -2481,7 +2481,9 @@ export default function App() {
       if (!item.due_at) return true;
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
-      return Number.isFinite(due.getTime()) && due > reminderWindowEnd;
+      const overdueWindowStart = new Date(reminderToday);
+      overdueWindowStart.setDate(overdueWindowStart.getDate() - 15);
+      return Number.isFinite(due.getTime()) && (due > reminderWindowEnd || due < overdueWindowStart);
     }).sort((a, b) => (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : a.due_at ? -1 : b.due_at ? 1 : String(a.title).localeCompare(String(b.title))));
     return { upcomingReminders: upcoming, overdueReminders: overdue, toSubmitReminders: toSubmit };
   }, [allAssignments, reminderDateKey]);
@@ -2652,9 +2654,9 @@ export default function App() {
                   </div>
                   {reminderView && (
                     <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : reminderView === 'overdue' ? 'Overdue within the last 15 days' : 'Still to be submitted · due later or date not set'}</div>
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 5 days' : reminderView === 'overdue' ? 'Overdue within the last 15 days' : 'To be submitted · due later, no date set or overdue for more than 15 days'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due in the next 15 days.' : reminderView === 'overdue' ? 'No assessments became overdue in the last 15 days.' : 'There are no outstanding assignments waiting to be submitted.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due in the next 5 days.' : reminderView === 'overdue' ? 'No assessments became overdue in the last 15 days.' : 'There are no outstanding assignments waiting to be submitted.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
