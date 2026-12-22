@@ -2883,6 +2883,15 @@ export default function App() {
                     Master Notes
                     <small>{sectionLoading ? 'Loading notes…' : Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? `${masterNotes.body.sections.length} learning chapters ready` : 'No lecturer notes uploaded yet'}</small>
                   </button>
+
+                  <button onClick={() => {
+                    setStudyRoomCourseId(selectedCourse.id);
+                    navigate('Study Room');
+                  }}>
+                    <Sparkles />
+                    Revision &amp; Quiz
+                    <small>Flashcards, practice quizzes and exam revision</small>
+                  </button>
                 </div>
 
                 <div className="sectionhead">
