@@ -60,7 +60,9 @@ export function buildMessages(body: any) {
     return `[Lecturer source ${i + 1}: ${title}]\n${content}`;
   }).join("\n\n").slice(0, MAX_CONTEXT_CHARS);
 
-  const isGreeting = /^(hi|hello|hey|hiya|good morning|good afternoon|good evening|how are you|what\x27s up|sup)[!.?\s]*$/i.test(String(body?.message || "").trim());\n\n  const taskGuides: Record<Task, string> = {
+  const isGreeting = /^(hi|hello|hey|hiya|good morning|good afternoon|good evening|how are you|what\x27s up|sup)[!.?\s]*$/i.test(String(body?.message || "").trim());
+
+  const taskGuides: Record<Task, string> = {
     chat: "Answer directly. If the question is complex, break it into logical stages, check the result, and explain the important reasoning clearly.",
     explain: "Teach the concept step by step: define it, explain why it matters, give a relevant example, and check for common misunderstandings.",
     quiz: "Create a balanced practice quiz from the supplied course material. Mix appropriate question types and difficulty. Put a clearly separated answer key with brief explanations after the questions. Do not invent course facts.",
