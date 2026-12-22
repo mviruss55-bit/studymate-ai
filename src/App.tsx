@@ -616,6 +616,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
   const [reminderView, setReminderView] = useState<'upcoming' | 'overdue' | 'to-submit' | null>(null);
+  const [deadlineNotificationPermission, setDeadlineNotificationPermission] = useState<NotificationPermission>(() => typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'denied');
 
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
@@ -2454,6 +2455,41 @@ export default function App() {
     });
   }
 
+  // Send one 30-day advance browser notification per assignment deadline when permission is enabled.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const noticeEnd = new Date(today);
+    noticeEnd.setDate(noticeEnd.getDate() + 30);
+    let notified: string[] = [];
+    try { notified = JSON.parse(window.localStorage.getItem('studymate-30-day-deadline-notifications-v1') || '[]'); } catch { notified = []; }
+    const notifiedSet = new Set(notified);
+    const newlyNotified: string[] = [];
+    allAssignments.forEach(item => {
+      if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return;
+      const due = new Date(item.due_at as string);
+      due.setHours(0, 0, 0, 0);
+      const key = String(item.id) + ':' + String(item.due_at).slice(0, 10);
+      if (!Number.isFinite(due.getTime()) || due < today || due > noticeEnd || notifiedSet.has(key)) return;
+      const daysLeft = Math.ceil((due.getTime() - today.getTime()) / 86400000);
+      new Notification('Upcoming StudyMate deadline', {
+        body: (item.title || 'Assessment') + ' is due in ' + daysLeft + ' day(s) · ' + (item.courses?.title || 'Course'),
+        tag: 'studymate-deadline-' + key
+      });
+      newlyNotified.push(key);
+    });
+    if (newlyNotified.length) {
+      try { window.localStorage.setItem('studymate-30-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
+    }
+  }, [allAssignments]);
+
+  async function enableDeadlineNotifications() {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    const permission = await Notification.requestPermission();
+    setDeadlineNotificationPermission(permission);
+  }
+
   const reminderDateKey = new Date().toLocaleDateString();
   const { upcomingReminders, overdueReminders, toSubmitReminders } = useMemo(() => {
     const reminderToday = new Date();
@@ -2637,6 +2673,7 @@ export default function App() {
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
                       <small>Upcoming deadlines, recently overdue work and assignments still to be submitted</small>
+                      <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications} disabled={deadlineNotificationPermission === 'granted'}>{deadlineNotificationPermission === 'granted' ? 'Notifications enabled' : 'Enable 30-day alerts'}</button>
                     </span>
                   </div>
                   {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
