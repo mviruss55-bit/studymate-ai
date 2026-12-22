@@ -5717,3 +5717,28 @@ button,input,select,textarea { max-width:100%; }
     transition: none !important;
   }
 }
+
+
+/* Master Notes source coverage indicator */
+.master-notes-source-coverage {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px 0 16px;
+  padding: 8px 12px;
+  border: 1px solid rgba(88,126,184,.2);
+  border-radius: 12px;
+  background: rgba(102,145,207,.08);
+  color: var(--muted, #64748b);
+  font-size: 12px;
+  line-height: 1.45;
+}
+@media (max-width: 700px) {
+  .master-notes-source-coverage {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
