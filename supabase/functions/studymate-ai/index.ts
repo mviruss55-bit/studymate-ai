@@ -71,17 +71,7 @@ Deno.serve(async (req: Request) => {
 
   const sections = body.sections.slice(0, 12).map((section: any) => ({
     title: String(section?.title || section?.sourceTitle || "Course topic").slice(0, 160),
-    summary: String(section?.summary || "").slice(0, 1800),
-    topics: Array.isArray(section?.topicBlocks) ? section.topicBlocks.slice(0, 10).map((topic: any) => ({
-      title: String(topic?.title || "").slice(0, 160),
-      paragraphs: Array.isArray(topic?.paragraphs) ? topic.paragraphs.slice(0, 6).map((p: any) => String(p).slice(0, 1100)) : [],
-    })) : [],
-    keyPoints: Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 12).map((p: any) => String(p).slice(0, 500)) : [],
-    glossary: Array.isArray(section?.glossary) ? section.glossary.slice(0, 12).map((item: any) => ({
-      term: String(item?.term || "").slice(0, 100),
-      definition: String(item?.definition || "").slice(0, 400),
-    })) : [],
-    sourceExcerpt: String(section?.content || "").slice(0, 1800),
+    sourceExcerpt: String(section?.content || "").slice(0, 3600),
   }));
   const source = JSON.stringify({ courseTitle, courseCode, sections });
   if (source.length > 30000) return json({ error: "This course has too much source text for one request. Generate a guide from fewer chapters at a time." }, 413);
