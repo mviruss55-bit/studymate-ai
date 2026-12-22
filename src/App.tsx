@@ -1049,6 +1049,7 @@ export default function App() {
         const { data, error } = await supabase
           .from('assignments')
           .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
+          .eq('user_id', userId)
           .order('due_at', { ascending: true, nullsFirst: false });
         if (cancelled) return;
         if (error) setWorkspaceError(error.message);
