@@ -1140,7 +1140,7 @@ export default function App() {
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
       const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
-        .select('id').eq('user_id', userId).eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
+        .select('id').eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
       if (duplicateError) throw duplicateError;
       if (duplicate) {
         await reconcileWorkspaceData(userId);
@@ -1934,7 +1934,7 @@ export default function App() {
 
         <div className="sidebottom">
           <span className="statusdot" />
-          {session ? 'Student account active' : 'Not signed in'}
+          {isManager ? 'Manager access active' : 'Shared classroom access'}
           <small>Your personal learning workspace</small>
         </div>
 
