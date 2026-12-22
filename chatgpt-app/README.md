@@ -1,6 +1,6 @@
 # StudyMate AI — ChatGPT app
 
-Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase MCP function is deployed (version 2). The branch is still a draft PR and the app is not published.
+Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase MCP function is deployed (version 3). The branch is still a draft PR and the app is not published.
 
 ## What is implemented in this branch
 
@@ -11,6 +11,8 @@ Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase M
 - A compact responsive dashboard widget resource (`ui://studymate/dashboard.html`) attached to the overview tool. It shows course, assessment and Master Notes counts, upcoming deadlines, courses, exams and Master Notes.
 - No service-role key, shared student credentials, Moodle token, or user_id tool argument.
 - OAuth RLS boundary applied to the Supabase project: OAuth tokens can read only profiles, courses, assignments, course materials and Master Notes; they cannot write rows, access Moodle connection records, internal note updates, study tasks, tutorials, sync events or private Storage objects. Normal StudyMate browser sessions retain their owner-scoped write access.
+- A Custom Access Token Hook function has been created and tested. When enabled in Supabase Auth, it sets the exact MCP resource URL as the audience for OAuth-client tokens while leaving normal StudyMate login tokens unchanged.
+- The MCP request handler explicitly checks the verified token issuer, exact resource audience and presence of a Supabase OAuth `client_id` before any tool runs.
 - No write tools.
 
 The MCP server queries the current user's rows through the authenticated Supabase client and existing RLS. The lecture-material search repeats StudyMate's positive-only Master Notes source rule: lecturer lecture notes and lecture presentations/slides are eligible; assignments, coursework, assessments, exams, tests, past papers and general readings are excluded.
@@ -22,8 +24,21 @@ Supabase Auth has an OAuth 2.1 authorization-server feature. It can reuse existi
 1. `withOAuthProtectedResource()` publishes MCP protected-resource metadata.
 2. `withSupabase({ auth: 'user' })` verifies the user token and provides an RLS-scoped client.
 3. The MCP tools query the database only through that scoped client.
+4. The handler additionally verifies the signed JWT issuer and exact MCP audience with `getClaims()` before creating the MCP tool server.
 
 OAuth 2.1 is currently a Supabase public beta. It must be enabled in the Supabase dashboard. The existing frontend must host the consent route at the configured Authorization Path, normally `/oauth/consent`. Dynamic client registration must be enabled only after its registration behavior and access controls are reviewed.
+
+### Required Supabase dashboard setup
+
+The SQL function `public.studymate_oauth_access_token_hook(jsonb)` is installed but is not enabled automatically. In Supabase Dashboard:
+
+1. Authentication → OAuth Server: enable the OAuth 2.1 server and dynamic client registration.
+2. Set Authorization Path to `/oauth/consent` and confirm the Auth Site URL is the deployed StudyMate frontend origin.
+3. Authentication → Hooks: enable **Custom Access Token Hook** and select `public.studymate_oauth_access_token_hook`.
+4. Authentication → JWT Signing Keys: confirm the active signing algorithm is ES256 or RS256. Do not switch keys without reviewing the existing project's key-rotation impact.
+5. Add the exact ChatGPT redirect URI shown in the ChatGPT MCP connection setup to the Auth redirect URL allowlist.
+
+Do not create a separate Auth0 account. This design reuses StudyMate Supabase Auth.
 
 ### Important ChatGPT compatibility gate
 
@@ -55,7 +70,7 @@ Deployed function endpoint:
 
 `https://jjauutcqysriuqgjtdjt.supabase.co/functions/v1/mcp`
 
-Supabase reports the function as ACTIVE, version 2, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. Do not add it to ChatGPT until the release gates above pass.
+Supabase reports the function as ACTIVE, version 2, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. The token-audience hook is installed but still needs to be enabled in the Supabase dashboard. Do not add it to ChatGPT until the release gates above pass.
 
 ## RLS change applied
 
