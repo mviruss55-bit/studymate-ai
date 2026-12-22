@@ -540,6 +540,12 @@ export default function App() {
     }
   });
 
+  // Keep each learner's chosen study approach on this device; no student account is required.
+  useEffect(() => {
+    try { window.localStorage.setItem('studymate-learning-preferences-v1', JSON.stringify(studyPreferences)); }
+    catch { /* Storage restrictions must not prevent studying. */ }
+  }, [studyPreferences]);
+
   // Keep the student's appearance preference across refreshes without making
   // storage availability a requirement for the app to load.
   useEffect(() => {
@@ -928,6 +934,13 @@ export default function App() {
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
+  const [studyPreferences, setStudyPreferences] = useState(() => {
+    const defaults = { level: 'intermediate', explanation: 'step-by-step', goal: 'understanding', detail: 'balanced' };
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('studymate-learning-preferences-v1') || 'null');
+      return { ...defaults, ...(saved && typeof saved === 'object' ? saved : {}) };
+    } catch { return defaults; }
+  });
 
 
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
@@ -1849,7 +1862,7 @@ export default function App() {
 
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
-    if (!question || !supabase || !selectedStudyNotes || !selectedStudyCourse || aiChatLoading) return;
+    if (!question || !supabase || !selectedStudyCourse || aiChatLoading) return;
     const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
@@ -1863,7 +1876,8 @@ export default function App() {
         action: 'chat',
         courseTitle: selectedStudyCourse.title,
         courseCode: selectedStudyCourse.course_code || '',
-        sections: selectedStudyNotes.body?.sections || [],
+        sections: selectedStudyNotes?.body?.sections || [],
+        studentPreferences: studyPreferences,
         message: question,
         history,
       });
@@ -1911,7 +1925,8 @@ export default function App() {
         action: 'study_guide',
         courseTitle: selectedStudyCourse.title,
         courseCode: selectedStudyCourse.course_code || '',
-        sections: selectedStudyNotes.body?.sections || [],
+        sections: selectedStudyNotes?.body?.sections || [],
+        studentPreferences: studyPreferences,
       });
       if (!data?.guide) throw new Error('The AI response did not contain a study guide.');
       setAiStudyGuide(data.guide);
@@ -3002,18 +3017,47 @@ export default function App() {
                     {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
                   </select>
                 </label>
-                {!studyRoomLoading && !studyRoomError && selectedStudyNotes && (
+                {selectedStudyCourse && !studyRoomLoading && (
+                  <>
+                  <section className="study-personalization authcard glass-hover">
+                    <div className="settings-card-heading">
+                      <div className="authicon"><UserRound /></div>
+                      <div><h3>Make StudyMate teach your way</h3><p>These learning preferences are saved on this device. They do not create a student account.</p></div>
+                    </div>
+                    <div className="study-preference-grid">
+                      <label className="settings-label">Your current level
+                        <select className="settings-input" value={studyPreferences.level} onChange={event => setStudyPreferences((p: any) => ({ ...p, level: event.target.value }))}>
+                          <option value="beginner">New to the subject</option><option value="intermediate">Know the basics</option><option value="advanced">Confident / advanced</option>
+                        </select>
+                      </label>
+                      <label className="settings-label">How should it explain?
+                        <select className="settings-input" value={studyPreferences.explanation} onChange={event => setStudyPreferences((p: any) => ({ ...p, explanation: event.target.value }))}>
+                          <option value="simple">Simple words</option><option value="step-by-step">Step by step</option><option value="examples">Examples and real-life situations</option><option value="socratic">Ask me guiding questions</option>
+                        </select>
+                      </label>
+                      <label className="settings-label">Main study goal
+                        <select className="settings-input" value={studyPreferences.goal} onChange={event => setStudyPreferences((p: any) => ({ ...p, goal: event.target.value }))}>
+                          <option value="understanding">Understand the subject</option><option value="exam preparation">Prepare for exams</option><option value="assignment support">Understand and plan assignments</option><option value="quick revision">Quick revision</option>
+                        </select>
+                      </label>
+                      <label className="settings-label">Answer detail
+                        <select className="settings-input" value={studyPreferences.detail} onChange={event => setStudyPreferences((p: any) => ({ ...p, detail: event.target.value }))}>
+                          <option value="concise">Short and focused</option><option value="balanced">Balanced</option><option value="detailed">Detailed explanations</option>
+                        </select>
+                      </label>
+                    </div>
+                  </section>
                   <section className="ai-study-panel">
                     <div className="ai-study-panel-heading">
                       <div><span className="study-flashcard-kicker">POWERED BY GEMINI</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
                       <span className="ai-study-mark"><Sparkles size={19} /></span>
                     </div>
-                    <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes.body?.sections?.length)}>
+                    <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes?.body?.sections?.length)}>
                       {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
                     </button>
                     <section className="ai-tutor-chat">
                       <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
-                      <p className="ai-tutor-chat-sub">Ask questions about this course. Gemini will use your lecturer's Master Notes as its main reference.</p>
+                      <p className="ai-tutor-chat-sub">{selectedStudyNotes?.body?.sections?.length ? 'Ask questions about this course. Your lecturer Master Notes are the main reference, with explanations adapted to your learning preferences.' : 'Ask questions about this course. No Master Notes are available yet, so the tutor will use general subject knowledge and tell you when course-specific material is missing.'}</p>
                       {aiChatMessages.length > 0 && (
                         <div className="ai-tutor-messages" aria-live="polite">
                           {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
@@ -3074,6 +3118,7 @@ export default function App() {
                       </div>
                     )}
                   </section>
+                  </>
                 )}
                 {studyRoomLoading && <div className="notice"><RefreshCw size={16} className="spin" /> Loading your revision material…</div>}
                 {studyRoomError && <div className="notice">Could not load Master Notes: {studyRoomError}</div>}
