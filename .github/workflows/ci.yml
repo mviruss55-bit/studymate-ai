@@ -56,14 +56,16 @@ jobs:
             if (!body.includes('[DONE]')) throw new Error('AI function returned an incomplete stream.');
             return body;
           };
-          const greeting = await send('YO');
+          const greeting = await send('Ssp');
           if (!greeting.includes('instant-greeting')) throw new Error('Instant greeting path did not respond.');
-          const academic = await send('Explain the difference between training and development in HRM in one short paragraph.');
+          const academic = await send('Help me plan a short academic written report for ENG101 in clear British English.');
           if (academic.length < 100 || !academic.includes('data:')) throw new Error('Academic AI response was empty or not streamed.');
           console.log('Supabase instant greeting and live academic AI stream passed.');
           NODE
       - name: Validate Cloudflare Workers configuration
         run: npx wrangler deploy --dry-run
+      - name: Validate separate Mini AI Worker bundle
+        run: npx wrangler deploy --dry-run --config mini-ai/wrangler.jsonc
       - name: Deploy to Cloudflare Workers (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx wrangler deploy
