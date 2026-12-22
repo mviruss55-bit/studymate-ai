@@ -4985,3 +4985,62 @@ body.dark {
   border-color:rgba(255,255,255,.2);
   box-shadow:0 4px 13px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.16);
 }
+
+
+/* Shared classroom manager sign-in — compact, responsive and separate from student access. */
+.manager-signin-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:40px; padding:0 13px; border-radius:999px;
+  border:1px solid var(--line,rgba(120,140,170,.22));
+  background:rgba(255,255,255,.58); color:var(--text,#17243a);
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+.manager-signin-trigger:hover { transform:translateY(-1px); }
+.dark .manager-signin-trigger { background:rgba(32,43,63,.68); color:#edf3ff; border-color:rgba(255,255,255,.14); }
+.manager-auth-backdrop {
+  position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
+  padding:20px; background:rgba(10,18,32,.48); backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.manager-auth-card {
+  position:relative; width:min(100%,420px); max-height:min(88dvh,720px); overflow:auto;
+  padding:30px; border-radius:28px; color:var(--text,#17243a);
+  background:rgba(250,252,255,.94); border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 28px 90px rgba(9,22,46,.25);
+}
+.dark .manager-auth-card { color:#edf3ff; background:rgba(24,34,52,.96); border-color:rgba(255,255,255,.12); }
+.manager-auth-close {
+  position:absolute; top:13px; right:15px; width:34px; height:34px;
+  border:0; border-radius:50%; background:rgba(120,140,170,.12);
+  color:inherit; font-size:24px; line-height:1; cursor:pointer;
+}
+.manager-auth-kicker { display:block; color:#6480aa; font-size:10px; font-weight:800; letter-spacing:.16em; }
+.manager-auth-icon {
+  display:grid; place-items:center; width:48px; height:48px; margin:20px 0 14px;
+  border-radius:16px; color:#315fbd; background:linear-gradient(145deg,#e8f0ff,#dbe8ff);
+}
+.manager-auth-card h2 { margin:0 0 8px; font-size:25px; letter-spacing:-.035em; }
+.manager-auth-card > p { margin:0 0 20px; color:var(--muted,#66758c); font-size:13px; line-height:1.6; }
+.manager-auth-form { display:grid; gap:9px; }
+.manager-auth-form label { margin-top:5px; font-size:12px; font-weight:700; }
+.manager-auth-form input {
+  width:100%; min-height:46px; padding:0 13px; border-radius:13px;
+  border:1px solid rgba(120,140,170,.28); background:rgba(255,255,255,.8);
+  color:#17243a; font:inherit; outline:none;
+}
+.dark .manager-auth-form input { color:#f4f7ff; background:rgba(8,15,28,.5); border-color:rgba(255,255,255,.15); }
+.manager-auth-form input:focus { border-color:#6f95dc; box-shadow:0 0 0 3px rgba(88,132,218,.14); }
+.manager-auth-form button {
+  display:flex; align-items:center; justify-content:center; gap:9px; min-height:47px;
+  margin-top:10px; border:0; border-radius:14px; background:#315fbd; color:white;
+  font:inherit; font-weight:750; cursor:pointer;
+}
+.manager-auth-form button:disabled { opacity:.6; cursor:wait; }
+.manager-auth-message { margin:14px 0 0 !important; color:#b34c43 !important; font-size:12px !important; }
+.manager-auth-card > small { display:block; margin-top:17px; color:var(--muted,#718096); font-size:11px; text-align:center; }
+@media (max-width:520px) {
+  .manager-auth-backdrop { padding:12px; align-items:end; }
+  .manager-auth-card { width:100%; padding:26px 22px calc(22px + env(safe-area-inset-bottom)); border-radius:26px 26px 20px 20px; max-height:88dvh; }
+  .manager-signin-trigger { min-height:37px; padding:0 10px; font-size:12px; gap:6px; }
+}
