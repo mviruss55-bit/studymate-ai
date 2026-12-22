@@ -103,16 +103,21 @@ jobs:
             if (!response.ok) throw new Error(`Chat memory ${action} failed (HTTP ${response.status}): ${body.error || 'unknown error'}`);
             return body;
           };
+          const memoryMessages = [
+            { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.', attachments: [{ name: 'ENG101 lecture.pdf', mimeType: 'application/pdf', kind: 'document', extractedText: 'Author-date referencing identifies the author and year, and every in-text citation must appear in the reference list.' }] },
+            { role: 'assistant', content: 'Understood. We will continue with Topic 1 and use the report brief.' },
+            ...Array.from({ length: 18 }, (_, index) => ({
+              role: index % 2 ? 'assistant' : 'user',
+              content: 'Persistent continuity check message ' + (index + 1),
+            })),
+          ];
           await call('save_chat_memory', {
-            messages: [
-              { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.', attachments: [{ name: 'ENG101 lecture.pdf', mimeType: 'application/pdf', kind: 'document', extractedText: 'Author-date referencing identifies the author and year, and every in-text citation must appear in the reference list.' }] },
-              { role: 'assistant', content: 'Understood. We will continue with Topic 1 and use the report brief.' },
-            ],
+            messages: memoryMessages,
             memorySummary: 'ENG101 written report; Topic 1 selected; continue with the lecturer brief.',
           });
           const restored = await call('load_chat_memory');
-          if (restored.messages?.length !== 2 || !restored.memorySummary?.includes('Topic 1')) {
-            throw new Error('Persistent chat memory did not restore the saved messages and summary.');
+          if (restored.messages?.length !== 20 || !restored.memorySummary?.includes('Topic 1')) {
+            throw new Error('Persistent chat memory did not restore the longer conversation and summary.');
           }
           const restoredFileText = restored.messages[0]?.attachments?.[0]?.extractedText || '';
           if (!restoredFileText.includes('Author-date referencing')) {
