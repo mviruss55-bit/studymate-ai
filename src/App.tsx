@@ -262,7 +262,9 @@ function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
     const nextStart = i + 1 < matches.length ? (matches[i + 1].index ?? windowText.length) : Math.min(windowText.length, index + raw.length + 120);
     const before = windowText.slice(Math.max(previousEnd, index - 100), index).toLowerCase();
     const after = windowText.slice(index + raw.length, Math.min(nextStart, index + raw.length + 120)).toLowerCase();
-    const context = after + ' ' + before;
+    const afterLabel = after.match(/\([^)]{0,80}\)|^[^.;]{0,80}/)?.[0] || '';
+    const beforeLabel = before.slice(-70);
+    const context = afterLabel.toLowerCase() || beforeLabel;
     const label = /in[\s-]?class\s+essay|essay/.test(context)
       ? 'In-class Essay'
       : /presentation|presenting|slide deck/.test(context)
