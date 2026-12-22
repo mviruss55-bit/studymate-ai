@@ -7,7 +7,8 @@
 create or replace function public.studymate_oauth_access_token_hook(event jsonb)
 returns jsonb
 language plpgsql
-as $$
+set search_path = ''
+as $
 declare
   claims jsonb;
 begin
