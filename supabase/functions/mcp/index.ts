@@ -83,7 +83,7 @@ Deno.serve(
       // withSupabase verifies the user token and scopes the client through RLS.
       // Also enforce the MCP resource audience explicitly: a valid Supabase
       // token for another API must not be accepted by this resource server.
-      const bearer = req.headers.get('authorization')?.match(/^Bearer\\s+(.+)$/i)?.[1]
+      const bearer = req.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
       if (!bearer) {
         return new Response(JSON.stringify({ error: 'unauthorized' }), {
           status: 401,
