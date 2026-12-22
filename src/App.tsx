@@ -1386,6 +1386,27 @@ export default function App() {
   const [quizComplete, setQuizComplete] = useState(false);
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
+  const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
+  const [aiChatMemoryClientId] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const key = 'studymate-ai-chat-memory-client-v1';
+    try {
+      const existing = window.localStorage.getItem(key);
+      if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)) return existing;
+      const value = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+            const random = Math.random() * 16 | 0;
+            return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+          });
+      window.localStorage.setItem(key, value);
+      return value;
+    } catch {
+      return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
+    }
+  });
+  const aiChatMemoryLoadedKeyRef = useRef('');
   const [aiChatInputFocused, setAiChatInputFocused] = useState(false);
   const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
   const [aiChatFilesProcessing, setAiChatFilesProcessing] = useState(false);
@@ -2561,6 +2582,71 @@ export default function App() {
     () => studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null,
     [studyRoomNotes, selectedStudyCourseId]
   );
+
+  const activeAiChatCourse = selectedCourse || selectedStudyCourse || visibleCourses[0] || courses[0] || null;
+
+  async function requestAiChatMemory(
+    action: 'load_chat_memory' | 'save_chat_memory',
+    course: Course | null,
+    payload: Record<string, unknown> = {}
+  ) {
+    const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseAnonKey,
+        Authorization: 'Bearer ' + supabaseAnonKey,
+      },
+      body: JSON.stringify({
+        action,
+        clientId: aiChatMemoryClientId,
+        courseId: course?.id || '',
+        courseTitle: course?.title || '',
+        courseCode: course?.course_code || '',
+        ...payload,
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result?.error || 'Saved conversation memory is temporarily unavailable.');
+    return result;
+  }
+
+  useEffect(() => {
+    if (!aiChatBubbleOpen || !aiChatMemoryClientId) return;
+    const course = activeAiChatCourse;
+    const key = course?.id ? 'course:' + course.id : 'general';
+    const scopedKey = aiChatMemoryClientId + ':' + key;
+    if (aiChatMemoryLoadedKeyRef.current === scopedKey) return;
+    aiChatMemoryLoadedKeyRef.current = scopedKey;
+    let cancelled = false;
+    setAiChatMemoryLoading(true);
+    setAiChatError('');
+    requestAiChatMemory('load_chat_memory', course)
+      .then(result => {
+        if (cancelled) return;
+        const restored = Array.isArray(result?.messages) ? result.messages.slice(-120).map((item: any) => ({
+          role: item?.role === 'assistant' ? 'assistant' as const : 'user' as const,
+          content: String(item?.content || ''),
+          attachments: Array.isArray(item?.attachments) ? item.attachments.map((file: any, index: number) => ({
+            id: 'restored-' + index + '-' + String(file?.name || 'file'),
+            name: String(file?.name || 'Attachment'),
+            mimeType: String(file?.mimeType || ''),
+            kind: file?.kind === 'image' ? 'image' as const : 'document' as const,
+          })) : [],
+        })) : [];
+        setAiChatMessages(restored);
+        setAiChatMemorySummary(String(result?.memorySummary || '').slice(0, 10000));
+      })
+      .catch(error => {
+        if (!cancelled) setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation.');
+      })
+      .finally(() => {
+        if (!cancelled) setAiChatMemoryLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [aiChatBubbleOpen, aiChatMemoryClientId, activeAiChatCourse?.id]);
+
+
   const studyRoomCards = useMemo(() => {
     const sections = Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [];
     return sections.flatMap((section: GeneratedNoteSection) => [
@@ -3306,6 +3392,17 @@ export default function App() {
     }
   }
 
+  function buildPersistentChatSummary(messages: AiChatMessage[], previousSummary: string): string {
+    // Keep the newest 120 messages verbatim in the database. As older messages
+    // roll out of that window, retain their text as continuity context.
+    if (messages.length <= 120) return previousSummary.slice(-10000);
+    const newlyArchived = messages.slice(0, messages.length - 120)
+      .map(item => (item.role === 'user' ? 'Student: ' : 'StudyMate: ') + String(item.content || '').trim())
+      .filter(line => line.length > 10)
+      .join('\n');
+    return [previousSummary, newlyArchived].filter(Boolean).join('\n').slice(-10000);
+  }
+
   async function sendAiChatMessage() {
     const typedQuestion = aiChatInput.trim();
     const pendingFiles = [...aiChatAttachments];
@@ -3328,7 +3425,7 @@ export default function App() {
       ? studyRoomNotes.find(note => note.course_id === chatCourse.id) || null
       : null;
     const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
-    const history = isQuickGreeting ? [] : previousMessages.slice(-10);
+    const history = isQuickGreeting ? [] : previousMessages.slice(-16);
     const exportFormats = requestedAiExportFormats(question);
     const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl }) => ({ id, name, mimeType, kind, previewUrl }));
     setAiChatInput('');
@@ -3355,6 +3452,7 @@ export default function App() {
         message: question,
         attachments: pendingFiles,
         history,
+        memorySummary: isQuickGreeting ? '' : aiChatMemorySummary,
       }, streamedText => {
         setAiChatMessages(current => {
           const next = [...current];
@@ -3370,6 +3468,31 @@ export default function App() {
         if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: data.answer };
         return next;
       });
+      const completedConversation: AiChatMessage[] = [
+        ...previousMessages,
+        {
+          role: 'user',
+          content: question,
+          attachments: attachmentPreviews,
+        },
+        {
+          role: 'assistant',
+          content: data.answer,
+          exportFormats,
+        },
+      ];
+      const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary);
+      const messagesToPersist = completedConversation.slice(-120);
+      setAiChatMemorySummary(nextMemorySummary);
+      try {
+        await requestAiChatMemory('save_chat_memory', chatCourse, {
+          messages: messagesToPersist,
+          memorySummary: nextMemorySummary,
+        });
+      } catch (memoryError) {
+        console.warn('[StudyMate AI] Chat response completed but persistent memory could not be saved.', memoryError);
+        setAiChatError('Your answer is ready, but this chat could not be saved. Please keep this page open and try again.');
+      }
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
