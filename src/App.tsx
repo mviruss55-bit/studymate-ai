@@ -1204,7 +1204,7 @@ export default function App() {
         const noteSaveResult = existingNotes
           ? await supabase.from('master_notes').update({
               title: noteValues.title, body: noteValues.body, revision: noteValues.revision
-            }).eq('id', existingNotes.id).eq('user_id', userId)
+            }).eq('id', existingNotes.id)
           : await supabase.from('master_notes').insert(noteValues);
         if (noteSaveResult.error) throw noteSaveResult.error;
       }
@@ -1228,7 +1228,7 @@ export default function App() {
             title: assignmentTitle,
             description: assignmentDescription,
             ...(!existingAssignment.due_at && detectedDueAt ? { due_at: detectedDueAt } : {})
-          }).eq('id', existingAssignment.id).eq('user_id', userId);
+          }).eq('id', existingAssignment.id);
           if (assignmentUpdateError) throw assignmentUpdateError;
         } else {
           const { error: assignmentInsertError } = await supabase.from('assignments').insert({
@@ -1240,7 +1240,7 @@ export default function App() {
         for (const component of detectedDeadlines.slice(1)) {
           const componentTitle = documentTitle + ' — ' + component.label;
           const { data: componentExists, error: componentReadError } = await supabase.from('assignments')
-            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('source_material_id', material.id).eq('title', componentTitle).maybeSingle();
+            .select('id').eq('course_id', course.id).eq('source_material_id', material.id).eq('title', componentTitle).maybeSingle();
           if (componentReadError) throw componentReadError;
           if (componentExists) continue;
           const { error: componentInsertError } = await supabase.from('assignments').insert({
@@ -1255,7 +1255,7 @@ export default function App() {
 
       const { error: completionError } = await supabase.from('course_materials').update({
         processing_status: 'completed', processing_error: null
-      }).eq('id', material.id).eq('user_id', userId);
+      }).eq('id', material.id);
       if (completionError) throw completionError;
 
       setSelectedFiles(current => current.filter(item => item !== file));
