@@ -39,10 +39,8 @@
   --work-edge: rgba(255, 255, 255, .98);
   --work-glow: rgba(117, 236, 213, .39);
   --work-shadow: rgba(29, 79, 91, .16);
-  --work-banner: #123c74;
-  --work-banner-end: #096367;
-  --work-banner-ink: #fff;
-  --work-banner-muted: #e0f5f6;
+  --work-home-canvas: #edf6f6;
+  --work-on-brand: #fff;
   --work-clear: transparent;
 }
 
@@ -54,6 +52,8 @@ html, body { overflow-x: clip; }
     radial-gradient(ellipse at 0 0, var(--work-halo), var(--work-clear) 62%), var(--work-canvas);
   font-family: var(--work-font);
 }
+
+.workspace-ui.app[data-home] { background: var(--work-home-canvas); }
 
 .workspace-ui .main { background: var(--work-clear); min-width: 0; width: 100%; margin: 0; padding: 0; }
 .workspace-ui .content { max-width: 1320px; margin-inline: auto; padding: 32px clamp(16px, 4%, 48px) 48px; }
@@ -162,15 +162,30 @@ html, body { overflow-x: clip; }
   justify-content: space-between;
   gap: 16px;
   padding: 32px;
+  border: 1px solid var(--work-lens-rim);
   border-radius: 28px;
-  background: radial-gradient(ellipse at 100% 0, var(--work-glow), var(--work-clear) 66%),
-    linear-gradient(125deg, var(--work-banner), var(--work-banner-end));
-  color: var(--work-banner-ink);
+  background:
+    radial-gradient(ellipse at 100% 0, var(--work-card-mint), var(--work-clear) 38%),
+    radial-gradient(ellipse at 0 100%, var(--work-card-blue), var(--work-clear) 38%),
+    var(--work-card-glass);
+  box-shadow: inset 0 1px 1px var(--work-card-glint), inset 0 -1px var(--work-header-glint), 0 8px 20px var(--work-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
 }
 
-.workspace-ui .workspace-welcome h1 { margin: 0; color: var(--work-banner-ink); }
-.workspace-welcome p { margin: 8px 0 0; color: var(--work-banner-muted); font-size: .98rem; }
-.workspace-today { font: 600 .8rem/1.3 var(--work-font); color: var(--work-banner-muted); }
+.workspace-ui .workspace-welcome h1 { margin: 0; color: var(--work-ink); }
+.workspace-welcome p { margin: 8px 0 0; color: var(--work-muted); font-size: .98rem; }
+
+.workspace-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--work-muted);
+  font: 650 .82rem/1.3 var(--work-font);
+}
+
+.workspace-today svg { flex: none; color: var(--work-teal); }
+
 .workspace-deadlines { min-width: 0; padding: 24px; border: 1px solid var(--work-line); border-radius: 24px; background: var(--work-paper); }
 .workspace-deadline-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .workspace-ui :is(.workspace-deadlines, .workspace-shortcuts) h2 {
@@ -719,7 +734,7 @@ html, body { overflow-x: clip; }
 .workspace-ui .primary-button,
 .workspace-ui .manager-auth-form button[type="submit"] {
   background: var(--work-brand-gradient);
-  color: var(--work-banner-ink);
+  color: var(--work-on-brand);
 }
 
 .workspace-ui .workspace-dock .lgd-bubble {
@@ -846,7 +861,7 @@ html, body { overflow-x: clip; }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   .workspace-ui .workspace-topbar::before,
-  .workspace-ui :is(.workspace-deadlines, .workspace-shortcut, .workspace-course-card, .workspace-document-card,
+  .workspace-ui :is(.workspace-welcome, .workspace-deadlines, .workspace-shortcut, .workspace-course-card, .workspace-document-card,
     .study-room-intro, .authcard, .workspace-assignments-table tbody tr),
   .workspace-ui .workspace-dock .lgd-surface {
     background: var(--work-paper);

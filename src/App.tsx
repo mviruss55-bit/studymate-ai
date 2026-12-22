@@ -2453,7 +2453,7 @@ export default function App() {
   }
 
   return (
-    <div className="app workspace-ui">
+    <div className="app workspace-ui" data-home={page === 'Home' ? true : undefined}>
 
       <main className="main" inert={managerSignInOpen}>
         <header className="workspace-topbar">
@@ -2534,7 +2534,7 @@ export default function App() {
                     <h1>Your study space</h1>
                     <p>Courses, deadlines and revision in one place.</p>
                   </div>
-                  <span className="workspace-today">{todayLabel}</span>
+                  <span className="workspace-today"><CalendarDays size={16} aria-hidden="true" />{todayLabel}</span>
                 </div>
 
                 <section className="workspace-deadlines" aria-labelledby="home-deadline-heading">
