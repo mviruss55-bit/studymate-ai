@@ -175,27 +175,36 @@ async function extractStudyText(file: File): Promise<string> {
   if (extension === 'pdf') {
     const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
     const pages: string[] = [];
+    const skippedPages: number[] = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
-      const page = await pdf.getPage(pageNumber);
-      const content = await page.getTextContent();
-      const lines: { y: number; items: { x: number; text: string }[] }[] = [];
-      for (const item of content.items as any[]) {
-        if (typeof item?.str !== 'string' || !item.str.trim()) continue;
-        const x = Number(item.transform?.[4] || 0);
-        const y = Number(item.transform?.[5] || 0);
-        let line = lines.find(candidate => Math.abs(candidate.y - y) < 2.5);
-        if (!line) {
-          line = { y, items: [] };
-          lines.push(line);
+      try {
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        const lines: { y: number; items: { x: number; text: string }[] }[] = [];
+        for (const item of content.items as any[]) {
+          if (typeof item?.str !== 'string' || !item.str.trim()) continue;
+          const x = Number(item.transform?.[4] || 0);
+          const y = Number(item.transform?.[5] || 0);
+          let line = lines.find(candidate => Math.abs(candidate.y - y) < 2.5);
+          if (!line) {
+            line = { y, items: [] };
+            lines.push(line);
+          }
+          line.items.push({ x, text: item.str.trim() });
         }
-        line.items.push({ x, text: item.str.trim() });
+        pages.push(lines
+          .sort((a, b) => b.y - a.y)
+          .map(line => line.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' '))
+          .join('\n'));
+      } catch {
+        // A damaged page must not prevent usable text from the remaining PDF pages being saved.
+        skippedPages.push(pageNumber);
+        pages.push('');
       }
-      pages.push(lines
-        .sort((a, b) => b.y - a.y)
-        .map(line => line.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' '))
-        .join('\n'));
     }
-    return pages.join('\n\n').trim();
+    const extracted = pages.join('\n\n').trim();
+    if (!extracted) throw new Error('The PDF text could not be read. The file may be damaged or scanned; please re-export it as a searchable PDF.');
+    return extracted;
   }
   if (extension === 'docx') {
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
@@ -354,7 +363,7 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
     { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing', 'referencing', 'academic referencing', 'apa referencing', 'citation', 'citations'] },
     { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
-    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development', 'coaching and performance management', 'performance management', 'implementing hrd programmes', 'implementing hrd programs', 'implementing human resource development programmes', 'implementing human resource development programs', 'hrd programmes', 'hrd programs'] },
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development', 'coaching and performance management', 'performance management', 'implementing hrd programmes', 'implmenting hrd programmes', 'implementing hrd programs', 'implementing human resource development programmes', 'implementing human resource development programs', 'hrd programmes', 'hrd programs'] },
     { code: 'MKT101', title: 'Marketing', aliases: ['marketing'] }
   ];
   const matches = availableCourses.map(course => {
