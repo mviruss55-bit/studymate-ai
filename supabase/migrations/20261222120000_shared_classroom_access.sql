@@ -4,6 +4,55 @@
 
 begin;
 
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create table if not exists private.studymate_manager_emails (
+  email text primary key,
+  created_at timestamptz not null default now(),
+  constraint studymate_manager_emails_lowercase check (email = lower(btrim(email)))
+);
+alter table private.studymate_manager_emails enable row level security;
+revoke all on table private.studymate_manager_emails from public, anon, authenticated;
+
+delete from private.studymate_manager_emails
+where email not in ('mviruss55@icloud.com', 'mohamedyaan99@gmail.com');
+insert into private.studymate_manager_emails(email)
+values ('mviruss55@icloud.com'), ('mohamedyaan99@gmail.com')
+on conflict (email) do nothing;
+
+create or replace function private.is_studymate_manager()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from auth.users u
+    join private.studymate_manager_emails m
+      on m.email = lower(u.email)
+    where u.id = (select auth.uid())
+      and u.confirmed_at is not null
+  );
+$;
+revoke all on function private.is_studymate_manager() from public, anon;
+grant execute on function private.is_studymate_manager() to authenticated;
+
+create or replace function public.is_studymate_manager()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select private.is_studymate_manager();
+$;
+revoke all on function public.is_studymate_manager() from public, anon;
+grant execute on function public.is_studymate_manager() to authenticated;
+
 create table if not exists private.studymate_public_api_limits (
   ip_hash text not null,
   endpoint text not null,
