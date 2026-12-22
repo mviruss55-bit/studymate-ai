@@ -822,6 +822,10 @@ export default function App() {
   const [aiStudyGuide, setAiStudyGuide] = useState<any | null>(null);
   const [aiStudyLoading, setAiStudyLoading] = useState(false);
   const [aiStudyError, setAiStudyError] = useState('');
+  const [quizQuestionIndex, setQuizQuestionIndex] = useState(0);
+  const [quizAnswerRevealed, setQuizAnswerRevealed] = useState(false);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizComplete, setQuizComplete] = useState(false);
   const [aiChatMessages, setAiChatMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
@@ -1584,6 +1588,20 @@ export default function App() {
       ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
     ]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
+  const aiQuizQuestions = Array.isArray(aiStudyGuide?.revisionQuestions) ? aiStudyGuide.revisionQuestions : [];
+  const activeAiQuizQuestion = aiQuizQuestions[quizQuestionIndex] || null;
+  function resetAiQuiz() {
+    setQuizQuestionIndex(0);
+    setQuizAnswerRevealed(false);
+    setQuizScore(0);
+    setQuizComplete(false);
+  }
+  function advanceAiQuiz(gotIt: boolean) {
+    if (gotIt) setQuizScore(current => current + 1);
+    setQuizAnswerRevealed(false);
+    if (quizQuestionIndex + 1 >= aiQuizQuestions.length) setQuizComplete(true);
+    else setQuizQuestionIndex(current => current + 1);
+  }
 
   async function sendAiChatMessage() {
     const question = aiChatInput.trim();
@@ -1653,6 +1671,7 @@ export default function App() {
     setAiStudyLoading(true);
     setAiStudyError('');
     setAiStudyGuide(null);
+    resetAiQuiz();
     try {
       const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
         body: {
@@ -2744,6 +2763,7 @@ export default function App() {
                     setStudyRoomCardRevealed(false);
                     setAiStudyGuide(null);
                     setAiStudyError('');
+                    resetAiQuiz();
                     setAiChatMessages([]);
                     setAiChatInput('');
                     setAiChatError('');
@@ -2789,7 +2809,35 @@ export default function App() {
                             {chapter.examFocus?.length > 0 && <><h5>Revision focus</h5><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
                           </article>
                         ))}
-                        {aiStudyGuide.revisionQuestions?.length > 0 && <section className="ai-study-questions"><h4>Test your understanding</h4>{aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
+                        {aiQuizQuestions.length > 0 && (
+                          <section className="ai-study-questions ai-study-quiz">
+                            <div className="ai-tutor-chat-heading"><h4>Quick quiz</h4><span>{quizComplete ? 'Completed' : 'Question ' + (quizQuestionIndex + 1) + ' of ' + aiQuizQuestions.length}</span></div>
+                            {quizComplete ? (
+                              <div className="ai-quiz-result">
+                                <p>You finished this course quiz.</p>
+                                <strong>{quizScore} / {aiQuizQuestions.length} marked as understood</strong>
+                                <button type="button" className="secondary-button" onClick={resetAiQuiz}>Try again</button>
+                              </div>
+                            ) : activeAiQuizQuestion ? (
+                              <article className="ai-quiz-card">
+                                <small>{activeAiQuizQuestion.difficulty || 'Revision question'}</small>
+                                <p>{activeAiQuizQuestion.question}</p>
+                                {quizAnswerRevealed ? (
+                                  <>
+                                    <div className="ai-quiz-answer"><strong>Model answer</strong><p>{activeAiQuizQuestion.answer}</p></div>
+                                    <div className="ai-quiz-actions">
+                                      <button type="button" className="secondary-button" onClick={() => advanceAiQuiz(false)}>Need more practice</button>
+                                      <button type="button" className="primary-button" onClick={() => advanceAiQuiz(true)}>I got it</button>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <button type="button" className="primary-button" onClick={() => setQuizAnswerRevealed(true)}>Reveal model answer</button>
+                                )}
+                              </article>
+                            ) : null}
+                          </section>
+                        )}
+                        {aiStudyGuide.revisionQuestions?.length > 0 && <section className="ai-study-questions"><h4>All revision questions</h4>{aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
                         {aiStudyGuide.flashcards?.length > 0 && <section className="ai-study-flashcards"><h4>AI revision flashcards</h4>{aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
                         {aiStudyGuide.studyTips?.length > 0 && <section><h4>Study tips</h4><ul>{aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
                         <p className="ai-study-disclaimer">Generated from the selected course Master Notes. Check important details against your lecturer's original materials.</p>
