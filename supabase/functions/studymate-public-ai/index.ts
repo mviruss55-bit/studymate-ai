@@ -317,10 +317,10 @@ ${source}`;
 
   // Flash-Lite is the latency-first chat fallback; the larger Flash model is second.
   // Study-guide generation retains the broader quality-oriented fallback chain.
+  // Gemini Helium is Google's current high-volume, speed-oriented model.
+  // Retain Flash-Lite and Flash as compatibility/capacity fallbacks.
   const modelCandidates = action === "chat"
-    ? (chatNeedsDeepReasoning
-        ? ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
-        : ["gemini-3.5-flash-lite", "gemini-3.8-flash"])
+    ? ["gemini-helium", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
     : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   const maxAttempts = action === "chat" ? 1 : 2;
   let lastProviderMessage = "Gemini is temporarily unavailable.";
@@ -332,7 +332,7 @@ ${source}`;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
       const isStreamingChat = action === "chat" && body?.stream === true;
-      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? (model === "gemini-3.5-flash-lite" ? 12000 : 18000) : 12000);
+      const requestTimeout = setTimeout(() => controller.abort(), action === "chat" ? (model === "gemini-3.5-flash-lite" ? 12000 : 16000) : 12000);
       let timeoutCleared = false;
       const clearRequestTimeout = () => {
         if (timeoutCleared) return;
