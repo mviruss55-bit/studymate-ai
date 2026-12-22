@@ -5242,3 +5242,17 @@ button,input,select,textarea { max-width:100%; }
   .library-document-category { margin-top:8px; }
   .library-week-folder { padding:7px 8px; }
 }
+
+
+/* Personal learning profile — compact responsive controls for Study Room. */
+.study-personalization { margin: 18px 0; }
+.study-personalization .settings-card-heading { margin-bottom: 14px; }
+.study-personalization .settings-card-heading h3 { margin: 0 0 4px; }
+.study-personalization .settings-card-heading p { margin: 0; }
+.study-preference-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.study-preference-grid .settings-label { display: grid; gap: 6px; min-width: 0; }
+.study-preference-grid .settings-input { width: 100%; min-width: 0; }
+@media (max-width: 620px) {
+  .study-preference-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .study-personalization { padding: 14px; }
+}
