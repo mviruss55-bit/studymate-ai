@@ -385,6 +385,7 @@ export default function App() {
   const [syncRevision, setSyncRevision] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
+  const [reminderView, setReminderView] = useState<'upcoming' | 'overdue' | null>(null);
 
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
@@ -1539,16 +1540,26 @@ export default function App() {
     });
   }
 
-  const reminderWindowEnd = Date.now() + 15 * 24 * 60 * 60 * 1000;
-  const upcomingReminders = allAssignments
-    .filter(item => {
-      if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
-      const kind = detectAssignmentKind(item.title || '', item.description || '');
-      if (!['Written report', 'Presentation'].includes(kind)) return false;
-      const dueTime = new Date(item.due_at).getTime();
-      return Number.isFinite(dueTime) && dueTime >= Date.now() && dueTime <= reminderWindowEnd;
-    })
-    .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
+  const reminderToday = new Date();
+  reminderToday.setHours(0, 0, 0, 0);
+  const reminderWindowEnd = new Date(reminderToday);
+  reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+  const reminderEligible = allAssignments.filter(item => {
+    if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
+    const kind = detectAssignmentKind(item.title || '', item.description || '');
+    return ['Written report', 'Presentation', 'Exam'].includes(kind);
+  });
+  const upcomingReminders = reminderEligible.filter(item => {
+    const due = new Date(item.due_at as string);
+    due.setHours(0, 0, 0, 0);
+    return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+  }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
+  const overdueReminders = reminderEligible.filter(item => {
+    const due = new Date(item.due_at as string);
+    due.setHours(0, 0, 0, 0);
+    return Number.isFinite(due.getTime()) && due < reminderToday;
+  }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+  const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : [];
 
   if (!authReady) {
     return (
@@ -1814,37 +1825,39 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
-                    <div className="reminders-panel-toggle">
-                      <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
-                      <span className="reminders-panel-heading">
-                        <strong>Upcoming report &amp; presentation reminders</strong>
-                        <small>Due within the next 15 days</small>
-                      </span>
-                      <span className="reminders-panel-count">{upcomingReminders.length}</span>
-                    </div>
-                    <div className="reminders-glance">
-                      {upcomingReminders.length === 0 && (
-                        <p className="reminders-empty">You're all clear for the next 15 days. New report and presentation deadlines will appear here.</p>
-                      )}
-                      {upcomingReminders.slice(0, 2).map(item => (
-                        <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                          <span className="reminder-dot" />
-                          <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
-                          <span className="reminder-open-arrow" aria-hidden="true">↗</span>
-                        </button>
+                <section className={`reminders-panel${reminderView ? ' expanded' : ''}`} aria-label="Assignment and exam reminders">
+                  <div className="reminders-panel-toggle">
+                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
+                    <span className="reminders-panel-heading">
+                      <strong>Deadline reminders</strong>
+                      <small>Written reports, presentations and exams · reminders begin 15 days before the due date</small>
+                    </span>
+                  </div>
+                  <div className="reminders-category-actions">
+                    <button type="button" className={`reminders-category-button${reminderView === 'upcoming' ? ' active' : ''}`} aria-expanded={reminderView === 'upcoming'} onClick={() => setReminderView(current => current === 'upcoming' ? null : 'upcoming')}>
+                      <span>Upcoming</span><b>{upcomingReminders.length}</b>
+                    </button>
+                    <button type="button" className={`reminders-category-button overdue${reminderView === 'overdue' ? ' active' : ''}`} aria-expanded={reminderView === 'overdue'} onClick={() => setReminderView(current => current === 'overdue' ? null : 'overdue')}>
+                      <span>Overdue</span><b>{overdueReminders.length}</b>
+                    </button>
+                  </div>
+                  {reminderView && (
+                    <div className="reminders-detail-list" aria-live="polite">
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : 'Past due dates'}</div>
+                      {visibleReminders.length === 0 ? (
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No reports, presentations or exams are due in the next 15 days.' : 'There are no overdue reports, presentations or exams.'}</p>
+                      ) : visibleReminders.map(item => (
+                        <div className="reminder-detail-item" key={item.id}>
+                          <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
+                          <div className="reminder-detail-copy">
+                            <strong>{item.title}</strong>
+                            <small>{item.courses?.title || 'Course'} · {detectAssignmentKind(item.title || '', item.description || '')}</small>
+                          </div>
+                          <span className="reminder-detail-date">{formatDate(item.due_at)}</span>
+                        </div>
                       ))}
                     </div>
-                    {upcomingReminders.length > 2 && (
-                      <div className="reminders-expanded-list">
-                        {upcomingReminders.slice(2).map(item => (
-                          <button type="button" className="reminder-expanded-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                            <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                            <span>{formatDate(item.due_at)} ↗</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                  )}
                 </section>
 
                 <div className="gridcards home-actions-stack">
