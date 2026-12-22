@@ -37,6 +37,7 @@ type AiChatAttachment = {
   dataUrl?: string;
   extractedText?: string;
   previewUrl?: string;
+  sizeBytes?: number;
 };
 type AiChatAttachmentPreview = Pick<AiChatAttachment, 'id' | 'name' | 'mimeType' | 'kind' | 'previewUrl'>;
 type AiChatMessage = {
@@ -2855,7 +2856,176 @@ export default function App() {
       reader.releaseLock();
     }
   }
+  async function readBlobAsDataUrl(blob: Blob): Promise<string> {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('The selected file could not be read.'));
+      reader.onerror = () => reject(new Error('The selected file could not be read.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function handleAiChatAttachmentSelection(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = '';
+    if (!files.length) return;
+    setAiChatFilesProcessing(true);
+    setAiChatError('');
+    const prepared: AiChatAttachment[] = [];
+    let totalBytes = aiChatAttachments.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+    try {
+      for (const file of files) {
+        if (aiChatAttachments.length + prepared.length >= 5) throw new Error('Attach up to five files per message.');
+        if (file.size > 10 * 1024 * 1024) throw new Error(file.name + ' is larger than the 10 MB per-file limit.');
+        totalBytes += file.size;
+        if (totalBytes > 8 * 1024 * 1024) throw new Error('Keep the total attachments in one message under 8 MB.');
+        const extension = file.name.split('.').pop()?.toLowerCase() || '';
+        const mimeType = file.type || ({
+          pdf: 'application/pdf',
+          docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          txt: 'text/plain',
+          csv: 'text/csv'
+        } as Record<string, string>)[extension] || 'application/octet-stream';
+        const id = (typeof crypto !== 'undefined' && 'randomUUID' in crypto) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+        if (mimeType.startsWith('image/')) {
+          if (!/^image\/(jpeg|png|webp|gif)$/i.test(mimeType)) {
+            throw new Error(file.name + ': use a JPG, PNG, WebP or GIF image. Convert HEIC photos to JPG first.');
+          }
+          if (file.size > 4 * 1024 * 1024) throw new Error(file.name + ' is larger than the 4 MB image limit.');
+          const [dataUrl, previewUrl] = await Promise.all([readBlobAsDataUrl(file), Promise.resolve(URL.createObjectURL(file))]);
+          prepared.push({ id, name: file.name, mimeType, kind: 'image', dataUrl, previewUrl, sizeBytes: file.size });
+          continue;
+        }
+        if (extension === 'pdf') {
+          if (file.size > 6 * 1024 * 1024) throw new Error(file.name + ' is larger than the 6 MB PDF limit.');
+          let extractedText = '';
+          try { extractedText = await extractStudyText(file); } catch { /* The original PDF is still sent for visual/document understanding. */ }
+          prepared.push({ id, name: file.name, mimeType: 'application/pdf', kind: 'document', dataUrl: await readBlobAsDataUrl(file), extractedText: extractedText.slice(0, 30000), sizeBytes: file.size });
+          continue;
+        }
+        if (!['docx', 'pptx', 'txt', 'csv'].includes(extension)) {
+          throw new Error(file.name + ': supported files are PDF, DOCX, PPTX, TXT, CSV and JPG/PNG/WebP/GIF images.');
+        }
+        const extractedText = extension === 'csv' ? await file.text() : await extractStudyText(file);
+        if (!extractedText.trim()) throw new Error(file.name + ' contains no readable text.');
+        prepared.push({
+          id,
+          name: file.name,
+          mimeType,
+          kind: 'document',
+          extractedText: extractedText.slice(0, 30000),
+          sizeBytes: file.size
+        });
+      }
+      setAiChatAttachments(current => [...current, ...prepared]);
+    } catch (error) {
+      prepared.forEach(item => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
+      setAiChatError(error instanceof Error ? error.message : 'One of the selected files could not be prepared.');
+    } finally {
+      setAiChatFilesProcessing(false);
+    }
+  }
+
+  function removeAiChatAttachment(id: string) {
+    setAiChatAttachments(current => {
+      const item = current.find(attachment => attachment.id === id);
+      if (item?.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      return current.filter(attachment => attachment.id !== id);
+    });
+  }
+
+  async function transcribeAiAudio(dataUrl: string, mimeType: string): Promise<string> {
+    const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey },
+      body: JSON.stringify({
+        action: 'transcribe_audio',
+        audio: { dataUrl, mimeType, language: navigator.language || 'en-GB' }
+      })
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({}));
+      throw new Error(detail?.error || 'Voice transcription could not be completed.');
+    }
+    const result = await response.json();
+    return String(result?.transcript || '').trim();
+  }
+
+  async function startAiVoiceRecorder() {
+    if (!window.isSecureContext) {
+      setAiChatError('Voice typing needs a secure HTTPS connection. Open StudyMate AI using its https:// address.');
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setAiChatError('This browser cannot record voice here. Please use your keyboard or the iPhone keyboard microphone.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/aac'];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported?.(type)) || '';
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+      voiceChunksRef.current = [];
+      voiceBaseTextRef.current = aiChatInput.trim();
+      recorder.ondataavailable = event => { if (event.data?.size) voiceChunksRef.current.push(event.data); };
+      recorder.onerror = () => {
+        stream.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setAiVoiceListening(false);
+        setAiVoiceRecording(false);
+        setAiChatError('The microphone recording stopped unexpectedly. Please try again.');
+      };
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || mimeType || 'audio/mp4' });
+        voiceChunksRef.current = [];
+        stream.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setAiVoiceListening(false);
+        setAiVoiceRecording(false);
+        if (!audioBlob.size) {
+          setAiChatError('I did not hear anything. Tap the microphone and try speaking again.');
+          return;
+        }
+        if (audioBlob.size > 8 * 1024 * 1024) {
+          setAiChatError('That recording is quite long. Please record a shorter message.');
+          return;
+        }
+        setAiVoiceTranscribing(true);
+        setAiChatError('');
+        try {
+          const dataUrl = await readBlobAsDataUrl(audioBlob);
+          const transcript = await transcribeAiAudio(dataUrl, audioBlob.type || mimeType || 'audio/mp4');
+          if (!transcript) throw new Error('No clear speech was detected. Please try again.');
+          setAiChatInput(current => [voiceBaseTextRef.current, transcript].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
+          requestAnimationFrame(() => aiChatInputRef.current?.focus());
+        } catch (error) {
+          setAiChatError(error instanceof Error ? error.message : 'Voice transcription failed. Please try again.');
+        } finally {
+          setAiVoiceTranscribing(false);
+        }
+      };
+      recorder.start(250);
+      setAiChatError('');
+      setAiVoiceListening(true);
+      setAiVoiceRecording(true);
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : '';
+      setAiChatError(name === 'NotAllowedError' || name === 'PermissionDeniedError'
+        ? 'Microphone permission is blocked. Allow microphone access for StudyMate AI in Safari settings, then try again.'
+        : 'The microphone could not start. Check microphone permission and try again.');
+    }
+  }
+
   function toggleAiVoiceTyping() {
+    if (aiVoiceRecording) {
+      try { mediaRecorderRef.current?.stop(); } catch { /* Recording may already have stopped. */ }
+      return;
+    }
     if (aiVoiceListening) {
       try { speechRecognitionRef.current?.stop?.(); } catch { /* Recognition may already have ended. */ }
       setAiVoiceListening(false);
@@ -2864,8 +3034,11 @@ export default function App() {
     const SpeechRecognitionCtor = typeof window !== 'undefined'
       ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
       : null;
-    if (!SpeechRecognitionCtor) {
-      setAiChatError('Voice typing is not supported in this browser. Please use your keyboard or try a supported version of Safari or Chrome.');
+    // iOS Safari's SpeechRecognition availability varies by version and host.
+    // Prefer MediaRecorder + server transcription there; use native recognition elsewhere.
+    const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!SpeechRecognitionCtor || isAppleMobile) {
+      void startAiVoiceRecorder();
       return;
     }
     if (!window.isSecureContext) {
@@ -2875,7 +3048,7 @@ export default function App() {
     try {
       const recognition = new SpeechRecognitionCtor();
       speechRecognitionRef.current = recognition;
-      recognition.lang = navigator.language || 'en-US';
+      recognition.lang = navigator.language || 'en-GB';
       recognition.interimResults = true;
       recognition.continuous = false;
       recognition.maxAlternatives = 1;
@@ -2891,13 +3064,18 @@ export default function App() {
           else interimText += transcript;
         }
         voiceFinalTextRef.current = finalText;
-        const combined = [voiceBaseTextRef.current, voiceFinalTextRef.current, interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+        const combined = [voiceBaseTextRef.current, voiceFinalTextRef.current, interimText].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
         setAiChatInput(combined);
       };
       recognition.onerror = (event: any) => {
         setAiVoiceListening(false);
+        speechRecognitionRef.current = null;
         const code = String(event?.error || 'mic-error');
-        setAiChatError(code === 'not-allowed' || code === 'service-not-allowed'
+        if (code === 'service-not-allowed' || code === 'network') {
+          void startAiVoiceRecorder();
+          return;
+        }
+        setAiChatError(code === 'not-allowed'
           ? 'Microphone permission is blocked. Allow microphone access for StudyMate AI in your browser settings, then try again.'
           : code === 'no-speech'
             ? 'I did not hear anything. Tap the microphone and try speaking again.'
@@ -2909,9 +3087,8 @@ export default function App() {
       };
       recognition.start();
     } catch {
-      setAiVoiceListening(false);
       speechRecognitionRef.current = null;
-      setAiChatError('The microphone could not start. Check browser microphone permissions and try again.');
+      void startAiVoiceRecorder();
     }
   }
 
