@@ -1367,6 +1367,7 @@ export default function App() {
   const [aiVoiceSupported, setAiVoiceSupported] = useState(false);
   const speechRecognitionRef = useRef<any>(null);
   const voiceBaseTextRef = useRef('');
+  const voiceFinalTextRef = useRef('');
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
@@ -2605,7 +2606,7 @@ export default function App() {
       headers: {
         'Content-Type': 'application/json',
         apikey: supabaseAnonKey,
-        Authorization: `Bearer ${supabaseAnonKey}`,
+        Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || supabaseAnonKey}`,
         Accept: 'text/event-stream, application/json'
       },
       body: JSON.stringify({ ...payload, stream: true })
@@ -2691,16 +2692,18 @@ export default function App() {
       recognition.continuous = false;
       recognition.maxAlternatives = 1;
       voiceBaseTextRef.current = aiChatInput.trim();
+      voiceFinalTextRef.current = '';
       recognition.onstart = () => { setAiChatError(''); setAiVoiceListening(true); };
       recognition.onresult = (event: any) => {
         let finalText = '';
         let interimText = '';
-        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        for (let index = 0; index < event.results.length; index += 1) {
           const transcript = String(event.results[index]?.[0]?.transcript || '');
           if (event.results[index].isFinal) finalText += transcript;
           else interimText += transcript;
         }
-        const combined = [voiceBaseTextRef.current, finalText, interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+        voiceFinalTextRef.current = finalText;
+        const combined = [voiceBaseTextRef.current, voiceFinalTextRef.current, interimText].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
         setAiChatInput(combined);
       };
       recognition.onerror = (event: any) => {
@@ -2736,7 +2739,6 @@ export default function App() {
     if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
     setAiChatLoading(true);
     try {
-      const assistantIndex = previousMessages.length + (alreadyQueued ? 1 : 2);
       setAiChatMessages(current => [...current, { role: 'assistant', content: '' }]);
       const data = await streamAiChatReply({
         action: 'chat',
