@@ -49,7 +49,24 @@ function cleanMasterNoteText(value: unknown): string {
   return String(value ?? '').replace(/[□▪▫■]/g, '•').replace(/[\uFFFD\u0000]/g, '').replace(/[ \t]+\n/g, '\n').trim();
 }
 
-const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function summarizeLibraryPreview(value: unknown, title = ''): string {
+  const raw = String(value || '').replace(/\f/g, '\n').replace(/\r/g, '\n');
+  const lines = raw.split(/\n+/).map(line => line.replace(/[•▪▫□■]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const titleKey = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const useful = lines.filter(line => {
+    const key = line.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!key || key === titleKey) return false;
+    if (/^(learning outcomes?|contents?|table of contents|lecture notes?)\b/i.test(line)) return false;
+    if (/^[A-Z0-9 /&(),.-]{8,100}$/.test(line) && (line.match(/[A-Z]/g) || []).length / Math.max(1,line.length) > .65) return false;
+    if (/^(mariyam|mohamed|ahmed|bci\d|bbm\d|bomx|hrm\d|eng\d|ict\d|eco\d)/i.test(line)) return false;
+    return line.length > 28;
+  });
+  const text = useful.slice(0, 3).join(' ').replace(/\s+/g, ' ').trim();
+  if (!text) return 'Lecture material and key course concepts. Open the original slides or notes to read the full content.';
+  return text.length > 190 ? text.slice(0, 187).replace(/\s+\S*$/, '') + '…' : text;
+}
+\nconst studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
 const STUDYMATE_UPLOAD_DB = 'studymate-upload-recovery-v1';
 const STUDYMATE_UPLOAD_STORE = 'pending-files';
@@ -3339,17 +3356,16 @@ export default function App() {
                     const renderMaterialCard = (item: any) => {
                       const extension = String(item.title || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase() || String(item.material_type || 'FILE').toUpperCase();
                       return (
-                        <article className="tile glass-hover library-material-card" key={item.id}
-                          role="button" tabIndex={0}
-                          aria-label={'Open or download ' + item.title}
-                          onClick={() => openLibraryFile(item.id)}
-                          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.id); } }}>
-                          <div className="tileicon"><FileText /></div>
-                          <div className="library-file-meta"><span>{extension}</span><span>{item.material_type || 'Course document'}</span></div>
-                          <h3>{item.title}</h3>
-                          {item.content_text && <small className="muted">{item.content_text.slice(0, 180)}{item.content_text.length > 180 ? '…' : ''}</small>}
-                          <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>
-                          <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
+                        <article className="library-material-card library-material-card-compact" key={item.id}>
+                          <div className="library-material-copy">
+                            <div className="library-file-meta"><span>{extension}</span><span>{item.material_type || 'Course document'}</span></div>
+                            <h3>{item.title}</h3>
+                            <p className="library-material-summary">{summarizeLibraryPreview(item.content_text, item.title)}</p>
+                          </div>
+                          <div className="library-material-actions">
+                            <button type="button" className="library-square-action" aria-label={'Open ' + item.title} title="Open original document" onClick={() => openLibraryFile(item.id)}><FileText size={17}/></button>
+                            <button type="button" className="library-square-action" aria-label={'Download ' + item.title} title="Open document to download" onClick={() => openLibraryFile(item.id)}><Download size={17}/></button>
+                          </div>
                         </article>
                       );
                     };
