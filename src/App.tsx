@@ -649,6 +649,7 @@ export default function App() {
   const [refreshMessage, setRefreshMessage] = useState('');
   const [reminderView, setReminderView] = useState<'upcoming' | 'overdue' | 'to-submit' | null>(null);
   const [deadlineNotificationPermission, setDeadlineNotificationPermission] = useState<NotificationPermission>(() => typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'denied');
+  const [deadlineNotificationMessage, setDeadlineNotificationMessage] = useState('');
 
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
@@ -2586,9 +2587,30 @@ export default function App() {
   }, [visibleAssignments]);
 
   async function enableDeadlineNotifications() {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    const permission = await Notification.requestPermission();
-    setDeadlineNotificationPermission(permission);
+    setDeadlineNotificationMessage('');
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setDeadlineNotificationMessage('This browser does not support web notifications. On iPhone, open StudyMate from its Home Screen icon after choosing Share → Add to Home Screen.');
+      return;
+    }
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInstalledWebApp = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (isIOS && !isInstalledWebApp) {
+      setDeadlineNotificationMessage('On iPhone, notifications are available after installing StudyMate: tap Safari Share → Add to Home Screen, open StudyMate from its new icon, then tap Allow browser notifications again.');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setDeadlineNotificationPermission(permission);
+      if (permission === 'granted') {
+        setDeadlineNotificationMessage('Permission granted. StudyMate still needs background push setup before it can alert you when the app is closed.');
+      } else if (permission === 'denied') {
+        setDeadlineNotificationMessage('Notifications are blocked. Open your device or browser Settings → Notifications → StudyMate and allow them, then try again.');
+      } else {
+        setDeadlineNotificationMessage('No permission was given. Tap Allow and choose Allow in the browser prompt.');
+      }
+    } catch {
+      setDeadlineNotificationMessage('The browser could not open the notification permission prompt. Install StudyMate on your Home Screen and try again.');
+    }
   }
 
   const reminderDateKey = new Date().toLocaleDateString();
@@ -2779,8 +2801,9 @@ export default function App() {
                       {deadlineNotificationPermission !== 'granted' ? (
                         <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications}>Allow browser notifications</button>
                       ) : (
-                        <span className="reminder-notification-enabled" role="status">Browser notifications enabled</span>
+                        <span className="reminder-notification-enabled" role="status">Browser notification permission granted</span>
                       )}
+                      {deadlineNotificationMessage && <small className="reminder-notification-message" role="status">{deadlineNotificationMessage}</small>}
                     </span>
                   </div>
                   {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
