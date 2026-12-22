@@ -2226,7 +2226,7 @@ export default function App() {
                             }
                           }} onChange={event => {
                             const picked = Array.from(event.target.files || []);
-                            const supported = picked.filter(file => /\\.(pdf|docx|pptx|txt)$/i.test(file.name));
+                            const supported = picked.filter(file => /\.(pdf|docx|pptx|txt)$/i.test(file.name));
                             setSelectedFiles(current => {
                               const combined = [...current];
                               for (const file of supported) {
