@@ -20,7 +20,7 @@ function classifyReasoning(messages: Array<{ role: string; content: string }>) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== "/api/ai") return env.ASSETS.fetch(request);
+    if (!["/api/ai", "/api/transcribe"].includes(url.pathname)) return env.ASSETS.fetch(request);
     if (request.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405 });
     // Trim both sides so a copied secret with accidental surrounding whitespace still authenticates.
     const supplied = (request.headers.get("x-studymate-internal-key") || "").trim();
@@ -48,6 +48,35 @@ export default {
     }
     let body: any;
     try { body = await request.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
+
+    if (url.pathname === "/api/transcribe") {
+      const dataUrl = String(body?.audioDataUrl || "");
+      const match = dataUrl.match(/^data:audio\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match || match[1].length > 10 * 1024 * 1024) {
+        return Response.json({ error: "The audio recording is invalid or too large." }, { status: 400 });
+      }
+      try {
+        const decoded = atob(match[1]);
+        const audio = new Array<number>(decoded.length);
+        for (let index = 0; index < decoded.length; index += 1) audio[index] = decoded.charCodeAt(index);
+        const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+          audio,
+          task: "transcribe",
+          ...(typeof body?.language === "string" && /^[a-z]{2}$/i.test(body.language) ? { language: body.language.toLowerCase() } : {}),
+          condition_on_previous_text: false,
+          vad_filter: true,
+        });
+        const transcript = String(result?.text || "").trim();
+        if (!transcript) return Response.json({ error: "No clear speech was detected. Try recording again." }, { status: 422 });
+        return Response.json({ transcript, model: "@cf/openai/whisper-large-v3-turbo" });
+      } catch (error) {
+        console.error("[StudyMate AI] Whisper transcription failed", {
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        });
+        return Response.json({ error: "Cloudflare voice transcription is temporarily unavailable." }, { status: 503 });
+      }
+    }
+
     const { action, requestBody } = body || {};
     if (!["chat", "study_guide"].includes(action) || !requestBody) return Response.json({ error: "Unsupported AI request." }, { status: 400 });
     const messages: Array<{ role: string; content: string }> = [];
