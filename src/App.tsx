@@ -983,6 +983,7 @@ export default function App() {
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
+  const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [studyPreferences, setStudyPreferences] = useState(() => {
     const defaults = { level: 'intermediate', explanation: 'step-by-step', goal: 'understanding', detail: 'balanced' };
     try {
@@ -3501,12 +3502,55 @@ export default function App() {
             <button
               type="button"
               className="master-notes-ai-bubble global-ai-chat-bubble"
-              onClick={() => { if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id); navigate('Study Room'); }}
-              aria-label="Open StudyMate AI chat"
+              onClick={() => {
+                if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
+                setAiChatBubbleOpen(open => !open);
+              }}
+              aria-expanded={aiChatBubbleOpen}
+              aria-controls="studymate-floating-chat"
+              aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
               title="Ask StudyMate AI from anywhere"
             >
               <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
             </button>
+            {aiChatBubbleOpen && (
+              <section
+                id="studymate-floating-chat"
+                className="floating-ai-chat"
+                role="dialog"
+                aria-modal="false"
+                aria-label="StudyMate AI chat"
+              >
+                <header className="floating-ai-chat-header">
+                  <div className="floating-ai-chat-avatar"><MessageCircle size={19} /></div>
+                  <div><strong>StudyMate AI</strong><small>{selectedStudyCourse?.title || selectedCourse?.title || 'Course companion'}</small></div>
+                  <button type="button" className="floating-ai-chat-close" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
+                </header>
+                <div className="floating-ai-chat-messages" aria-live="polite">
+                  {aiChatMessages.length === 0 && (
+                    <p className="floating-ai-chat-welcome">Hi! Ask me about your course notes, concepts or examples.</p>
+                  )}
+                  {aiChatMessages.map((message, index) => (
+                    <article className={`floating-ai-chat-message ${message.role}`} key={index}>
+                      <small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small>
+                      <p>{message.content}</p>
+                    </article>
+                  ))}
+                  {aiChatLoading && <p className="floating-ai-chat-thinking"><RefreshCw size={14} className="spin" /> Thinking…</p>}
+                  {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
+                </div>
+                <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
+                  <input
+                    value={aiChatInput}
+                    onChange={event => setAiChatInput(event.target.value)}
+                    placeholder="Message StudyMate AI…"
+                    aria-label="Message StudyMate AI"
+                    disabled={aiChatLoading}
+                  />
+                  <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message"><Send size={17} /></button>
+                </form>
+              </section>
+            )}
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
