@@ -7,39 +7,52 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
 };
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: corsHeaders });
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: corsHeaders });
 
-const schema = {
-  type: "object", additionalProperties: false,
+const studyGuideSchema = {
+  type: "OBJECT",
   properties: {
-    courseOverview: { type: "string" },
-    learningObjectives: { type: "array", items: { type: "string" } },
-    chapters: { type: "array", items: { type: "object", additionalProperties: false, properties: {
-      title: { type: "string" }, explanation: { type: "string" }, keyConcepts: { type: "array", items: { type: "string" } },
-      workedExample: { type: "string" }, examFocus: { type: "array", items: { type: "string" } },
+    courseOverview: { type: "STRING" },
+    learningObjectives: { type: "ARRAY", items: { type: "STRING" } },
+    chapters: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      title: { type: "STRING" },
+      explanation: { type: "STRING" },
+      keyConcepts: { type: "ARRAY", items: { type: "STRING" } },
+      workedExample: { type: "STRING" },
+      examFocus: { type: "ARRAY", items: { type: "STRING" } },
     }, required: ["title", "explanation", "keyConcepts", "workedExample", "examFocus"] } },
-    revisionQuestions: { type: "array", items: { type: "object", additionalProperties: false, properties: {
-      question: { type: "string" }, answer: { type: "string" }, difficulty: { type: "string", enum: ["Basic", "Intermediate", "Advanced"] },
+    revisionQuestions: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      question: { type: "STRING" },
+      answer: { type: "STRING" },
+      difficulty: { type: "STRING", enum: ["Basic", "Intermediate", "Advanced"] },
     }, required: ["question", "answer", "difficulty"] } },
-    flashcards: { type: "array", items: { type: "object", additionalProperties: false, properties: {
-      front: { type: "string" }, back: { type: "string" },
+    flashcards: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      front: { type: "STRING" }, back: { type: "STRING" },
     }, required: ["front", "back"] } },
-    studyTips: { type: "array", items: { type: "string" } },
+    studyTips: { type: "ARRAY", items: { type: "STRING" } },
   },
   required: ["courseOverview", "learningObjectives", "chapters", "revisionQuestions", "flashcards", "studyTips"],
 };
+
+const extractText = (result: any) =>
+  (result?.candidates?.[0]?.content?.parts || [])
+    .filter((part: any) => typeof part?.text === "string")
+    .map((part: any) => part.text)
+    .join("");
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
-  const token = req.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = req.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!token) return json({ error: "Please sign in to StudyMate before using AI Study Room." }, 401);
+
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!supabaseUrl || !anonKey) return json({ error: "StudyMate authentication is not configured." }, 500);
-  if (!apiKey) return json({ error: "AI is not configured yet. Add OPENAI_API_KEY to your Supabase Edge Function secrets." }, 503);
+  if (!apiKey) return json({ error: "Gemini is not configured yet. Add GEMINI_API_KEY to your Supabase Edge Function secrets." }, 503);
 
   const authClient = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -65,7 +78,8 @@ Deno.serve(async (req: Request) => {
     })) : [],
     keyPoints: Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 12).map((p: any) => String(p).slice(0, 500)) : [],
     glossary: Array.isArray(section?.glossary) ? section.glossary.slice(0, 12).map((item: any) => ({
-      term: String(item?.term || "").slice(0, 100), definition: String(item?.definition || "").slice(0, 400),
+      term: String(item?.term || "").slice(0, 100),
+      definition: String(item?.definition || "").slice(0, 400),
     })) : [],
     sourceExcerpt: String(section?.content || "").slice(0, 1800),
   }));
@@ -78,15 +92,15 @@ Deno.serve(async (req: Request) => {
     const question = String(body?.message || "").trim().slice(0, 1800);
     if (!question) return json({ error: "Type a question first." }, 400);
     const history = Array.isArray(body?.history) ? body.history.slice(-10).map((item: any) => ({
-      role: item?.role === "assistant" ? "assistant" : "user",
-      content: String(item?.content || "").slice(0, 1800),
-    })).filter((item: any) => item.content) : [];
+      role: item?.role === "assistant" ? "model" : "user",
+      parts: [{ text: String(item?.content || "").slice(0, 1800) }],
+    })).filter((item: any) => item.parts[0].text) : [];
     requestBody = {
-      model: "gpt-6.1-terra", store: false, max_output_tokens: 1800,
-      instructions: `You are StudyMate AI, a friendly, accurate university study tutor. Answer the student's question using the selected course lecturer material as the primary source. Explain step by step in clear student-friendly language. You may use general knowledge to clarify concepts, but clearly distinguish it from what the lecturer material states. Never invent course rules, deadlines or citations. If the material does not contain the answer, say that clearly and suggest what source is missing. Do not complete graded assignments dishonestly; teach the method and help the student develop their own answer. Course: ${courseTitle} (${courseCode || "no course code"}). Lecturer source context: ${source}`,
-      input: [...history, { role: "user", content: question }],
+      systemInstruction: { parts: [{ text: `You are StudyMate AI, a friendly, accurate university study tutor. Answer the student's question using the selected course lecturer material as the primary source. Explain step by step in clear student-friendly language. You may use general knowledge to clarify concepts, but clearly distinguish it from what the lecturer material states. Never invent course rules, deadlines or citations. If the material does not contain the answer, say that clearly and suggest what source is missing. Do not complete graded assignments dishonestly; teach the method and help the student develop their own answer. Course: ${courseTitle} (${courseCode || "no course code"}). Lecturer source context: ${source}` }] },
+      contents: [...history, { role: "user", parts: [{ text: question }] }],
+      generationConfig: { maxOutputTokens: 1800, thinkingConfig: { thinkingLevel: "LOW" } },
     };
-  } else {
+  } else if (action === "study_guide") {
     const prompt = `Create a high-quality study guide using ONLY the supplied lecturer material.
 Course: ${courseTitle} (${courseCode || "no course code"}).
 
@@ -95,27 +109,44 @@ Teach the concepts in clear student-friendly language, not merely by copying the
 LECTURER MATERIAL:
 ${source}`;
     requestBody = {
-      model: "gpt-6.1-terra", store: false, max_output_tokens: 6000,
-      input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
-      text: { format: { type: "json_schema", name: "studymate_course_study_guide", strict: true, schema } },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        maxOutputTokens: 6000,
+        responseMimeType: "application/json",
+        responseSchema: studyGuideSchema,
+        thinkingConfig: { thinkingLevel: "LOW" },
+      },
     };
+  } else {
+    return json({ error: "Unsupported AI action." }, 400);
   }
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(requestBody),
     });
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return json({ error: result?.error?.message || "The AI service could not complete this request." }, response.status === 429 ? 429 : 502);
+      const providerMessage = result?.error?.message || "Gemini could not complete this request.";
+      const status = response.status === 429 ? 429 : response.status === 400 ? 400 : 502;
+      return json({
+        error: response.status === 429
+          ? "Gemini's free usage limit has been reached or is unavailable for this project. Check your Google AI Studio rate limits and try again later."
+          : providerMessage,
+      }, status);
     }
-    const output = (result.output || []).flatMap((item: any) => item.content || [])
-      .filter((item: any) => item.type === "output_text").map((item: any) => item.text).join("");
-    if (!output) return json({ error: "The AI returned no answer. Please try again." }, 502);
-    return action === "chat" ? json({ answer: output, model: "gpt-6.1-terra" }) : json({ guide: JSON.parse(output), model: "gpt-6.1-terra" });
-  } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Unexpected AI service error." }, 500);
+    const output = extractText(result);
+    if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
+    if (action === "chat") return json({ answer: output, model: "gemini-3.5-flash-lite" });
+    try {
+      const guide = JSON.parse(output);
+      return json({ guide, model: "gemini-3.5-flash-lite" });
+    } catch {
+      return json({ error: "Gemini returned an incomplete study guide. Please try generating it again." }, 502);
+    }
+  } catch {
+    return json({ error: "Unable to reach Gemini right now. Check your connection and try again." }, 502);
   }
 });
