@@ -234,8 +234,8 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const courseTitle = String(body?.courseTitle || "").trim().slice(0, 160);
-  const courseCode = String(body?.courseCode || "").trim().slice(0, 80);
+  let courseTitle = String(body?.courseTitle || "").trim().slice(0, 160);
+  let courseCode = String(body?.courseCode || "").trim().slice(0, 80);
   const isChat = action === "chat";
   if ((!courseTitle && !isChat) || (!isChat && (!Array.isArray(body?.sections) || !body.sections.length))) {
     return json({ error: "Choose a course with Master Notes first." }, 400);
@@ -247,33 +247,53 @@ Deno.serve(async (req: Request) => {
     content: String(section?.content || section?.sourceExcerpt || "").slice(0, 3600),
   }));
   const courseId = String(body?.courseId || "").trim();
-  const learnerUserId = String(body?.userId || "").trim();
+  const requestedUserId = String(body?.userId || "").trim();
+  let courseOwnerId = "";
 
-  // A selected course is public-read for shared classroom students. When a
-  // manager/OAuth session is present, verify it and its owner ID; when no
-  // student account is used, the search RPC resolves the trusted course owner
-  // directly from the public courses row and permits read-only access only.
-  if (learnerUserId && !courseId) {
-    return json({ error: "A course must be selected when a user account is supplied." }, 400);
-  }
-  if (learnerUserId) {
-    const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-    if (!bearerToken || bearerToken === anonKey) {
-      return json({ error: "Please sign in again to access this account's course library." }, 401);
+  // Students use a shared, read-only classroom without signing in. Resolve
+  // ownership from the trusted course row with service_role; never trust a
+  // user ID supplied by the browser to select another student's materials.
+  if (courseId) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(courseId)) {
+      return json({ error: "The selected course could not be verified. Please choose it again." }, 400);
     }
-    const authClient = createClient(supabaseUrl, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { Authorization: "Bearer " + bearerToken } },
-    });
-    const { data: authData, error: authError } = await authClient.auth.getUser(bearerToken);
-    if (authError || !authData?.user?.id) {
-      return json({ error: "Your session could not be verified. Please sign in again." }, 401);
+    const { data: courseRecord, error: courseError } = await quotaClient
+      .from("courses")
+      .select("id, user_id, title, course_code")
+      .eq("id", courseId)
+      .maybeSingle();
+    if (courseError || !courseRecord?.user_id) {
+      console.warn("[studymate-ai] Selected course could not be resolved", { message: String(courseError?.message || "").slice(0, 180) });
+      return json({ error: "That course is not available in the shared StudyMate Library." }, 404);
     }
-    if (authData.user.id !== learnerUserId) {
-      return json({ error: "The selected course does not belong to this signed-in account." }, 403);
+    courseOwnerId = String(courseRecord.user_id);
+    courseTitle = String(courseRecord.title || courseTitle).slice(0, 160);
+    courseCode = String(courseRecord.course_code || courseCode).slice(0, 80);
+
+    // If a manager is signed in, verify the JWT and confirm it owns this course.
+    // Anonymous students only receive read-only access to the shared course library.
+    if (requestedUserId) {
+      const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (!bearerToken || bearerToken === anonKey) {
+        return json({ error: "Please sign in again to access this manager account." }, 401);
+      }
+      const authClient = createClient(supabaseUrl, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: "Bearer " + bearerToken } },
+      });
+      const { data: authData, error: authError } = await authClient.auth.getUser(bearerToken);
+      if (authError || !authData?.user?.id) {
+        return json({ error: "Your session could not be verified. Please sign in again." }, 401);
+      }
+      if (authData.user.id !== requestedUserId || authData.user.id !== courseOwnerId) {
+        return json({ error: "The selected course does not belong to this signed-in account." }, 403);
+      }
     }
   }
   let libraryRetrievalSummary = "No course-library search was performed. Use only the supplied excerpts and be clear about missing course documents.";
+  let libraryDocumentsCount = 0;
+  let libraryChunksCount = 0;
+  let libraryCompleteDocumentsCount = 0;
   let courseAssignmentContext = "No separate assignment records were supplied.";
   let source = JSON.stringify({ courseTitle, courseCode, sections });
   const preferences = body?.studentPreferences && typeof body.studentPreferences === "object" ? body.studentPreferences : {};
@@ -321,7 +341,7 @@ Deno.serve(async (req: Request) => {
     // Fetch course documents from the full StudyMate Library, not only Master Notes.
     // The database search function verifies the course/user pairing and returns full
     // assignment briefs plus every chunk from task-relevant lecture documents.
-    if (courseId && learnerUserId) {
+    if (courseId && courseOwnerId) {
       const retrievalQuery = [
         question,
         courseTitle,
@@ -333,7 +353,7 @@ Deno.serve(async (req: Request) => {
       try {
         const { data: libraryChunks, error: libraryError } = await quotaClient.rpc("search_studymate_course_context", {
           p_course_id: courseId,
-          p_user_id: learnerUserId || null,
+          p_user_id: courseOwnerId,
           p_query: retrievalQuery,
           p_limit: 36,
         });
@@ -374,6 +394,16 @@ Deno.serve(async (req: Request) => {
           });
           sections = librarySections;
           const completeDocuments = librarySections.filter(section => section.coverage === "complete source document").length;
+          libraryDocumentsCount = librarySections.length;
+          libraryChunksCount = libraryChunks.length;
+          libraryCompleteDocumentsCount = completeDocuments;
+          console.info("[studymate-ai] Shared course library retrieved", {
+            courseCode,
+            documents: libraryDocumentsCount,
+            chunks: libraryChunksCount,
+            completeDocuments: libraryCompleteDocumentsCount,
+            authenticatedManager: Boolean(requestedUserId),
+          });
           const assignmentBriefs = librarySections.filter(section => /assignment/i.test(section.materialType));
           libraryRetrievalSummary = "Live StudyMate Library retrieval succeeded for " + librarySections.length + " source documents (" + libraryChunks.length + " retrieved chunks; " + completeDocuments + " complete documents). " +
             (assignmentBriefs.length ? "Included " + assignmentBriefs.length + " complete assignment brief(s): " + assignmentBriefs.map(section => section.sourceTitle).join("; ") + ". " : "No assignment brief was found in the retrieved course documents. ") +
@@ -384,6 +414,7 @@ Deno.serve(async (req: Request) => {
               .from("assignments")
               .select("title, description, due_at, status")
               .eq("course_id", courseId)
+              .eq("user_id", courseOwnerId)
               .order("due_at", { ascending: true });
             if (!assignmentError && Array.isArray(assignmentRows) && assignmentRows.length) {
               courseAssignmentContext = JSON.stringify(assignmentRows.map((row: any) => ({
@@ -558,6 +589,8 @@ ${source}`;
             "Content-Type": "text/event-stream; charset=utf-8",
             "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
+            "X-StudyMate-Library-Documents": String(libraryDocumentsCount),
+            "X-StudyMate-Library-Chunks": String(libraryChunksCount),
           },
         });
       }
@@ -637,6 +670,8 @@ ${source}`;
               "Content-Type": "text/event-stream; charset=utf-8",
               "Cache-Control": "no-cache, no-transform",
               "X-Accel-Buffering": "no",
+              "X-StudyMate-Library-Documents": String(libraryDocumentsCount),
+              "X-StudyMate-Library-Chunks": String(libraryChunksCount),
             },
           });
         }
