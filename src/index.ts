@@ -9,14 +9,30 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== "/api/ai") return env.ASSETS.fetch(request);
     if (request.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405 });
-    const supplied = request.headers.get("x-studymate-internal-key") || "";
-    if (!env.STUDYMATE_INTERNAL_KEY || supplied.length !== env.STUDYMATE_INTERNAL_KEY.length) return Response.json({ error: "Unauthorized." }, { status: 401 });
+    // Trim both sides so a copied secret with accidental surrounding whitespace still authenticates.
+    const supplied = (request.headers.get("x-studymate-internal-key") || "").trim();
+    const configuredKey = (env.STUDYMATE_INTERNAL_KEY || "").trim();
+    if (!configuredKey || !supplied || supplied.length !== configuredKey.length) {
+      console.warn("[StudyMate AI] Internal-key authentication rejected", {
+        reason: !configuredKey ? "worker_secret_missing" : !supplied ? "request_header_missing" : "key_length_mismatch",
+        suppliedLength: supplied.length,
+        configuredLength: configuredKey.length,
+      });
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
     const enc = new TextEncoder();
-    const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(supplied)), crypto.subtle.digest("SHA-256", enc.encode(env.STUDYMATE_INTERNAL_KEY))]);
+    const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(supplied)), crypto.subtle.digest("SHA-256", enc.encode(configuredKey))]);
     const x = new Uint8Array(a), y = new Uint8Array(b);
     let diff = 0;
     for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-    if (diff !== 0) return Response.json({ error: "Unauthorized." }, { status: 401 });
+    if (diff !== 0) {
+      console.warn("[StudyMate AI] Internal-key authentication rejected", {
+        reason: "key_value_mismatch",
+        suppliedLength: supplied.length,
+        configuredLength: configuredKey.length,
+      });
+      return Response.json({ error: "Unauthorized." }, { status: 401 });
+    }
     let body: any;
     try { body = await request.json(); } catch { return Response.json({ error: "Invalid request." }, { status: 400 }); }
     const { action, requestBody } = body || {};
