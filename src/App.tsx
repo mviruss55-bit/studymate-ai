@@ -1399,8 +1399,19 @@ export default function App() {
     let storagePath = '';
     let materialId: string | null = null;
     try {
-      const extractedText = await extractStudyText(file);
-      if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
+      let extractedText = '';
+      let extractionWarning = '';
+      try {
+        extractedText = await extractStudyText(file);
+        if (extractedText.length < 40) {
+          extractionWarning = 'The file was uploaded, but it has too little selectable text. It may be scanned or image-based; OCR is needed before it can be added to Master Notes.';
+          extractedText = '';
+        }
+      } catch (extractError) {
+        const detail = extractError instanceof Error ? extractError.message : String(extractError || 'Unknown PDF extraction error');
+        extractionWarning = 'The original file was uploaded, but automatic text extraction failed: ' + detail + '. Open/download the original and re-save it as a searchable PDF to add its text to Master Notes.';
+        extractedText = '';
+      }
 
       const courseMatch = detectCourseMatch(file.name, extractedText, courses);
       // Exact filename course codes/titles outrank generic words inside the brief.
@@ -1455,11 +1466,11 @@ export default function App() {
         user_id: userId, course_id: course.id, title: documentTitle, material_type: detectedMaterialType,
         week_label: detectedWeekLabel, source_url: null, storage_path: storagePath,
         content_text: extractedText.slice(0, 500000), content_hash: contentHash,
-        processing_status: 'processing',
+        processing_status: extractionWarning ? 'needs_review' : 'processing',
         detected_metadata: {
           originalFileName: file.name, mimeType: uploadMimeType, source: 'manual_upload',
           classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
-          courseCode: course.course_code, archiveEntry, archived: true, characterCount: extractedText.length,
+          courseCode: course.course_code, archiveEntry, archived: true, characterCount: extractedText.length, extractionWarning,
           wordCount: extractedText.split(/\s+/).filter(Boolean).length
         }
       }).select('id').single();
@@ -1475,7 +1486,7 @@ export default function App() {
       const eligibleExistingSections = existingSections.filter(section =>
         isMasterNotesMaterialType(String(section.materialType || ''), String(section.sourceTitle || section.title || ''), '')
       );
-      const shouldAddToMasterNotes = isMasterNotesMaterialType(detectedMaterialType, documentTitle, extractedText);
+      const shouldAddToMasterNotes = !!extractedText && isMasterNotesMaterialType(detectedMaterialType, documentTitle, extractedText);
       const noteSection = shouldAddToMasterNotes
         ? buildStudyNotes(extractedText, documentTitle, detectedMaterialType, detectedWeekLabel, material.id)
         : null;
@@ -1546,7 +1557,7 @@ export default function App() {
       }
 
       const { error: completionError } = await supabase.from('course_materials').update({
-        processing_status: 'completed', processing_error: null
+        processing_status: extractionWarning ? 'needs_review' : 'completed', processing_error: extractionWarning || null
       }).eq('id', material.id);
       if (completionError) throw completionError;
 
