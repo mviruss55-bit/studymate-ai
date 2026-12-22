@@ -47,13 +47,14 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!supabaseUrl || !anonKey) return json({ error: "StudyMate public service is not configured." }, 500);
+  if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
   if (!apiKey) return json({ error: "Gemini is not configured yet. Add GEMINI_API_KEY to your Supabase Edge Function secrets." }, 503);
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-ai:" + forwarded));
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
-  const quotaClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const quotaClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: allowed, error: quotaError } = await quotaClient.rpc("consume_studymate_public_quota", { p_fingerprint: fingerprint, p_limit: 12, p_window_seconds: 3600 });
   if (quotaError) return json({ error: "The public AI usage guard is temporarily unavailable. Please try again later." }, 503);
   if (allowed !== true) return json({ error: "This network has reached its StudyMate AI limit for this hour. Please try again later." }, 429);
