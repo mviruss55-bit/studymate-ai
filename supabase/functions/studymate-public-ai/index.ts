@@ -210,6 +210,29 @@ Deno.serve(async (req: Request) => {
   }));
   const courseId = String(body?.courseId || "").trim();
   const learnerUserId = String(body?.userId || "").trim();
+
+  // Course-library content is private to the authenticated student.
+  // Never trust a user ID supplied by the browser without validating its JWT.
+  if (courseId || learnerUserId) {
+    if (!courseId || !learnerUserId) {
+      return json({ error: "Select a course to search its private StudyMate Library." }, 400);
+    }
+    const bearerToken = (req.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    if (!bearerToken || bearerToken === anonKey) {
+      return json({ error: "Please sign in again to access your private course library." }, 401);
+    }
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: "Bearer " + bearerToken } },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(bearerToken);
+    if (authError || !authData?.user?.id) {
+      return json({ error: "Your session could not be verified. Please sign in again." }, 401);
+    }
+    if (authData.user.id !== learnerUserId) {
+      return json({ error: "The selected course does not belong to this signed-in account." }, 403);
+    }
+  }
   let libraryRetrievalSummary = "No course-library search was performed. Use only the supplied excerpts and be clear about missing course documents.";
   let courseAssignmentContext = "No separate assignment records were supplied.";
   let source = JSON.stringify({ courseTitle, courseCode, sections });
