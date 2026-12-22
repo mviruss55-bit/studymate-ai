@@ -1126,10 +1126,10 @@ export default function App() {
   }, [isManager, userId]);
 
   useEffect(() => {
-    if (!uploadRecoveryReady || !resumePendingUploadsRef.current || !selectedFiles.length || uploadingFile) return;
+    if (!uploadRecoveryReady || !resumePendingUploadsRef.current || !selectedFiles.length || !courses.length || uploadingFile) return;
     resumePendingUploadsRef.current = false;
     void processUploadQueue(selectedFiles);
-  }, [uploadRecoveryReady, selectedFiles, uploadingFile]);
+  }, [uploadRecoveryReady, selectedFiles, courses.length, uploadingFile]);
 
 
   // Close the profile menu when the user taps outside it or presses Escape.
@@ -1247,7 +1247,10 @@ export default function App() {
         try { await setUploadRecoveryStatus(userId, file, 'pending'); } catch { /* The active upload can still proceed if browser storage is unavailable. */ }
         const succeeded = await uploadSingleLibraryFile(file);
         if (succeeded) completed += 1;
-        else failedFiles.push(file.name);
+        else {
+          failedFiles.push(file.name);
+          try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Keep the file in the visible retry queue. */ }
+        }
       }
       setUploadMessage(failedFiles.length
         ? `Processed ${completed} of ${files.length} documents. Still queued for retry: ${failedFiles.join(', ')}.`
@@ -1821,7 +1824,7 @@ export default function App() {
     if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
     setAiStudyLoading(true);
     setAiStudyError('');
-    setAiStudyGuide(null);
+    // Keep the last successful guide visible until a replacement is fully generated.
     resetAiQuiz();
     try {
       const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
