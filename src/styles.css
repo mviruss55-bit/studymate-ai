@@ -5256,3 +5256,50 @@ button,input,select,textarea { max-width:100%; }
   .study-preference-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .study-personalization { padding: 14px; }
 }
+
+
+/* Presentation-style learning slides inside the course Master Notes. */
+.master-slides-toggle { margin-top:12px; }
+.master-slide-deck {
+  margin:18px 0 24px; padding:clamp(13px,2.5vw,22px);
+  border:1px solid rgba(104,139,198,.22); border-radius:24px;
+  background:linear-gradient(145deg,rgba(225,237,255,.62),rgba(255,255,255,.78));
+  box-shadow:0 16px 42px rgba(47,78,130,.08);
+}
+.master-slide-deck-topline {
+  display:flex; justify-content:space-between; gap:12px; margin:0 3px 12px;
+  color:#6580a8; font-size:9px; font-weight:850; letter-spacing:.13em;
+}
+.master-study-slide {
+  display:flex; flex-direction:column; justify-content:center; gap:13px;
+  min-height:clamp(330px,55vh,520px); padding:clamp(20px,5vw,48px);
+  border:1px solid rgba(255,255,255,.9); border-radius:20px;
+  background:rgba(255,255,255,.88); box-shadow:0 8px 24px rgba(46,73,115,.07);
+}
+.master-study-slide-cover { background:linear-gradient(145deg,#f9fbff,#eaf2ff); }
+.master-slide-kicker { color:#6582ad; font-size:10px; font-weight:850; letter-spacing:.15em; }
+.master-study-slide h2 { margin:0; color:#1d3559; font-size:clamp(25px,4vw,40px); line-height:1.12; letter-spacing:-.04em; }
+.master-study-slide p { margin:0; color:#435875; font-size:clamp(14px,1.7vw,17px); line-height:1.75; }
+.master-slide-points { margin-top:5px; }
+.master-slide-points h3 { margin:0 0 8px; color:#31527e; font-size:14px; }
+.master-slide-points ul { display:grid; gap:8px; margin:0; padding-left:20px; color:#3e526e; line-height:1.6; }
+.master-slide-example { padding:14px 16px; border-radius:14px; background:rgba(89,132,198,.1); }
+.master-slide-example strong { display:block; margin-bottom:5px; color:#315b91; font-size:12px; }
+.master-slide-controls { display:flex; align-items:center; gap:12px; margin-top:14px; }
+.master-slide-controls button { flex:none; }
+.master-slide-progress { flex:1; height:5px; overflow:hidden; border-radius:99px; background:rgba(93,124,169,.16); }
+.master-slide-progress span { display:block; height:100%; border-radius:inherit; background:#6e91c9; transition:width .2s ease; }
+.master-slide-footnote { margin:12px 3px 0; color:#71829a; font-size:10px; line-height:1.5; }
+.dark .master-slide-deck { background:linear-gradient(145deg,rgba(47,68,101,.45),rgba(22,32,49,.7)); border-color:rgba(255,255,255,.1); }
+.dark .master-study-slide { background:rgba(25,38,59,.94); border-color:rgba(255,255,255,.1); }
+.dark .master-study-slide-cover { background:linear-gradient(145deg,#263b5d,#1b2a43); }
+.dark .master-study-slide h2,.dark .master-study-slide p,.dark .master-slide-points h3,.dark .master-slide-points ul { color:#e8f0ff; }
+.dark .master-slide-example { background:rgba(127,164,220,.12); }
+.dark .master-slide-example strong { color:#b7d0f6; }
+.dark .master-slide-kicker,.dark .master-slide-deck-topline,.dark .master-slide-footnote { color:#a8bddb; }
+@media (max-width:600px) {
+  .master-slide-deck { padding:10px; border-radius:18px; }
+  .master-study-slide { min-height:390px; padding:20px 17px; border-radius:15px; }
+  .master-slide-controls { gap:7px; }
+  .master-slide-controls button { padding-left:11px; padding-right:11px; font-size:11px; }
+}
