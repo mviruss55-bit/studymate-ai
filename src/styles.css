@@ -9246,8 +9246,8 @@ html, body {
 /* The AI bubble is a separate floating control, not part of dock centering. */
 .lg-ai-fab {
   position:fixed !important;
-  left:auto !important;
-  top:auto !important;
+  left:auto;
+  top:auto;
   right:16px !important;
   bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;
   z-index:1350 !important;
