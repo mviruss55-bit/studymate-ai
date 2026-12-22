@@ -2734,13 +2734,6 @@ export default function App() {
                     <span className="card-action-label">Browse notes <NotebookPen size={14} aria-hidden="true" /></span>
                   </article>
 
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open AI Study Room" onClick={() => navigate('Study Room')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Study Room'); } }}>
-                    <div className="tileicon"><Sparkles /></div>
-                    <span className="home-card-kicker">POWERED BY GEMINI</span>
-                    <h3>AI Study Room</h3>
-                    <p>Get explanations, revision questions and study support based on your notes.</p>
-                    <span className="card-action-label">Start studying <Sparkles size={14} aria-hidden="true" /></span>
-                  </article>
 
                 </div>
               </>
@@ -3555,7 +3548,7 @@ export default function App() {
                 id="studymate-floating-chat"
                 className="floating-ai-chat"
                 role="dialog"
-                aria-modal="false"
+                aria-modal="true"
                 aria-label="StudyMate AI chat"
               >
                 <header className="floating-ai-chat-header">
@@ -3565,7 +3558,7 @@ export default function App() {
                 </header>
                 <div className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
-                    <p className="floating-ai-chat-welcome">Hi! Ask me about your course notes, concepts or examples.</p>
+                    <p className="floating-ai-chat-welcome">Welcome back! 👋 I’m here to help you learn. Ask me about your notes, assignments, concepts or anything you’re working through.</p>
                   )}
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role}`} key={index}>
