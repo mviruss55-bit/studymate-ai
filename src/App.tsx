@@ -1818,6 +1818,7 @@ export default function App() {
                     <button type="button" className="assignment-modal-close" onClick={() => navigate('My Courses')} aria-label="Close course workspace">×</button>
                   </header>
                   <div className="course-workspace-window-content">
+                    <>
                 <div className="connect glass-hover">
                   <div>
                     <div className="connecttitle">
