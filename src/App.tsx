@@ -987,7 +987,6 @@ export default function App() {
   const [masterGuideError, setMasterGuideError] = useState('');
   const [masterGuideProgress, setMasterGuideProgress] = useState('');
   const autoMasterGuideStartedRef = useRef<Set<string>>(new Set());
-  const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
@@ -2982,7 +2981,6 @@ export default function App() {
                       <div className="master-notes-reader-actions">
                         {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
                       </div>
-                      {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
 
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
@@ -3008,35 +3006,6 @@ export default function App() {
                           {masterNotesSearch.trim() && <p className="master-notes-search-hint">Showing matching chapter links. Clear the search to restore the full contents.</p>}
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
-                        {masterSlidesOpen && masterSlideChapters.length > 0 && (
-                          <section className="master-slide-deck" aria-label="Presentation-style Master Notes">
-                            <div className="master-slide-deck-topline"><span>STUDYMATE AI · STUDY SLIDES</span><span>{masterSlideIndex + 1} / {masterSlideChapters.length + 1}</span></div>
-                            {masterSlideIndex === 0 ? (
-                              <article className="master-study-slide master-study-slide-cover">
-                                <span className="master-slide-kicker">COURSE LEARNING PRESENTATION</span>
-                                <h2>{selectedCourse?.title || masterNotes.title}</h2>
-                                <p>{masterNotes.body.aiStudyGuide?.courseOverview || 'A guided presentation of the topics in your lecturer notes.'}</p>
-                                {masterNotes.body.aiStudyGuide?.learningObjectives?.length > 0 && <div className="master-slide-points"><h3>By the end, you should understand</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
-                              </article>
-                            ) : (() => {
-                              const chapter = masterSlideChapters[masterSlideIndex - 1];
-                              return <article className="master-study-slide">
-                                <span className="master-slide-kicker">TOPIC {String(masterSlideIndex).padStart(2, '0')}</span>
-                                <h2>{chapter.title}</h2>
-                                <p className="master-slide-explanation">{chapter.explanation}</p>
-                                {chapter.keyConcepts?.length > 0 && <div className="master-slide-points"><h3>Key concepts</h3><ul>{chapter.keyConcepts.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
-                                {chapter.workedExample && <div className="master-slide-example"><strong>Example / application</strong><p>{cleanMasterNoteText(chapter.workedExample)}</p></div>}
-                                {chapter.examFocus?.length > 0 && <div className="master-slide-points"><h3>Remember</h3><ul>{chapter.examFocus.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
-                              </article>;
-                            })()}
-                            <div className="master-slide-controls">
-                              <button type="button" className="secondary-button" onClick={() => setMasterSlideIndex(index => Math.max(0, index - 1))} disabled={masterSlideIndex === 0}>Previous</button>
-                              <div className="master-slide-progress" aria-label={`Slide ${masterSlideIndex + 1} of ${masterSlideChapters.length + 1}`}><span style={{width: ((masterSlideIndex + 1) / (masterSlideChapters.length + 1) * 100) + '%'}} /></div>
-                              <button type="button" className="primary-button" onClick={() => setMasterSlideIndex(index => Math.min(masterSlideChapters.length, index + 1))} disabled={masterSlideIndex >= masterSlideChapters.length}>Next</button>
-                            </div>
-                            <p className="master-slide-footnote">Study slides are generated from the course Master Notes. Verify important details with the original lecturer material.</p>
-                          </section>
-                        )}
                         <section className="master-notes-learning-overview">
                           <span className="master-notes-section-kicker">HOW TO USE THIS DOCUMENT</span>
                           <h3>Study in connected topics</h3>
