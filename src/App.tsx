@@ -1289,7 +1289,7 @@ export default function App() {
     }
   }
 
-  async function uploadSingleLibraryFile(file: File): Promise<'uploaded' | 'duplicate' | `failed:${string}`> {
+  async function uploadSingleLibraryFile(file: File): Promise<string> {
     if (!supabase || !isManager || !userId) return 'failed:Please sign in with an authorised uploader account.';
     const extension = file.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) return 'failed:Please choose a PDF, DOCX, PPTX or TXT document.';
