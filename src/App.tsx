@@ -740,6 +740,13 @@ export default function App() {
     if (!supabase || !userId || !selectedFile) return;
     const extension = selectedFile.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
+    const supportedMimeTypes: Record<string, string> = {
+      pdf: 'application/pdf',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      txt: 'text/plain'
+    };
+    const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
     if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
 
     setUploadingFile(true);
@@ -799,7 +806,7 @@ export default function App() {
       const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
       const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
-        cacheControl: '3600', upsert: false, contentType: selectedFile.type || 'application/octet-stream'
+        cacheControl: '3600', upsert: false, contentType: uploadMimeType
       });
       if (storageError) throw storageError;
 
@@ -809,7 +816,7 @@ export default function App() {
         content_text: extractedText.slice(0, 500000), content_hash: contentHash,
         processing_status: 'processing',
         detected_metadata: {
-          originalFileName: selectedFile.name, mimeType: selectedFile.type, source: 'manual_upload',
+          originalFileName: selectedFile.name, mimeType: uploadMimeType, source: 'manual_upload',
           classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
           courseCode: course.course_code, characterCount: extractedText.length,
           wordCount: extractedText.split(/\s+/).filter(Boolean).length
