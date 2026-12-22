@@ -895,7 +895,6 @@ export default function App() {
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
     if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
 
-    setUploadingFile(true);
     setProcessingStep('Reading the document to identify its course, type and important dates…');
     setUploadMessage('');
     let storagePath = '';
@@ -1067,7 +1066,6 @@ export default function App() {
       setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
     } finally {
-      setUploadingFile(false);
       setProcessingStep('');
     }
   }
