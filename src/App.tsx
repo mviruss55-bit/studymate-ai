@@ -857,8 +857,34 @@ export default function App() {
 
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !userId || !selectedFile) return;
-    const extension = selectedFile.name.split('.').pop()?.toLowerCase();
+    const files = Array.from(uploadFileInputRef.current?.files || []);
+    if (!files.length || uploadingFile) return;
+    setUploadingFile(true);
+    setUploadMessage('');
+    let completed = 0;
+    try {
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        setProcessingStep(files.length > 1
+          ? `Processing document ${index + 1} of ${files.length}: ${file.name}`
+          : 'Preparing your document…');
+        await uploadSingleLibraryFile(file);
+        completed += 1;
+      }
+      setSelectedFile(null);
+      setUploadMessage(files.length > 1
+        ? `Finished processing ${completed} of ${files.length} selected documents. Review any individual warnings above and check the Lecture Library for the saved files.`
+        : 'Document processing finished. Check the Lecture Library for the saved file.');
+      if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
+    } finally {
+      setUploadingFile(false);
+      setProcessingStep('');
+    }
+  }
+
+  async function uploadSingleLibraryFile(file: File) {
+    if (!supabase || !userId) return;
+    const extension = file.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
     const supportedMimeTypes: Record<string, string> = {
       pdf: 'application/pdf',
@@ -867,7 +893,7 @@ export default function App() {
       txt: 'text/plain'
     };
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
-    if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
+    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
 
     setUploadingFile(true);
     setProcessingStep('Reading the document to identify its course, type and important dates…');
@@ -875,10 +901,10 @@ export default function App() {
     let storagePath = '';
     let materialId: string | null = null;
     try {
-      const extractedText = await extractStudyText(selectedFile);
+      const extractedText = await extractStudyText(file);
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
 
-      const courseMatch = detectCourseMatch(selectedFile.name, extractedText, courses);
+      const courseMatch = detectCourseMatch(file.name, extractedText, courses);
       // Exact filename course codes/titles outrank generic words inside the brief.
       // Only use the user's fallback selection when automatic matching found no evidence.
       // A manual course choice resolves an ambiguous match; a confident automatic match always wins.
@@ -890,10 +916,10 @@ export default function App() {
         return;
       }
       const course = matchedCourse;
-      const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-      const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
+      const documentTitle = file.name.replace(/\.[^.]+$/, '');
+      const detectedMaterialType = detectMaterialType(file.name, extractedText);
       const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
-      const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
+      const detectedWeekLabel = detectWeekLabel(file.name, extractedText);
       const detectedDeadlines = detectedMaterialType === 'Assignment brief'
         ? detectAssignmentDeadlines(extractedText).map(item =>
             item.label === 'Assignment' && detectedAssignmentKind && detectedAssignmentKind !== 'Assignment'
@@ -907,7 +933,7 @@ export default function App() {
       const detectedDueAt = detectedDeadlines[0]?.dueAt || null;
 
       setProcessingStep('Checking for duplicate documents…');
-      const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
+      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
       const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
         .select('id').eq('user_id', userId).eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
@@ -916,16 +942,15 @@ export default function App() {
         await reconcileWorkspaceData(userId);
         setSelectedFile(null);
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
-        setUploadCourseId('');
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
         return;
       }
 
       setProcessingStep('Uploading your document securely…');
-      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
-      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
+      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, file, {
         cacheControl: '3600', upsert: false, contentType: uploadMimeType
       });
       if (storageError) throw storageError;
@@ -936,7 +961,7 @@ export default function App() {
         content_text: extractedText.slice(0, 500000), content_hash: contentHash,
         processing_status: 'processing',
         detected_metadata: {
-          originalFileName: selectedFile.name, mimeType: uploadMimeType, source: 'manual_upload',
+          originalFileName: file.name, mimeType: uploadMimeType, source: 'manual_upload',
           classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
           courseCode: course.course_code, characterCount: extractedText.length,
           wordCount: extractedText.split(/\s+/).filter(Boolean).length
@@ -1031,7 +1056,6 @@ export default function App() {
 
       setSelectedFile(null);
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
-      setUploadCourseId('');
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
          (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
@@ -2135,7 +2159,7 @@ export default function App() {
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
-                    <div><h3>Upload a document</h3><p>PDF, DOCX, PPTX or TXT · up to 25 MB</p></div>
+                    <div><h3>Upload documents</h3><p>Select multiple PDF, DOCX, PPTX or TXT files · up to 25 MB each</p></div>
                   </div>
                   {courses.length === 0 && !coursesLoading ? (
                     <div className="library-empty-course">
@@ -2151,16 +2175,20 @@ export default function App() {
                         </select>
                       </label>
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
-                      <label className="library-file-picker">Choose a file
-                        <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
-                          const file = event.target.files?.[0] ?? null;
-                          setSelectedFile(file);
-                          if (file) setUploadMessage('Ready to upload. StudyMate will identify and organise it automatically.');
+                      <label className="library-file-picker">Choose documents
+                        <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
+                          const files = Array.from(event.target.files || []);
+                          setSelectedFile(files[0] ?? null);
+                          setUploadMessage(files.length
+                            ? files.length === 1
+                              ? '1 document selected. StudyMate will identify and organise it automatically.'
+                              : `${files.length} documents selected. StudyMate will process them one by one and organise each automatically.`
+                            : '');
                         }} required />
                       </label>
-                      {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
+                      {selectedFile && <p className="library-selected-file"><FileText size={15} /> {uploadFileInputRef.current?.files?.length > 1 ? `${uploadFileInputRef.current.files.length} documents selected` : `${selectedFile.name} · ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`}</p>}
                       <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile}>
-                        {uploadingFile ? <><RefreshCw size={16} className="spin" /> Uploading…</> : <><UploadCloud size={16} /> Upload to library</>}
+                        {uploadingFile ? <><RefreshCw size={16} className="spin" /> Processing documents…</> : <><UploadCloud size={16} /> Upload to library</>}
                       </button>
                     </form>
                   )}
