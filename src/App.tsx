@@ -2699,7 +2699,7 @@ export default function App() {
                       </section>
                     );
                   })}
-                </div>           </div>
+                </div>
               </>
             )}
 
