@@ -238,38 +238,46 @@ function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const normalizedText = text
     .replace(/(\d{1,2})\s+(st|nd|rd|th)\b/gi, '$1$2')
+    .replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december)(\d{4})\b/gi, '$1 $2')
     .replace(/due\s*dat\s*e?s?/gi, 'due date')
     .replace(/\s+/g, ' ');
   const headingPattern = /\b(?:due dates?|assignment due|submission dates?|submission deadline|deadline|submit by|due on|due)\b\s*[:\-]?/i;
   const heading = headingPattern.exec(normalizedText);
   if (!heading) return [];
   const start = heading.index + heading[0].length;
-  const windowText = normalizedText.slice(start, start + 1400);
+  const windowText = normalizedText.slice(start, start + 1800);
   const datePattern = new RegExp(
     '\\b(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})\\b',
     'ig'
   );
+  const matches = [...windowText.matchAll(datePattern)];
   const results: AssignmentDeadline[] = [];
-  for (const match of windowText.matchAll(datePattern)) {
+  for (let i = 0; i < matches.length; i++) {
+    const match = matches[i];
     const raw = match[1];
     const dueAt = parseDeadlineDate(raw);
     if (!dueAt) continue;
     const index = match.index ?? 0;
-    const context = windowText.slice(Math.max(0, index - 100), Math.min(windowText.length, index + raw.length + 100)).toLowerCase();
-    const label = /presentation|presenting|slide deck/.test(context)
-      ? 'Presentation'
-      : /written\s+report|report/.test(context)
-        ? 'Written Report'
-        : /coursework/.test(context)
-          ? 'Coursework'
-          : /quiz|test|examination|exam/.test(context)
-            ? 'Test'
-            : 'Assignment';
+    const previousEnd = i > 0 ? (matches[i - 1].index ?? 0) + matches[i - 1][0].length : Math.max(0, index - 100);
+    const nextStart = i + 1 < matches.length ? (matches[i + 1].index ?? windowText.length) : Math.min(windowText.length, index + raw.length + 120);
+    const before = windowText.slice(Math.max(previousEnd, index - 100), index).toLowerCase();
+    const after = windowText.slice(index + raw.length, Math.min(nextStart, index + raw.length + 120)).toLowerCase();
+    const context = after + ' ' + before;
+    const label = /in[\s-]?class\s+essay|essay/.test(context)
+      ? 'In-class Essay'
+      : /presentation|presenting|slide deck/.test(context)
+        ? 'Presentation'
+        : /written\s+report|report/.test(context)
+          ? 'Written Report'
+          : /coursework/.test(context)
+            ? 'Coursework'
+            : /quiz|test|examination|exam/.test(context)
+              ? 'Test'
+              : 'Assignment';
     if (!results.some(item => item.dueAt === dueAt && item.label === label)) results.push({ label, dueAt });
   }
   return results;
 }
-
 function detectExplicitDueDate(text: string): string | null {
   const deadlines = detectAssignmentDeadlines(text);
   return deadlines.length === 1 ? deadlines[0].dueAt : null;
