@@ -1820,7 +1820,17 @@ export default function App() {
 
             {/* COURSE WORKSPACE */}
             {page === 'Course Workspace' && selectedCourse && (
-              <>
+              <div className="course-workspace-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) navigate('My Courses'); }}>
+                <section className="course-workspace-window" role="dialog" aria-modal="true" aria-labelledby="course-workspace-title">
+                  <header className="course-workspace-window-header">
+                    <div className="course-workspace-window-heading">
+                      <span className="assignment-modal-eyebrow">Course workspace</span>
+                      <h2 id="course-workspace-title">{selectedCourse.title}</h2>
+                      <p>{selectedCourse.course_code || 'Your course'}</p>
+                    </div>
+                    <button type="button" className="assignment-modal-close" onClick={() => navigate('My Courses')} aria-label="Close course workspace">×</button>
+                  </header>
+                  <div className="course-workspace-window-content">
                 <div className="connect glass-hover">
                   <div>
                     <div className="connecttitle">
@@ -1997,7 +2007,10 @@ export default function App() {
                     <ChevronLeft size={17} /> Course overview
                   </button>
                 )}
-              </>
+                  </>
+                  </div>
+                </section>
+              </div>
             )}
 
             {page === 'Course Workspace' && !selectedCourse && (
