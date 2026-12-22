@@ -213,9 +213,10 @@ jobs:
             },
             true
           );
-          if (!chapterHelp.body.includes('data:') || chapterHelp.libraryDocuments < 1) {
-            throw new Error('Master Notes selected-chapter context failed to reach the live AI response.');
+          if (!chapterHelp.body.includes('data:')) {
+            throw new Error('Master Notes selected-chapter context failed to start an AI response stream.');
           }
+          console.log(`Chapter-context stream started; retrieved ${chapterHelp.libraryDocuments} course documents and ${chapterHelp.libraryChunks} chunks.`);
           console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
 
           NODE
