@@ -6768,3 +6768,104 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     min-height: 210px;
   }
 }
+
+/* Plain black dark theme: remove decorative gradients and tinted glass surfaces. */
+.dark,
+.dark body,
+body.dark {
+  color-scheme: dark;
+  color: #f5f5f5;
+  background: #000 !important;
+  background-image: none !important;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+}
+.dark #root,
+.dark .app,
+.dark main,
+.dark .content,
+.dark .page,
+.dark .workspace,
+.dark .sidebar,
+.dark header,
+.dark .mobile-nav,
+.dark .tile,
+.dark .authcard,
+.dark .connect,
+.dark .sectiongrid button,
+.dark .notice,
+.dark .profile-menu,
+.dark .settings-card,
+.dark .settings-panel,
+.dark .modal,
+.dark .modal-content,
+.dark .dropdown-menu {
+  background: #080808 !important;
+  background-image: none !important;
+  border-color: #242424 !important;
+  box-shadow: none !important;
+}
+.dark .tile,
+.dark .authcard,
+.dark .connect,
+.dark .sectiongrid button,
+.dark .notice,
+.dark .settings-card,
+.dark .settings-panel {
+  color: #f5f5f5;
+}
+.dark .navitem.active,
+.dark .nav-glider {
+  color: #fff !important;
+  background: #202020 !important;
+  background-image: none !important;
+  border-color: #303030 !important;
+  box-shadow: none !important;
+}
+.dark input,
+.dark textarea,
+.dark select,
+.dark .settings-input,
+.dark .search {
+  color: #f5f5f5 !important;
+  background: #101010 !important;
+  background-image: none !important;
+  border-color: #303030 !important;
+  box-shadow: none !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #858585 !important;
+}
+.dark .secondary,
+.dark .iconbtn,
+.dark .profile,
+.dark .sidebottom,
+.dark .navitem {
+  color: #e5e5e5;
+  background: #111 !important;
+  background-image: none !important;
+  border-color: #292929 !important;
+  box-shadow: none !important;
+}
+.dark .authicon,
+.dark .tileicon {
+  color: #e5e5e5 !important;
+  background: #171717 !important;
+  background-image: none !important;
+  border-color: #303030 !important;
+}
+.dark .master-notes-ai-bubble {
+  background: #171717 !important;
+  background-image: none !important;
+  border-color: #383838 !important;
+  box-shadow: 0 8px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  color: #fff !important;
+}
+.dark .master-notes-ai-bubble:hover {
+  background: #242424 !important;
+}
+.dark .master-notes-window.is-expanded {
+  background: #000 !important;
+  background-image: none !important;
+}
