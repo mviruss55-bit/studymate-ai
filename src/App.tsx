@@ -3115,12 +3115,12 @@ export default function App() {
     // Ordinary help with an assignment or report must never create unsolicited files.
     // A clear file request and a named format are both required.
     const asksForFile = /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into)\b/.test(q)
-      || /\b(i need|i want|i'd like|can you|could you)\b.*\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck)\b/.test(q);
+      || /\b(i need|i want|i'd like)\b.*\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck|slides)\b/.test(q);
     if (!asksForFile) return [];
     const formats: AiChatExportFormat[] = [];
     if (/\b(word|docx|document|word document|word file)\b/.test(q)) formats.push('docx');
     if (/\b(pdf|portable document format)\b/.test(q)) formats.push('pdf');
-    if (/\b(pptx?|powerpoint|slide deck|presentation)\b/.test(q)) formats.push('pptx');
+    if (/\b(pptx?|powerpoint|slide deck|presentation|slides)\b/.test(q)) formats.push('pptx');
     return Array.from(new Set(formats));
   }
 
