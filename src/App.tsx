@@ -1003,7 +1003,7 @@ export default function App() {
         for (const component of detectedDeadlines.slice(1)) {
           const componentTitle = documentTitle + ' — ' + component.label;
           const { data: componentExists, error: componentReadError } = await supabase.from('assignments')
-            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('title', componentTitle).maybeSingle();
+            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('source_material_id', material.id).eq('title', componentTitle).maybeSingle();
           if (componentReadError) throw componentReadError;
           if (componentExists) continue;
           const { error: componentInsertError } = await supabase.from('assignments').insert({
