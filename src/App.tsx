@@ -917,28 +917,42 @@ export default function App() {
             .from('assignments')
             .select('id, title, description, due_at, status, source_material_id, course_materials(title, storage_path)')
             .eq('course_id', selectedCourseId)
+            .eq('user_id', userId)
             .order('due_at', { ascending: true }),
 
           supabase
             .from('tutorials')
             .select('id, title, instructions, week_label, due_at, status')
             .eq('course_id', selectedCourseId)
+            .eq('user_id', userId)
             .order('created_at', { ascending: true }),
 
           supabase
             .from('course_materials')
             .select('id, title, material_type, week_label, content_text, created_at')
             .eq('course_id', selectedCourseId)
+            .eq('user_id', userId)
             .order('created_at', { ascending: true }),
 
           supabase
             .from('master_notes')
             .select('id, title, body, revision, updated_at')
             .eq('course_id', selectedCourseId)
+            .eq('user_id', userId)
             .maybeSingle()
         ]);
 
       if (cancelled) return;
+
+      const failedSection = [assignmentResult, tutorialResult, materialResult, notesResult].find(result => result.error);
+      if (failedSection?.error) {
+        setWorkspaceError('Could not load this course: ' + failedSection.error.message);
+        setAssignments([]);
+        setTutorials([]);
+        setMasterNotes(null);
+        setSectionLoading(false);
+        return;
+      }
 
       setAssignments(assignmentResult.data ?? []);
       const uploadedLearningMaterials = (materialResult.data ?? [])
@@ -994,6 +1008,21 @@ export default function App() {
     loadWorkspacePage();
     return () => { cancelled = true; };
   }, [userId, page, syncRevision]);
+
+  // Keep the full-screen assignment reader from scrolling the page behind it.
+  useEffect(() => {
+    if (!selectedAssignmentId) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedAssignmentId(null);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [selectedAssignmentId]);
 
   // Browser navigation.
   useEffect(() => {
@@ -1166,6 +1195,7 @@ export default function App() {
     const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
     if (error) { setWorkspaceError(`Could not update assignment: ${error.message}`); return; }
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
+    setAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
   }
 
   async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
@@ -1923,6 +1953,11 @@ export default function App() {
                         <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(selectedAssignment.due_at)}</b></div>
                         <div className="assignment-detail-row"><span>Deadline status</span><b>{assignmentDeadlineState(selectedAssignment.due_at, selectedAssignment.status)}</b></div>
                         {selectedAssignment.description && <p className="assignment-modal-description">{selectedAssignment.description}</p>}
+                        {selectedAssignment.course_materials?.storage_path && (
+                          <button type="button" className="secondary-button" onClick={() => openLibraryFile(selectedAssignment.course_materials.storage_path)}>
+                            <Download size={16} /> Open original assignment brief
+                          </button>
+                        )}
                         <label className="settings-label">Correct deadline
                           <input className="settings-input" type="date" value={selectedAssignment.due_at ? new Date(selectedAssignment.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(selectedAssignment.id, event.target.value)} />
                         </label>
