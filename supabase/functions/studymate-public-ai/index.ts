@@ -197,41 +197,81 @@ Deno.serve(async (req: Request) => {
   if (quotaError) return json({ error: "The public AI usage guard is temporarily unavailable. Please try again later." }, 503);
   if (allowed !== true) return json({ error: "This network has reached its StudyMate AI limit for this hour. Please try again later." }, 429);
 
-  // Speech-to-text fallback for mobile browsers without a working Web Speech service.
+  // Use the Cloudflare Whisper route first. This keeps iPhone voice input
+  // independent of Gemini's daily model quota, with Gemini retained as fallback.
   if (String(body?.action || "") === "transcribe_audio") {
-    if (!geminiApiKeyValid) return json({ error: "Voice transcription is unavailable because the Gemini multimodal service is not configured." }, 503);
     const audio = body?.audio && typeof body.audio === "object" ? body.audio : {};
     const dataUrl = String(audio.dataUrl || "");
     const match = dataUrl.match(/^data:(audio\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match || match[2].length > 10 * 1024 * 1024) return json({ error: "The audio recording is invalid or too large. Please record a shorter message." }, 400);
-    const locale = String(audio.language || "en-GB").slice(0, 32);
-    try {
-      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          contents: [{
-            role: "user",
-            parts: [
-              { text: "Transcribe the attached speech exactly in the language spoken. Language hint: " + locale + ". Preserve the original language; do not translate, summarise, answer the speaker, or add commentary. Return only the transcript with natural punctuation." },
-              { inline_data: { mime_type: match[1].toLowerCase(), data: match[2] } },
-            ],
-          }],
-          generationConfig: { temperature: 0, maxOutputTokens: 1800 },
-        }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        console.error("[studymate-ai] Audio transcription failed", { status: response.status, message: String(result?.error?.message || "").slice(0, 300) });
-        return json({ error: "Voice transcription could not be completed. Please try again or use keyboard dictation." }, 503);
-      }
-      const transcript = extractText(result).trim();
-      if (!transcript) return json({ error: "No clear speech was detected. Please try recording again." }, 422);
-      return json({ transcript, model: "gemini-3.8-flash" });
-    } catch (error) {
-      console.error("[studymate-ai] Audio transcription request failed", { message: error instanceof Error ? error.message.slice(0, 200) : "Unknown error" });
-      return json({ error: "Voice transcription could not connect. Please try again." }, 503);
+    if (!match || match[2].length > 10 * 1024 * 1024) {
+      return json({ error: "The audio recording is invalid or too large. Please record a shorter message." }, 400);
     }
+
+    let cloudflareVoiceError = "Cloudflare voice transcription is not configured.";
+    try {
+      const { data: storedWorkerKey, error: workerKeyError } = await quotaClient.rpc("studymate_read_cloudflare_worker_key");
+      const workerKey = typeof storedWorkerKey === "string" ? storedWorkerKey.trim() : "";
+      if (!workerKeyError && workerKey.length >= 32) {
+        const transcribeUrl = cloudflareWorkerUrl.replace(/\/api\/ai\/?$/i, "/api/transcribe");
+        const locale = String(audio.language || "en-GB").slice(0, 32);
+        const language = locale.match(/^([a-z]{2})/i)?.[1]?.toLowerCase();
+        const response = await fetch(transcribeUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-studymate-internal-key": workerKey,
+          },
+          body: JSON.stringify({ audioDataUrl: dataUrl, language }),
+          signal: AbortSignal.timeout(30000),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok && typeof result?.transcript === "string" && result.transcript.trim()) {
+          return json({ transcript: result.transcript.trim(), model: result.model || "Cloudflare Whisper" });
+        }
+        cloudflareVoiceError = String(result?.error || "Cloudflare Whisper did not return a transcript.").slice(0, 220);
+        console.warn("[studymate-ai] Cloudflare Whisper returned an error", { status: response.status, message: cloudflareVoiceError });
+      } else {
+        cloudflareVoiceError = "The private Cloudflare transcription key is unavailable.";
+      }
+    } catch (error) {
+      cloudflareVoiceError = error instanceof Error ? error.message.slice(0, 220) : "Cloudflare transcription failed.";
+      console.warn("[studymate-ai] Cloudflare Whisper connection failed", { message: cloudflareVoiceError });
+    }
+
+    if (geminiApiKeyValid) {
+      try {
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{
+              role: "user",
+              parts: [
+                { text: "Transcribe the attached speech exactly in the language spoken. Language hint: " + String(audio.language || "en-GB").slice(0, 32) + ". Preserve the original language; do not translate, summarise, answer the speaker, or add commentary. Return only the transcript with natural punctuation." },
+                { inline_data: { mime_type: match[1].toLowerCase(), data: match[2] } },
+              ],
+            }],
+            generationConfig: { temperature: 0, maxOutputTokens: 1800 },
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const transcript = extractText(result).trim();
+          if (transcript) return json({ transcript, model: "gemini-3.8-flash" });
+        }
+        console.warn("[studymate-ai] Gemini voice fallback failed", { status: response.status, code: String(result?.error?.status || response.status) });
+      } catch (error) {
+        console.warn("[studymate-ai] Gemini voice fallback could not connect", { errorName: error instanceof Error ? error.name : "UnknownError" });
+      }
+    }
+
+    return json({
+      error: geminiApiKeyValid
+        ? "Voice transcription is temporarily unavailable from both voice providers. Please try again or use iPhone keyboard dictation."
+        : "Cloudflare voice transcription is temporarily unavailable. Please try again or use iPhone keyboard dictation.",
+      providerDetail: cloudflareVoiceError,
+    }, 503);
   }
 
   let courseTitle = String(body?.courseTitle || "").trim().slice(0, 160);
