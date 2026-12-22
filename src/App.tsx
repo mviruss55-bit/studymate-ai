@@ -3004,7 +3004,9 @@ export default function App() {
         setAiChatError('');
         try {
           const dataUrl = await readBlobAsDataUrl(audioBlob);
-          const transcript = await transcribeAiAudio(dataUrl, audioBlob.type || mimeType || 'audio/mp4');
+          const cleanAudioMime = (audioBlob.type || mimeType || 'audio/mp4').split(';')[0];
+          const normalizedAudioData = dataUrl.replace(/^data:[^;,]+(?:;[^,]*)?;base64,/, 'data:' + cleanAudioMime + ';base64,');
+          const transcript = await transcribeAiAudio(normalizedAudioData, cleanAudioMime);
           if (!transcript) throw new Error('No clear speech was detected. Please try again.');
           setAiChatInput(current => [voiceBaseTextRef.current, transcript].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim());
           requestAnimationFrame(() => aiChatInputRef.current?.focus());
@@ -3150,7 +3152,7 @@ export default function App() {
           } else if (/^\s*[-*+]\s+/.test(raw)) {
             children.push(new Paragraph({ text: cleanExportLine(raw), bullet: { level: 0 }, spacing: { after: 70 } }));
           } else if (/^\s*\d+[.)]\s+/.test(raw)) {
-            children.push(new Paragraph({ text: cleanExportLine(raw), numbering: { reference: 'studymate-numbered', level: 0 }, spacing: { after: 70 } }));
+            children.push(new Paragraph({ text: raw.trim(), spacing: { after: 70 } }));
           } else if (/^>\s?/.test(raw)) {
             children.push(new Paragraph({ text: raw.replace(/^>\s?/, ''), italics: true, indent: { left: 360 }, spacing: { after: 90 } }));
           } else {
