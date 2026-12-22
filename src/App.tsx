@@ -1724,8 +1724,7 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                {!workspaceLoading && (
-                  <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
+                <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
                     <div className="reminders-panel-toggle">
                       <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                       <span className="reminders-panel-heading">
@@ -1756,8 +1755,7 @@ export default function App() {
                         ))}
                       </div>
                     )}
-                  </section>
-                )}
+                </section>
 
                 <div className="gridcards home-actions-stack">
 
