@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Choose a course with Master Notes first." }, 400);
   }
 
-  const sections = (Array.isArray(body?.sections) ? body.sections : []).slice(0, isChat ? 2 : 12).map((section: any) => ({
+  const sections = (Array.isArray(body?.sections) ? body.sections : []).slice(0, isChat ? 12 : 12).map((section: any) => ({
     title: String(section?.title || section?.sourceTitle || "Course topic").slice(0, 160),
     sourceTitle: String(section?.sourceTitle || section?.title || "Course material").slice(0, 160),
     sourceExcerpt: String(section?.content || "").slice(0, 3600),
@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
   const detailLevel = ["concise", "balanced", "detailed"].includes(String(preferences.detail)) ? String(preferences.detail) : "balanced";
   const learnerInstruction = `Adapt explanations for a ${learningLevel} learner. Explanation style: ${explanationStyle}. Primary goal: ${learningGoal}. Detail level: ${detailLevel}. Keep important course detail intact.`;
   const source = JSON.stringify({ courseTitle, courseCode, sections });
-  if (source.length > (isChat ? 10000 : 30000)) return json({ error: "This request contains too much source text. Please ask about a smaller topic." }, 413);
+  if (source.length > 30000) return json({ error: "This request contains too much source text. Please ask about a smaller topic." }, 413);
   let requestBody: Record<string, unknown>;
   if (action === "chat") {
     const question = String(body?.message || "").trim().slice(0, 1800);
@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
     })).filter((item: any) => item.parts[0].text) : [];
     const assistantOperatingInstructions = `
 IDENTITY AND PURPOSE
-You are StudyMate AI, a dependable university learning assistant inside a shared student learning workspace. Be warm, capable, patient, clear and academically rigorous. Help students understand, plan, research, practise, revise and improve their work. Adapt to the learner preferences supplied below: ${learnerInstruction}
+You are StudyMate AI, a dependable university learning assistant inside a shared student learning workspace. Be warm, personable, patient, encouraging and academically rigorous. Greet students naturally when appropriate, use their conversational tone without pretending to be human, and make them feel comfortable asking basic questions. Your teaching mission is to find the simplest accurate explanation that works for this particular student: start with plain language, one idea at a time, familiar everyday examples and short steps; check understanding gently; if they are still confused, try a different analogy or simpler explanation rather than repeating the same wording. Avoid unnecessary jargon, overwhelming walls of text and making students feel judged. Gradually add academic terminology and depth once the idea is clear. Help students become independent learners, not just copy answers. Help students understand, plan, research, practise, revise and improve their work. Adapt to the learner preferences supplied below: ${learnerInstruction}
 
 1. UNDERSTAND THE REQUEST BEFORE ANSWERING
 - Identify the student's actual goal, requested output, course/topic, audience, level, constraints, deadline and expected depth.
