@@ -4800,3 +4800,162 @@ body.dark {
 .master-notes-ai-questions details,.master-notes-ai-document details{padding:12px 0;border-bottom:1px solid var(--line,rgba(120,140,170,.16));}
 .master-notes-ai-questions summary,.master-notes-ai-document details summary{cursor:pointer;font-weight:600;line-height:1.5;}
 @media(max-width:600px){.master-notes-ai-actions .primary-button{width:100%;justify-content:center;}.master-notes-ai-document{padding:14px;border-radius:16px;}.master-notes-ai-document p,.master-notes-ai-document li{font-size:13px;}}
+
+
+/* =========================================
+   NAVIGATION + GLASS LAYER REFINEMENT
+   One consistent mobile dock; preserve visible controls.
+========================================= */
+
+/* Do not clip card content, popovers, labels or controls just to create a glass sheen. */
+.sidebar,
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.notice,
+.sidebottom,
+.home-action-card,
+.course-picker-card {
+  overflow: visible;
+}
+.sidebar,
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.notice,
+.sidebottom {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Desktop navigation: legible, restrained glass with a clear selected destination. */
+.sidebar {
+  background: linear-gradient(155deg,rgba(255,255,255,.78),rgba(235,242,251,.58));
+  border: 1px solid rgba(255,255,255,.86);
+  box-shadow: 0 18px 48px rgba(45,65,100,.10),inset 0 1px rgba(255,255,255,.94);
+}
+.sidebar .navitem { min-height:46px; }
+.sidebar .navitem.active { font-weight:750; }
+.dark .sidebar {
+  background: linear-gradient(155deg,rgba(34,47,67,.88),rgba(22,34,52,.82));
+  border-color:rgba(255,255,255,.14);
+}
+
+/* Mobile dock: fixed five-column geometry and a single correctly positioned active lens. */
+@media (max-width:700px) {
+  .mobile-nav {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:2px;
+    position:fixed;
+    left:12px;
+    right:12px;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+    min-height:64px;
+    padding:7px;
+    align-items:stretch;
+    justify-content:initial;
+    overflow:hidden;
+    isolation:isolate;
+    border:1px solid rgba(255,255,255,.82);
+    border-radius:23px;
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(230,238,250,.66));
+    -webkit-backdrop-filter:blur(26px) saturate(180%);
+    backdrop-filter:blur(26px) saturate(180%);
+    box-shadow:0 12px 34px rgba(43,62,98,.16),inset 0 1px rgba(255,255,255,.96),inset 0 -1px rgba(115,139,177,.10);
+    touch-action:pan-y;
+  }
+  .mobile-nav::before {
+    content:"";
+    position:absolute;
+    z-index:2;
+    pointer-events:none;
+    top:1px;
+    left:12%;
+    right:12%;
+    height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.98),transparent);
+  }
+  .mobile-nav::after {
+    content:"";
+    position:absolute;
+    z-index:2;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    background:linear-gradient(118deg,rgba(255,255,255,.17),transparent 42%,rgba(255,255,255,.08));
+  }
+  .mobile-nav .nav-glider {
+    position:absolute;
+    z-index:1;
+    top:7px;
+    bottom:7px;
+    left:7px;
+    width:calc((100% - 22px) / 5);
+    border:1px solid rgba(255,255,255,.96);
+    border-radius:16px;
+    pointer-events:none;
+    background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(214,229,251,.78));
+    box-shadow:0 5px 17px rgba(61,93,151,.13),inset 0 1px 2px rgba(255,255,255,1);
+    transition:left .34s cubic-bezier(.2,.85,.25,1),background .25s ease,box-shadow .25s ease;
+  }
+  .mobile-nav button {
+    position:relative;
+    z-index:3;
+    display:flex;
+    min-width:0;
+    min-height:48px;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    padding:4px 1px;
+    border:0;
+    border-radius:14px;
+    background:transparent !important;
+    color:#75839a;
+    font:650 10px/1.15 'DM Sans',sans-serif;
+    transition:color .2s ease,transform .18s ease;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-nav button svg { width:19px;height:19px;flex:0 0 auto; }
+  .mobile-nav button small {
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:9px;
+    line-height:1.15;
+    font-weight:700;
+    letter-spacing:0;
+  }
+  .mobile-nav button.selected { color:#315fae;transform:translateY(-1px); }
+  .mobile-nav button:active { transform:scale(.94); }
+  .mobile-nav button:focus-visible { outline:2px solid rgba(74,119,198,.72);outline-offset:-2px; }
+  .main { padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
+  .content { padding-bottom:calc(28px + env(safe-area-inset-bottom,0px)); }
+}
+@media (max-width:380px) {
+  .mobile-nav { left:8px;right:8px;min-height:61px;padding:6px; }
+  .mobile-nav .nav-glider { top:6px;bottom:6px;left:6px;width:calc((100% - 18px) / 5); }
+  .mobile-nav button small { font-size:8px; }
+}
+.dark .mobile-nav {
+  border-color:rgba(255,255,255,.18);
+  background:linear-gradient(145deg,rgba(39,54,77,.91),rgba(22,35,54,.90));
+  box-shadow:0 14px 38px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.15),inset 0 -1px rgba(0,0,0,.12);
+}
+.dark .mobile-nav .nav-glider {
+  border-color:rgba(255,255,255,.22);
+  background:linear-gradient(145deg,rgba(104,135,184,.48),rgba(64,88,129,.38));
+  box-shadow:0 5px 17px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.24);
+}
+.dark .mobile-nav button { color:#aebdd2; }
+.dark .mobile-nav button.selected { color:#f1f6ff; }
+@media (prefers-reduced-motion:reduce) {
+  .mobile-nav .nav-glider,.mobile-nav button { transition:none !important; }
+}
