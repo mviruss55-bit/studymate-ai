@@ -392,12 +392,14 @@ Deno.serve(async (req: Request) => {
     if (courseId && courseOwnerId) {
       const retrievalQuery = [
         question,
-        conversationContext,
         courseTitle,
         courseCode,
         /report|essay|assignment|coursework|task 2|topic 1|topic 2/i.test(taskContextText) ? "assignment brief task 2 topic options task requirements marking criteria rubric word count deadline report writing references APA 7" : "",
         /presentation|slides|powerpoint/i.test(taskContextText) ? "presentation brief slide deck speaker notes presentation lecture slides" : "",
         /notes|revision|quiz|explain/i.test(taskContextText) ? "lecturer notes key concepts examples definitions revision" : "",
+        // Keep the recent dialogue, but never let a long transcript crowd out
+        // the explicit course and task terms used to target the correct source.
+        conversationContext.slice(-3000),
       ].filter(Boolean).join(" ").slice(0, 6000);
       try {
         const { data: libraryChunks, error: libraryError } = await quotaClient.rpc("search_studymate_course_context", {
