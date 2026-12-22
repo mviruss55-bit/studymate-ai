@@ -2818,18 +2818,13 @@ select:focus-visible {
   }
 }
 
-/* True viewport centring in landscape: compensate for the left sidebar
-   so the Home content is centred on the screen, not just in the right-hand
-   content column. */
+/* Keep all workspace pages centred in the available content column.
+   The sidebar is already accounted for by .main; no fixed horizontal offset. */
 @media (orientation: landscape) and (min-width: 650px) {
   .main .content > .page-motion {
     position: relative;
-    left: -134px;
-  }
-}
-@media (orientation: landscape) and (min-width: 650px) and (max-width: 900px) {
-  .main .content > .page-motion {
-    left: -107px;
+    left: auto;
+    min-width: 0;
   }
 }
 
