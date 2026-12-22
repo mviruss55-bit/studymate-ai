@@ -3460,7 +3460,10 @@ export default function App() {
     const alreadyQueued = pendingFiles.length === 0
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
-    const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
+    // The saved summary already contains turns before this window. Keep
+    // the working context to the latest 16 messages to prevent re-archiving
+    // old turns after a page reload.
+    const previousMessages = (alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages).slice(-16);
     const recentConversationText = previousMessages.slice(-8).map(message => message.content || '').join(' ');
     const explicitQuestionContext = question.toUpperCase();
     const recentCourseContext = (question + ' ' + recentConversationText).toUpperCase();
@@ -3487,7 +3490,7 @@ export default function App() {
       ...previousMessages,
       { role: 'user', content: question, attachments: attachmentPreviews },
     ];
-    const pendingMemorySummary = buildPersistentChatSummary(userConversation, aiChatMemorySummary, aiChatMemoryArchivedCount);
+    const pendingMemorySummary = buildPersistentChatSummary(userConversation, aiChatMemorySummary, 0);
     const pendingArchivedCount = Math.max(0, userConversation.length - 16);
     setAiChatMemorySummary(pendingMemorySummary);
     setAiChatMemoryArchivedCount(pendingArchivedCount);
@@ -3561,7 +3564,9 @@ export default function App() {
       ];
       const nextMemorySummary = buildPersistentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
       setAiChatMemorySummary(nextMemorySummary);
-      setAiChatMemoryArchivedCount(Math.max(0, completedConversation.length - 16));
+      // The UI and next request will start from a new 16-message window;
+      // the saved summary already includes everything trimmed from it.
+      setAiChatMemoryArchivedCount(0);
       queueAiChatMemorySave(memoryCourse, completedConversation.slice(-16), nextMemorySummary);
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
