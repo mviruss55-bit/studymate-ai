@@ -1389,9 +1389,12 @@ export default function App() {
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
   const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
   const [aiChatMemoryArchivedCount, setAiChatMemoryArchivedCount] = useState(0);
-  const [aiChatMemoryClientId] = useState(() => {
+  const aiChatMemoryClientId = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    const key = 'studymate-ai-chat-memory-client-v1';
+    // Signed-in manager accounts have separate memory namespaces.
+    // Anonymous classroom memory is device-scoped without a student login.
+    const identity = userId ? 'user-' + userId : 'shared-classroom';
+    const key = 'studymate-ai-chat-memory-client-v1:' + identity;
     try {
       const existing = window.localStorage.getItem(key);
       if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)) return existing;
@@ -1406,7 +1409,7 @@ export default function App() {
     } catch {
       return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
     }
-  });
+  }, [userId]);
   const aiChatMemoryLoadedKeyRef = useRef('');
   const [aiChatInputFocused, setAiChatInputFocused] = useState(false);
   const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
@@ -1425,6 +1428,8 @@ export default function App() {
   const voiceFinalTextRef = useRef('');
   const aiChatFileInputRef = useRef<HTMLInputElement | null>(null);
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
+  const [aiChatContextCourseId, setAiChatContextCourseId] = useState<string | null>(null);
+  const [aiChatStudyContext, setAiChatStudyContext] = useState<{ title: string; content: string } | null>(null);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
   });
@@ -2584,7 +2589,15 @@ export default function App() {
     [studyRoomNotes, selectedStudyCourseId]
   );
 
-  const activeAiChatCourse = selectedCourse || selectedStudyCourse || visibleCourses[0] || courses[0] || null;
+  const pageCourse = page === 'Course Workspace'
+    ? selectedCourse
+    : page === 'Study Room'
+      ? selectedStudyCourse
+      : null;
+  const explicitAiChatCourse = aiChatContextCourseId
+    ? courses.find(course => course.id === aiChatContextCourseId) || null
+    : null;
+  const activeAiChatCourse = pageCourse || explicitAiChatCourse;
 
   async function requestAiChatMemory(
     action: 'load_chat_memory' | 'save_chat_memory',
@@ -2618,7 +2631,6 @@ export default function App() {
     const key = course?.id ? 'course:' + course.id : 'general';
     const scopedKey = aiChatMemoryClientId + ':' + key;
     if (aiChatMemoryLoadedKeyRef.current === scopedKey) return;
-    aiChatMemoryLoadedKeyRef.current = scopedKey;
     let cancelled = false;
     setAiChatMemoryLoading(true);
     setAiChatError('');
@@ -2638,9 +2650,13 @@ export default function App() {
         setAiChatMessages(restored);
         setAiChatMemorySummary(String(result?.memorySummary || '').slice(0, 10000));
         setAiChatMemoryArchivedCount(0);
+        aiChatMemoryLoadedKeyRef.current = scopedKey;
       })
       .catch(error => {
-        if (!cancelled) setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation.');
+        if (!cancelled) {
+          aiChatMemoryLoadedKeyRef.current = '';
+          setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation. Please close and reopen the chat to retry.');
+        }
       })
       .finally(() => {
         if (!cancelled) setAiChatMemoryLoading(false);
@@ -3425,11 +3441,13 @@ export default function App() {
       const code = String(course.course_code || '').split('-')[0].trim();
       return code.length >= 4 && courseRequestContext.includes(code.toUpperCase());
     });
-    // Prefer an explicitly named course (for example ENG101), then the active
-    // workspace course, Study Room selection, and available courses.
-    const chatCourse = requestedCourse || selectedCourse || selectedStudyCourse || visibleCourses[0] || courses[0] || null;
+    // An explicitly named subject controls retrieval; otherwise use only a
+    // course actually selected in the current workspace or AI context.
+    const chatCourse = requestedCourse || activeAiChatCourse || null;
+    const memoryCourse = activeAiChatCourse;
     const chatCourseNotes = chatCourse
-      ? studyRoomNotes.find(note => note.course_id === chatCourse.id) || null
+      ? studyRoomNotes.find(note => note.course_id === chatCourse.id)
+        || (masterNotes && selectedCourse?.id === chatCourse.id ? masterNotes : null)
       : null;
     const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-16);
@@ -3460,6 +3478,14 @@ export default function App() {
         attachments: pendingFiles,
         history,
         memorySummary: isQuickGreeting ? '' : aiChatMemorySummary,
+        studyContext: isQuickGreeting ? null : (aiChatStudyContext?.content ? aiChatStudyContext : null),
+        appContext: {
+          page,
+          courseSection: page === 'Course Workspace' ? courseSection : '',
+          courseTitle: chatCourse?.title || '',
+          courseCode: chatCourse?.course_code || '',
+          masterNotesTitle: masterNotes && selectedCourse?.id === chatCourse?.id ? masterNotes.title : '',
+        },
       }, streamedText => {
         setAiChatMessages(current => {
           const next = [...current];
@@ -3492,7 +3518,7 @@ export default function App() {
       const messagesToPersist = completedConversation.slice(-16);
       setAiChatMemorySummary(nextMemorySummary);
       setAiChatMemoryArchivedCount(Math.max(0, completedConversation.length - 16));
-      void requestAiChatMemory('save_chat_memory', chatCourse, {
+      void requestAiChatMemory('save_chat_memory', memoryCourse, {
         messages: messagesToPersist,
         memorySummary: nextMemorySummary,
       }).catch(memoryError => {
@@ -3640,11 +3666,44 @@ export default function App() {
   }
 
   function askAiAboutMasterNotes(topic?: string) {
-    if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
-    const courseLabel = [selectedCourse?.course_code, selectedCourse?.title].filter(Boolean).join(' — ');
+    const course = selectedCourse || selectedStudyCourse;
+    const sections = Array.isArray(masterNotes?.body?.sections)
+      ? masterNotes.body.sections
+      : Array.isArray(selectedStudyNotes?.body?.sections)
+        ? selectedStudyNotes.body.sections
+        : [];
+    const activeSection = topic
+      ? sections.find((section: GeneratedNoteSection) =>
+          String(section.title || section.sourceTitle || '').toLowerCase() === topic.toLowerCase()
+          || String(section.title || section.sourceTitle || '').toLowerCase().includes(topic.toLowerCase())
+        )
+      : null;
+    const courseLabel = [course?.course_code, course?.title].filter(Boolean).join(' — ');
+    const sectionBlocks = Array.isArray(activeSection?.topicBlocks)
+      ? activeSection.topicBlocks.map((block: StudyTopicBlock) =>
+          [block.title, ...(block.paragraphs || [])].filter(Boolean).join('\n')
+        ).join('\n\n')
+      : '';
+    const chapterContent = [
+      activeSection?.summary,
+      sectionBlocks,
+      activeSection?.content,
+      ...(activeSection?.keyPoints || []),
+      ...(activeSection?.glossary || []).map((item: any) => item.term + ': ' + item.definition),
+    ].filter(Boolean).join('\n\n').slice(0, 16000);
+    if (course?.id) {
+      setAiChatContextCourseId(course.id);
+      setStudyRoomCourseId(course.id);
+    }
+    setAiChatStudyContext({
+      title: topic || (masterNotes?.title || selectedStudyNotes?.title || 'Master Notes'),
+      content: chapterContent || sections.slice(0, 8).map((section: GeneratedNoteSection) =>
+        [section.title || section.sourceTitle, section.summary, section.content, ...(section.keyPoints || [])].filter(Boolean).join('\n')
+      ).join('\n\n').slice(0, 16000),
+    });
     const prompt = topic
-      ? 'I am studying the "' + topic + '" chapter in my ' + (courseLabel || 'course') + ' Master Notes. Explain it clearly, test my understanding with a few questions, and use my lecturer documents as the source.'
-      : 'I am studying my ' + (courseLabel || 'course') + ' Master Notes. Help me revise the material, explain difficult ideas, and ask me questions based on the lecturer content.';
+      ? 'I am studying the "' + topic + '" chapter in my ' + (courseLabel || 'course') + ' Master Notes. Use the supplied active chapter content and lecturer library to explain it clearly, show examples where the lecturer material supports them, and test my understanding with a few questions.'
+      : 'I am studying my ' + (courseLabel || 'course') + ' Master Notes. Use the current Master Notes content and lecturer library as the source. Help me revise, explain difficult ideas and test my understanding.';
     setAiChatInput(prompt);
     setAiChatError('');
     setAiChatBubbleOpen(true);
@@ -4297,7 +4356,7 @@ export default function App() {
                       { icon: BookOpen, title: 'Writing & structure', prompt: 'Guide me through academic writing, paragraph structure, critical analysis and a clear introduction and conclusion. Keep the work original and explain improvements.' },
                       { icon: GraduationCap, title: 'Referencing & citations', prompt: 'Help me apply APA 7 referencing and in-text citations. Check the details I provide and never invent publication details or references.' },
                       { icon: Sparkles, title: 'Presentation support', prompt: 'Help me turn my assignment topic into a clear presentation outline with slide-by-slide content and speaker notes.' }
-                    ].map(tool => <button type="button" className="assignment-help-tool" key={tool.title} onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id);  setAiChatInput(tool.prompt); setAiChatError(''); setAiChatBubbleOpen(true); }}>
+                    ].map(tool => <button type="button" className="assignment-help-tool" key={tool.title} onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatContextCourseId(assignmentHelpCourse.id); setAiChatStudyContext(null); setAiChatInput(tool.prompt); setAiChatError(''); setAiChatBubbleOpen(true); }}>
                       <span className="assignment-help-tool-icon"><tool.icon size={18} /></span>
                       <span><strong>{tool.title}</strong><small>Get step-by-step AI guidance</small></span>
                       <ChevronRight size={16} />
@@ -4315,7 +4374,7 @@ export default function App() {
                   </div>
                   <div className="assignment-help-ai">
                     <div><Sparkles size={18} /><span><strong>StudyMate AI assignment coach</strong><small>Get help understanding tasks, planning, drafting, research and checking your work.</small></span></div>
-                    <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id);  setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
+                    <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatContextCourseId(assignmentHelpCourse.id); setAiChatStudyContext(null); setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
                   </div>
                 </section>
               </>
@@ -4930,6 +4989,8 @@ export default function App() {
                 <label className="study-room-course-label">Choose a course
                   <select className="settings-input" value={selectedStudyCourseId} onChange={event => {
                     setStudyRoomCourseId(event.target.value);
+                    setAiChatContextCourseId(event.target.value || null);
+                    setAiChatStudyContext(null);
                     setStudyRoomCardIndex(0);
                     setStudyRoomCardRevealed(false);
                     setAiStudyGuide(null);
@@ -5068,7 +5129,25 @@ export default function App() {
                   onPointerMove={() => { if (aiBubbleDrag.current?.moved) setAiBubbleDragging(true); }}
                   onClick={() => {
                   if (suppressAiBubbleClick.current) { suppressAiBubbleClick.current = false; return; }
-                  if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
+
+                  const pageCourseContext = page === 'Course Workspace'
+
+                    ? selectedCourse
+
+                    : page === 'Study Room'
+
+                      ? selectedStudyCourse
+
+                      : null;
+
+                  if (pageCourseContext?.id) {
+
+                    setAiChatContextCourseId(pageCourseContext.id);
+
+                    if (page === 'Course Workspace') setStudyRoomCourseId(pageCourseContext.id);
+
+                  }
+
                   setAiChatBubbleOpen(open => !open);
                   }}
                   aria-expanded={aiChatBubbleOpen}
@@ -5095,7 +5174,7 @@ export default function App() {
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
                   <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
-                  <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
+                  <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
                   <span className="sm-ai-header-memory">{aiChatMemoryLoading ? 'Restoring memory…' : 'Saved on this device'}</span>
                 </header>
                 <div
