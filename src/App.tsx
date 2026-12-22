@@ -208,7 +208,8 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
     { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing'] },
     { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
-    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] }
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] },
+    { code: 'MKT101', title: 'Marketing', aliases: ['marketing'] }
   ];
   const matches = availableCourses.map(course => {
     const title = normalize(course.title).trim();
@@ -223,8 +224,15 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     const headerCode = !!knownCode && headerHaystack.replace(/[^a-z0-9]+/g, '').includes(knownCode);
     const headerTitle = !!title && headerHaystack.includes(title);
     const knownHeaderTitle = !!known && known.aliases.some(alias => headerHaystack.includes(normalize(alias)));
+    // "Marketing" is a common word in other business-course briefs, so require
+    // a course-code match or an explicit course/subject label in the document header.
+    const labelledMarketingHeader = known?.code === 'MKT101' &&
+      /(?:course|subject|module|unit)(?:\s+(?:code|title|name))?\s*[:\-]\s*marketing\b/i.test(text.slice(0, 3000));
+    const headerTitleEvidence = known?.code === 'MKT101'
+      ? labelledMarketingHeader
+      : headerTitle || knownHeaderTitle;
     const fileScore = exactFileCode ? 500 : exactFileTitle || knownFileTitle ? 450 : 0;
-    const headerScore = headerCode ? 350 : headerTitle || knownHeaderTitle ? 300 : 0;
+    const headerScore = headerCode ? 350 : headerTitleEvidence ? 300 : 0;
     return { course, score: Math.max(fileScore, headerScore) };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   if (!matches.length) return { course: null, ambiguous: false };
