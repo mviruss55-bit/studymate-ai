@@ -584,6 +584,8 @@ export default function App() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
+  const assignmentModalRef = useRef<HTMLElement | null>(null);
+  const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -607,6 +609,44 @@ export default function App() {
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
   const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+
+  // Keep assignment details keyboard-accessible: focus the dialog, trap Tab, and close on Escape.
+  useEffect(() => {
+    if (!selectedAssignmentId) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    assignmentModalCloseRef.current?.focus();
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSelectedAssignmentId(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = assignmentModalRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !assignmentModalRef.current?.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !assignmentModalRef.current?.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [selectedAssignmentId]);
 
   // Restore and monitor the Supabase login session.
   useEffect(() => {
@@ -2113,13 +2153,13 @@ export default function App() {
         <div className="assignment-modal-backdrop" role="presentation" onMouseDown={event => {
           if (event.target === event.currentTarget) setSelectedAssignmentId(null);
         }}>
-          <section className="assignment-modal" role="dialog" aria-modal="true" aria-labelledby="global-assignment-modal-title">
+          <section ref={assignmentModalRef} className="assignment-modal" role="dialog" aria-modal="true" aria-labelledby="global-assignment-modal-title">
             <div className="assignment-modal-header">
               <div>
                 <span className="assignment-modal-eyebrow">Assignment details</span>
                 <h2 id="global-assignment-modal-title">{selectedAssignment.title}</h2>
               </div>
-              <button type="button" className="assignment-modal-close" onClick={() => setSelectedAssignmentId(null)} aria-label="Close assignment details">×</button>
+              <button ref={assignmentModalCloseRef} type="button" className="assignment-modal-close" onClick={() => setSelectedAssignmentId(null)} aria-label="Close assignment details">×</button>
             </div>
             <div className="assignment-modal-body">
               <div className="assignment-detail-row"><span>Course</span><b>{selectedAssignment.courses?.title || selectedCourse?.title || 'Course'}</b></div>
