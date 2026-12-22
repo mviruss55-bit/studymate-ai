@@ -611,21 +611,191 @@ function isValidPage(value: unknown): value is Page {
   ].includes(value as Page);
 }
 
+
+function renderChatInline(value: string): React.ReactNode {
+  const tokens = value.split(/(\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\x60[^\x60]+\x60|\*[^*]+\*|_[^_]+_|\[[^\]]+\]\(https?:\/\/[^)\s]+\)|https?:\/\/[^\s]+)/g);
+  return tokens.map((token, index) => {
+    if (!token) return null;
+    if ((token.startsWith('**') && token.endsWith('**')) || (token.startsWith('__') && token.endsWith('__'))) {
+      return <strong key={index}>{token.slice(2, -2)}</strong>;
+    }
+    if (token.startsWith('~~') && token.endsWith('~~')) return <del key={index}>{token.slice(2, -2)}</del>;
+    if (token.startsWith('\x60') && token.endsWith('\x60')) return <code key={index}>{token.slice(1, -1)}</code>;
+    if ((token.startsWith('*') && token.endsWith('*')) || (token.startsWith('_') && token.endsWith('_'))) {
+      return <em key={index}>{token.slice(1, -1)}</em>;
+    }
+    const markdownLink = token.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (markdownLink) return <a key={index} href={markdownLink[2]} target="_blank" rel="noreferrer">{markdownLink[1]}</a>;
+    if (/^https?:\/\//i.test(token)) return <a key={index} href={token} target="_blank" rel="noreferrer">{token}</a>;
+    return <React.Fragment key={index}>{token}</React.Fragment>;
+  });
+}
+
+// Safe lightweight Markdown rendering for AI chat; HTML is never injected.
+function renderChatMarkdown(markdown: string): React.ReactNode {
+  const lines = String(markdown ?? '').replace(/\r\n?/g, '\n').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let listItems: string[] = [];
+  let listType: 'ul' | 'ol' | null = null;
+  let quoteLines: string[] = [];
+  let codeLines: string[] | null = null;
+
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const content = paragraph.join('\n');
+    blocks.push(<p key={blocks.length}>{content.split('\n').map((line, index, all) => (
+      <React.Fragment key={index}>{renderChatInline(line)}{index < all.length - 1 ? <br /> : null}</React.Fragment>
+    ))}</p>);
+    paragraph = [];
+  };
+  const flushList = () => {
+    if (!listItems.length || !listType) return;
+    blocks.push(React.createElement(listType, { key: blocks.length }, listItems.map((item, index) => (
+      <li key={index}>{renderChatInline(item)}</li>
+    ))));
+    listItems = [];
+    listType = null;
+  };
+  const flushQuote = () => {
+    if (!quoteLines.length) return;
+    blocks.push(<blockquote key={blocks.length}>{quoteLines.map((line, index) => (
+      <React.Fragment key={index}>{renderChatInline(line)}{index < quoteLines.length - 1 ? <br /> : null}</React.Fragment>
+    ))}</blockquote>);
+    quoteLines = [];
+  };
+
+  for (const line of lines) {
+    if (codeLines) {
+      if (line.trim().startsWith('\x60\x60\x60')) {
+        blocks.push(<pre key={blocks.length}><code>{codeLines.join('\n')}</code></pre>);
+        codeLines = null;
+      } else {
+        codeLines.push(line);
+      }
+      continue;
+    }
+    if (line.trim().startsWith('\x60\x60\x60')) {
+      flushParagraph(); flushList(); flushQuote();
+      codeLines = [];
+      continue;
+    }
+    if (!line.trim()) {
+      flushParagraph(); flushList(); flushQuote();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) {
+      flushParagraph(); flushList(); flushQuote();
+      const Heading = heading[1].length === 1 ? 'h3' : heading[1].length === 2 ? 'h4' : 'h5';
+      blocks.push(React.createElement(Heading, { key: blocks.length }, renderChatInline(heading[2])));
+      continue;
+    }
+    if (/^(\s*[-*_]){3,}\s*$/.test(line)) {
+      flushParagraph(); flushList(); flushQuote();
+      blocks.push(<hr key={blocks.length} />);
+      continue;
+    }
+    const unordered = line.match(/^\s*[-*•]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (unordered || ordered) {
+      flushParagraph(); flushQuote();
+      const nextType = ordered ? 'ol' : 'ul';
+      if (listType && listType !== nextType) flushList();
+      listType = nextType;
+      listItems.push((unordered || ordered)![1]);
+      continue;
+    }
+    const quote = line.match(/^\s*>\s?(.*)$/);
+    if (quote) {
+      flushParagraph(); flushList();
+      quoteLines.push(quote[1]);
+      continue;
+    }
+    flushList(); flushQuote();
+    paragraph.push(line);
+  }
+  flushParagraph(); flushList(); flushQuote();
+  if (codeLines) blocks.push(<pre key={blocks.length}><code>{codeLines.join('\n')}</code></pre>);
+  return <>{blocks}</>;
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
   const [dark, setDark] = useState(() => {
     try {
-      return window.localStorage.getItem('studymate-theme') === 'dark';
+      const savedTheme = window.localStorage.getItem('studymate-theme');
+      if (savedTheme === 'dark') return true;
+      if (savedTheme === 'light') return false;
     } catch {
-      return false;
+      // Continue with the device appearance when storage is unavailable.
     }
+    return typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
   });
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  // RAF-throttled scroll-direction controller for the floating mobile dock.
+  useEffect(() => {
+    let frame = 0;
+    let lastY = window.scrollY || document.documentElement.scrollTop || 0;
+    let accumulatedDown = 0;
+    let pendingTarget: EventTarget | null = null;
+
+    const getPosition = (target: EventTarget | null) => {
+      if (
+        target instanceof HTMLElement &&
+        target !== document.body &&
+        target !== document.documentElement
+      ) {
+        if (target.closest('.floating-ai-chat')) return lastY;
+        return target.scrollTop;
+      }
+      return window.scrollY || document.documentElement.scrollTop || 0;
+    };
+
+    const update = () => {
+      frame = 0;
+      const nextY = getPosition(pendingTarget);
+      const delta = nextY - lastY;
+
+      if (nextY <= 2) {
+        accumulatedDown = 0;
+        setDockCollapsed(false);
+      } else if (delta < -0.5) {
+        accumulatedDown = 0;
+        setDockCollapsed(false);
+      } else if (delta > 0.5) {
+        accumulatedDown += delta;
+        if (accumulatedDown > 24) setDockCollapsed(true);
+      }
+
+      lastY = nextY;
+    };
+
+    const schedule = (event: Event) => {
+      pendingTarget = event.target;
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    document.addEventListener('scroll', schedule, true);
+
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      document.removeEventListener('scroll', schedule, true);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   // Keep the student's appearance preference across refreshes without making
   // storage availability a requirement for the app to load.
   useEffect(() => {
+    const theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.studymateTheme = theme;
+    document.body.dataset.studymateTheme = theme;
     try {
-      window.localStorage.setItem('studymate-theme', dark ? 'dark' : 'light');
+      window.localStorage.setItem('studymate-theme', theme);
     } catch {
       // Private browsing or storage restrictions should not break the workspace.
     }
@@ -2743,7 +2913,15 @@ export default function App() {
   }
 
   return (
-    <div className={dark ? 'app dark' : 'app'}>
+    <div className={dark ? 'app dark' : 'app'} data-theme={dark ? 'dark' : 'light'}>
+      <svg className="studymate-glass-defs" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="studymate-glass-refraction" x="-8%" y="-8%" width="116%" height="116%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="7" result="glassNoise" />
+            <feDisplacementMap in="SourceGraphic" in2="glassNoise" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
 
       {/* DESKTOP SIDEBAR */}
       <aside className="sidebar">
@@ -3730,7 +3908,7 @@ export default function App() {
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role}`} key={index}>
                       <small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small>
-                      <p>{message.content}</p>
+                      <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}
                   {aiChatLoading && <p className="floating-ai-chat-thinking"><RefreshCw size={14} className="spin" /> Thinking…</p>}
@@ -3852,7 +4030,7 @@ export default function App() {
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav
-        className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}`}
+        className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}${dockCollapsed ? ' is-collapsed' : ''}`}
         aria-label="Main navigation"
         data-glass-version="3"
         onPointerMove={event => {
