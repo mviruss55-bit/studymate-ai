@@ -4774,3 +4774,9 @@ body.dark {
 .dark .home-actions-stack .card-action-label,.dark .course-picker-stack .card-action-label{border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.07);color:#d5e4fb;}
 @media(max-width:600px){.home-actions-stack .card-action-label,.course-picker-stack .card-action-label{max-width:112px;white-space:normal;text-align:right;padding:8px 9px;font-size:9px;}}
 @media(max-width:360px){.home-actions-stack .card-action-label,.course-picker-stack .card-action-label{grid-column:2;grid-row:3;justify-self:start;margin-top:5px;text-align:left;}}
+
+.library-material-card[role="button"]{position:relative;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;}
+.library-material-card[role="button"]:hover{transform:translateY(-3px);box-shadow:0 16px 32px rgba(40,67,110,.12);border-color:rgba(104,148,214,.55);}
+.library-material-card[role="button"]:focus-visible{outline:3px solid rgba(91,145,225,.72);outline-offset:3px;}
+.library-card-action{grid-column:1/-1;justify-self:start;margin-top:4px;pointer-events:none;}
+.library-card-action>svg{flex:0 0 auto;}
