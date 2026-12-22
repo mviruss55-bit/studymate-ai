@@ -1388,6 +1388,7 @@ export default function App() {
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
   const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
+  const [aiChatMemoryArchivedCount, setAiChatMemoryArchivedCount] = useState(0);
   const [aiChatMemoryClientId] = useState(() => {
     if (typeof window === 'undefined') return '';
     const key = 'studymate-ai-chat-memory-client-v1';
@@ -2636,6 +2637,7 @@ export default function App() {
         })) : [];
         setAiChatMessages(restored);
         setAiChatMemorySummary(String(result?.memorySummary || '').slice(0, 10000));
+        setAiChatMemoryArchivedCount(0);
       })
       .catch(error => {
         if (!cancelled) setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation.');
@@ -3392,11 +3394,16 @@ export default function App() {
     }
   }
 
-  function buildPersistentChatSummary(messages: AiChatMessage[], previousSummary: string): string {
-    // Persist the newest 16 turns as verbatim messages. Every older turn is
-    // appended to a compact continuity transcript, so memory survives long chats.
-    if (messages.length <= 16) return previousSummary.slice(-10000);
-    const newlyArchived = messages.slice(0, messages.length - 16)
+  function buildPersistentChatSummary(
+    messages: AiChatMessage[],
+    previousSummary: string,
+    previouslyArchivedCount: number
+  ): string {
+    // Persist the newest 16 turns verbatim. Archive only messages that have
+    // newly rolled out of that window, avoiding duplicate summary entries.
+    const archiveEnd = Math.max(0, messages.length - 16);
+    if (archiveEnd <= previouslyArchivedCount) return previousSummary.slice(-10000);
+    const newlyArchived = messages.slice(previouslyArchivedCount, archiveEnd)
       .map(item => (item.role === 'user' ? 'Student: ' : 'StudyMate: ') + String(item.content || '').trim())
       .filter(line => line.length > 10)
       .join('\n');
@@ -3481,9 +3488,10 @@ export default function App() {
           exportFormats,
         },
       ];
-      const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary);
+      const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary, aiChatMemoryArchivedCount);
       const messagesToPersist = completedConversation.slice(-16);
       setAiChatMemorySummary(nextMemorySummary);
+      setAiChatMemoryArchivedCount(Math.max(0, completedConversation.length - 16));
       void requestAiChatMemory('save_chat_memory', chatCourse, {
         messages: messagesToPersist,
         memorySummary: nextMemorySummary,
