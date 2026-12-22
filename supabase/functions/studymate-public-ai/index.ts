@@ -177,7 +177,8 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
-  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  // Use current stable Gemini Developer API models only. The Lite fallback keeps routine tutoring affordable.
+  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
   let lastProviderMessage = "Gemini is temporarily unavailable.";
   let lastProviderStatus = 503;
   let lastWasTimeout = false;
@@ -221,7 +222,11 @@ ${source}`;
         lastWasTimeout = false;
 
         // Invalid requests, credentials and permissions will not improve by retrying.
-        if ([400, 401, 403, 404, 422].includes(response.status)) {
+        // A model-not-found response can mean this API key/project has not
+        // been enabled for that model. Try the next supported model instead.
+        if (response.status === 404) break;
+        // Invalid requests, credentials and permissions will not improve by retrying.
+        if ([400, 401, 403, 422].includes(response.status)) {
           return json({ error: lastProviderMessage }, response.status);
         }
         // Retry transient overloads and rate limits, then move to the fallback model.
