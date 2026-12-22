@@ -589,6 +589,7 @@ export default function App() {
   const [creatingCourse, setCreatingCourse] = useState(false);
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [uploadCourseId, setUploadCourseId] = useState('');
+  const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
@@ -780,6 +781,7 @@ export default function App() {
       if (duplicate) {
         await reconcileWorkspaceData(userId);
         setSelectedFile(null);
+        if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
         setUploadCourseId('');
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
@@ -894,6 +896,7 @@ export default function App() {
       if (completionError) throw completionError;
 
       setSelectedFile(null);
+      if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
       setUploadCourseId('');
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify both dates.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
@@ -912,12 +915,19 @@ export default function App() {
   }
   async function openLibraryFile(storagePath: string) {
     if (!supabase) return;
+    const newWindow = window.open('about:blank', '_blank');
     const { data, error } = await supabase.storage.from('studymate-files').createSignedUrl(storagePath, 60);
     if (error || !data?.signedUrl) {
+      newWindow?.close();
       setUploadMessage(error?.message || 'Could not open this file.');
       return;
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    if (newWindow) {
+      newWindow.opener = null;
+      newWindow.location.href = data.signedUrl;
+    } else {
+      setUploadMessage('Your browser blocked the new tab. Please allow pop-ups for StudyMate AI and try again.');
+    }
   }
 
   // Load the signed-in student's editable profile.
@@ -1234,7 +1244,7 @@ export default function App() {
 
   async function updateAssignmentStatus(id: string, status: string) {
     if (!supabase) return;
-    const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
+    const { error } = await supabase.from('assignments').update({ status }).eq('id', id).eq('user_id', userId);
     if (error) { setWorkspaceError(`Could not update assignment: ${error.message}`); return; }
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
     setAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
@@ -1243,7 +1253,7 @@ export default function App() {
   async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
     if (!supabase) return;
     const due_at = dateValue ? new Date(dateValue + 'T23:59:00').toISOString() : null;
-    const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id);
+    const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id).eq('user_id', userId);
     if (error) { setWorkspaceError(`Could not update deadline: ${error.message}`); return; }
     setAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
     setAllAssignments(current => current.map(item => item.id === id ? { ...item, due_at } : item));
@@ -2007,7 +2017,7 @@ export default function App() {
                       </label>
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
                       <label className="library-file-picker">Choose a file
-                        <input type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
+                        <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
                           const file = event.target.files?.[0] ?? null;
                           setSelectedFile(file);
                           if (file) setUploadMessage('Ready to upload. StudyMate will identify and organise it automatically.');
