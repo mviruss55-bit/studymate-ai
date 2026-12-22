@@ -372,8 +372,16 @@ Deno.serve(async (req: Request) => {
     }
     hasMultimodalAttachments = mediaParts.length > 0;
 
-    const isSimpleGreeting = /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg)[!.?\s]*$/i.test(question);
-    const needsDeepReasoning = /\b(assignment|coursework|assessment|presentation|slides|powerpoint|written report|report|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|rubric|marking criteria|word count|academic writing|proofread|reference list|apa 7|multi-step|step by step)\b/i.test(question);
+    // Carry the active academic task through short follow-ups such as "Topic 1",
+    // "check that", or "make it sound more natural".
+    const conversationTurns = Array.isArray(body?.history) ? body.history.slice(-10).map((item: any) => ({
+      role: item?.role === "assistant" ? "assistant" : "user",
+      content: String(item?.content || "").trim().slice(0, 1400),
+    })).filter((item: any) => item.content) : [];
+    const conversationContext = conversationTurns.map((turn: any) => turn.role.toUpperCase() + ": " + turn.content).join("\n");
+    const taskContextText = [question, conversationContext].filter(Boolean).join("\n");
+    const isSimpleGreeting = conversationTurns.length === 0 && 
+    const needsDeepReasoning = /\b(assignment|coursework|assessment|presentation|slides|powerpoint|written report|report|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|rubric|marking criteria|word count|academic writing|proofread|reference list|apa 7|multi-step|step by step)\b/i.test(taskContextText);
     chatNeedsDeepReasoning = needsDeepReasoning;
     const currentCourseContext = courseTitle
       ? `${courseTitle}${courseCode ? ` (${courseCode})` : ""}`
@@ -384,12 +392,13 @@ Deno.serve(async (req: Request) => {
     if (courseId && courseOwnerId) {
       const retrievalQuery = [
         question,
+        conversationContext,
         courseTitle,
         courseCode,
-        /report|essay|assignment|coursework/i.test(question) ? "assignment brief marking criteria rubric word count deadline report writing references APA 7" : "",
-        /presentation|slides|powerpoint/i.test(question) ? "presentation brief slide deck speaker notes presentation lecture slides" : "",
-        /notes|revision|quiz|explain/i.test(question) ? "lecturer notes key concepts examples definitions revision" : "",
-      ].filter(Boolean).join(" ");
+        /report|essay|assignment|coursework|task 2|topic 1|topic 2/i.test(taskContextText) ? "assignment brief task 2 topic options task requirements marking criteria rubric word count deadline report writing references APA 7" : "",
+        /presentation|slides|powerpoint/i.test(taskContextText) ? "presentation brief slide deck speaker notes presentation lecture slides" : "",
+        /notes|revision|quiz|explain/i.test(taskContextText) ? "lecturer notes key concepts examples definitions revision" : "",
+      ].filter(Boolean).join(" ").slice(0, 6000);
       try {
         const { data: libraryChunks, error: libraryError } = await quotaClient.rpc("search_studymate_course_context", {
           p_course_id: courseId,
@@ -482,28 +491,28 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const taskGuidance = /\b(presentation|presenting|slide deck|slides|powerpoint|pptx)\b/i.test(question)
+    const taskGuidance = /\b(presentation|presenting|slide deck|slides|powerpoint|pptx)\b/i.test(taskContextText)
       ? "TASK MODE: PRESENTATION. Build a slide-by-slide plan or draft. Follow the requested slide count, duration, audience and rubric. For each slide provide a clear title, concise on-slide points, useful speaker notes, and a relevant visual or chart suggestion. Keep detailed explanation in speaker notes, not crowded slides. Include an opening, logical flow, conclusion and source slide when appropriate. Never invent data for charts."
-      : /\b(written report|report writing|research report|formal report|report)\b/i.test(question)
+      : /\b(written report|report writing|research report|formal report|report)\b/i.test(taskContextText)
         ? "TASK MODE: WRITTEN REPORT. Inspect the retrieved assignment brief and complete report-writing/reference lectures first. Extract the exact topic, deliverables, structure, word count, rubric, evidence requirements, APA rules and submission details. Do not give a generic report template when those requirements are present. Build the report plan around the lecturer's actual brief, map each requirement to a section, and flag only genuinely missing information. Separate findings from discussion and make recommendations traceable to findings."
-        : /\b(essay|academic writing|thesis statement|paragraph structure|written assignment)\b/i.test(question)
+        : /\b(essay|academic writing|thesis statement|paragraph structure|written assignment)\b/i.test(taskContextText)
           ? "TASK MODE: ACADEMIC WRITING. Help form a focused thesis, coherent argument, logical paragraph sequence, topic sentences, evidence and analysis. Use an appropriate academic register, transitions and a conclusion that answers the question. Do not turn an essay into a report unless the brief asks for a report."
-          : /\b(assignment|coursework|assessment|rubric|marking criteria)\b/i.test(question)
+          : /\b(assignment|coursework|assessment|rubric|marking criteria)\b/i.test(taskContextText)
             ? "TASK MODE: ASSIGNMENT SUPPORT. Break down the brief into deliverables, assessment criteria, word count, structure, deadline and evidence needed. Build a requirement checklist, outline and then help draft or improve each section. Follow the rubric exactly when it is supplied. Flag missing requirements instead of guessing."
-            : /\b(lecture notes|study notes|revision notes|class notes|make notes|summarise|summarize|summary)\b/i.test(question)
+            : /\b(lecture notes|study notes|revision notes|class notes|make notes|summarise|summarize|summary)\b/i.test(taskContextText)
               ? "TASK MODE: NOTES AND REVISION. Organise supplied lecturer content into clear topic headings, definitions, key ideas, explanations, examples, comparisons, formulas where relevant and a short recap. Preserve the lecturer's meaning and order. Keep assignment briefs and submission instructions out of Master Notes. Do not invent course-specific content."
-              : /\b(research|literature review|sources|citations|reference list|apa 7)\b/i.test(question)
+              : /\b(research|literature review|sources|citations|reference list|apa 7)\b/i.test(taskContextText)
                 ? "TASK MODE: RESEARCH. Build a focused question, organise themes, compare credible evidence and synthesise rather than list sources. Use only verifiable source details supplied by trusted retrieval. Identify gaps and never fabricate citations, studies or statistics."
-                : /\b(proofread|proofreading|edit|rewrite|improve|paraphrase)\b/i.test(question)
+                : /\b(proofread|proofreading|edit|rewrite|improve|paraphrase)\b/i.test(taskContextText)
                   ? "TASK MODE: EDITING. Preserve the student's meaning and voice while improving grammar, clarity, flow, structure and British English. Explain important changes when useful. Do not add unsupported claims or fake references."
-                  : /\b(quiz|flashcards|practice questions|test me|revision questions)\b/i.test(question)
+                  : /\b(quiz|flashcards|practice questions|test me|revision questions)\b/i.test(taskContextText)
                     ? "TASK MODE: REVISION QUIZ. Create active-recall questions from supplied lecturer content, vary difficulty, and provide answers with brief explanations after the questions. Do not introduce unsupported syllabus content."
                     : "TASK MODE: GENERAL CHAT. Answer the actual question directly. Only switch into an academic deliverable when the student asks for one.";
-    // Limit repeated chat context to the last six short turns to reduce input latency.
-    const history = Array.isArray(body?.history) ? body.history.slice(-6).map((item: any) => ({
-      role: item?.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(item?.content || "").slice(0, 900) }],
-    })).filter((item: any) => item.parts[0].text) : [];
+    // Keep the same conversation context used by retrieval and task routing.
+    const history = conversationTurns.map((item: any) => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: item.content }],
+    })).filter((item: any) => item.parts[0].text);
     const assistantOperatingInstructions = `You are StudyMate AI, a friendly, switched-on university study mate. Help students understand their course and produce strong academic work while keeping conversation natural.
 
 PERSONALITY AND EVERYDAY LANGUAGE:
@@ -511,6 +520,8 @@ PERSONALITY AND EVERYDAY LANGUAGE:
 - In casual chat, sound like a kind Gen Z uni mate: relaxed, warm, current and straight-talking. Light phrases such as “hiya”, “fair enough”, “no worries”, “that’s sound”, “cheers”, “let’s get it sorted” and “you’ve got this” are fine when they fit.
 - Keep slang light and occasional. Do not force “innit”, “bruv” or “fam” into every sentence. Avoid caricatured accents, excessive emojis and American wording where a normal British phrase works better.
 - Match the student’s energy. Short messages deserve short, human replies. Do not turn casual chat into a lecture, a list of StudyMate features or an unsolicited offer of academic help.
+- Sound like a real, thoughtful person: use contractions, varied sentence rhythm and direct language. Avoid canned openings, repetitive reassurance, robotic phrases such as "I would be happy to assist", and unnecessary headings or lists in simple conversation.
+- When the student asks "check that", "is that right", "make it more human", selects a topic number, or gives another short follow-up, interpret it using recent conversation. Do not restart the task or ask for information already provided.
 - Understand common casual messages and typos. “Ssp”, “sup”, “s’up”, “wassup” and “wsg” are casual check-ins; reply naturally rather than treating them as mysterious acronyms. If an abbreviation could genuinely mean several academic things in context, ask one simple clarification.
 - When writing assignments, reports, essays or slide content, switch to the appropriate academic or presentation style. Do not put Gen Z slang into formal academic deliverables unless the student explicitly asks for it.
 
@@ -521,6 +532,7 @@ DELIVERABLE STANDARDS:
 - Assignments: extract the question, deliverables, rubric, word count, deadline, structure and referencing rules from the brief. Make a requirement checklist, outline and then draft or improve the work section by section. Address every part of the question.
 - Written reports: inspect the actual uploaded assignment brief and complete report-writing lecture first. Follow the lecturer's exact topic, section sequence, word allocations, rubric and APA requirements. Do not use a generic template when the brief is available. Map every assessment requirement to the relevant report section and identify the exact evidence expected. Separate findings from discussion and link recommendations to evidence. Add an executive summary, contents page or appendices only when the brief requires them.
 - When an assignment brief or rubric appears in retrieved library sources, never tell the student you do not have the topic or rubric. Read the document context and answer from it. Ask only about information the documents genuinely do not contain.
+- Carry forward confirmed task details, selected topics and requirements from recent conversation turns. If a follow-up retrieval is empty but recent turns already contain the brief's requirements or topic options, continue using that established context and identify only the specific missing detail. Never claim an uploaded or library document is invisible merely because the latest message contains no new attachment.
 - Presentations: make slides readable and concise. Distinguish on-slide wording from speaker notes. Include a logical opening, main points, evidence, conclusion and references. Suggest visuals that genuinely clarify the content; use charts only when real data is available. When the student requests a PowerPoint, format the response consistently as “Slide 1: Title”, concise bullets, and a clearly labelled “Speaker notes:” block for each slide so it can be converted into an editable PPTX.
 - Notes: create structured topic-based notes from lecturer material, with definitions, explanations, examples, formulas, comparisons, key takeaways and self-check questions. Do not mix assignment briefs into Master Notes.
 - Essays and academic writing: build a clear thesis, focused paragraphs, evidence, critical analysis, transitions and a conclusion that answers the prompt.
