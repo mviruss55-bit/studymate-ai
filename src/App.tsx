@@ -47,7 +47,7 @@ const nav = [
 const mobileNav = nav.slice(0, 5);
 
 type StudyTopicBlock = { title: string; paragraphs: string[] };
-type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
+type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; structureVersion?: number; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -514,7 +514,7 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
       return groups;
     }, []).map(group => group.join(' '));
     const labels = ['Main concepts', 'Further explanation', 'Applications and examples', 'Additional study points'];
-    topicBlocks.splice(0, topicBlocks.length, ...sourceUnits.slice(0, 8).map((value, index) => ({
+    topicBlocks.splice(0, topicBlocks.length, ...sourceUnits.map((value, index) => ({
       title: labels[index] || 'Study section ' + (index + 1),
       paragraphs: [value]
     })));
@@ -523,13 +523,13 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
   const keyPoints = sentences
     .filter(sentence => sentence.length >= 55 && !/^(figure|table|source|page)\s*\d*/i.test(sentence))
     .filter((sentence, index, all) => all.findIndex(item => item.toLowerCase() === sentence.toLowerCase()) === index)
-    .slice(0, 8)
+    .slice(0, 24)
     .map(point => point.slice(0, 360));
 
   const glossary: { term: string; definition: string }[] = [];
   const pattern = /(?:^|[\n.])\s*([A-Z][A-Za-z0-9 &'()/-]{2,55})\s+(?:is defined as|is|means|refers to|can be defined as)\s+([^.!?\n]{20,240})[.!?]?/g;
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(cleaned)) && glossary.length < 12) {
+  while ((match = pattern.exec(cleaned)) && glossary.length < 40) {
     if (!glossary.some(item => item.term.toLowerCase() === match![1].trim().toLowerCase())) {
       glossary.push({ term: match[1].trim(), definition: match[2].trim() });
     }
@@ -537,8 +537,9 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
   return {
     title, sourceTitle: title, materialType, weekLabel,
     summary: summary || cleaned.slice(0, 900),
-    content: cleaned.slice(0, 120000),
-    topicBlocks: topicBlocks.slice(0, 10),
+    content: cleaned.slice(0, 250000),
+    topicBlocks,
+    structureVersion: 2,
     keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString()
   };
 }
@@ -828,7 +829,7 @@ export default function App() {
         const source = materialById.get(String(section.sourceMaterialId || ''));
         // Backfill the extracted teaching content into older Master Notes sections
         // so the reader becomes a real consolidated study document, not just summaries.
-        if (source && source.content_text && (!section.content || !Array.isArray(section.topicBlocks) || !section.topicBlocks.length)) {
+        if (source && source.content_text && (section.structureVersion !== 2 || section.content !== source.content_text)) {
           notesRebuilt++;
           return buildStudyNotes(String(source.content_text), cleanDocumentTitle(source.title || section.sourceTitle || section.title), source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
         }
