@@ -484,6 +484,7 @@ export default function App() {
     let coursesCorrected = 0;
     let notesCleaned = 0;
     let notesAdded = 0;
+    let notesRebuilt = 0;
 
     // Re-check course and document classification from reliable title/header evidence.
     for (const material of materials) {
@@ -649,6 +650,7 @@ export default function App() {
         // Backfill the extracted teaching content into older Master Notes sections
         // so the reader becomes a real consolidated study document, not just summaries.
         if (source && source.content_text && (!section.content || !Array.isArray(section.topicBlocks) || !section.topicBlocks.length)) {
+          notesRebuilt++;
           return buildStudyNotes(String(source.content_text), source.title || section.sourceTitle || section.title, source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
         }
         return section;
@@ -700,7 +702,7 @@ export default function App() {
       notesAdded++;
     }
 
-    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded };
+    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded, notesRebuilt };
   }
   async function refreshWorkspace() {
     if (!userId || refreshing) return;
@@ -712,8 +714,8 @@ export default function App() {
       const result = await reconcileWorkspaceData(userId);
       setSyncRevision(value => value + 1);
       setRefreshMessage(
-        result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded
-          ? 'Refresh complete — added ' + result.assignmentsAdded + ' assignment(s), repaired ' + result.assignmentsRepaired + ', corrected ' + result.coursesCorrected + ' course match(es), restored ' + result.notesAdded + ' learning-note section(s), and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
+        result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded || result.notesRebuilt
+          ? 'Refresh complete — added ' + result.assignmentsAdded + ' assignment(s), repaired ' + result.assignmentsRepaired + ', corrected ' + result.coursesCorrected + ' course match(es), restored ' + result.notesAdded + ' learning-note section(s), rebuilt ' + result.notesRebuilt + ' chapter(s) into structured study notes, and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
           : 'Refresh complete — your workspace is up to date.'
       );
     } catch (error) {
@@ -1320,7 +1322,7 @@ export default function App() {
     let cancelled = false;
     reconcileWorkspaceData(userId).then(result => {
       if (cancelled) return;
-      if (result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded) {
+      if (result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded || result.notesRebuilt) {
         setSyncRevision(value => value + 1);
       }
     }).catch(error => {
