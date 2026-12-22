@@ -2677,11 +2677,55 @@ export default function App() {
 
   async function streamAiChatReply(payload: Record<string, unknown>, onText: (text: string) => void): Promise<{ answer: string; model?: string }> {
     const messageText = String(payload.message || '').trim();
-    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(messageText);
-    // Avoid reading or refreshing the Supabase session for a no-model greeting.
-    const accessToken = isQuickGreeting
-      ? supabaseAnonKey
-      : (await supabase.auth.getSession()).data.session?.access_token || supabaseAnonKey;
+    const stopWords = new Set(['the','and','for','with','that','this','from','what','when','where','which','have','your','you','can','could','would','should','about','into','onto','how','why','who','are','was','were','does','did','not','but','our','their','they','them','then','than','also','please','help','explain','tell','give','make','show','need','want']);
+    const words = (value: string) => (String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(word => !stopWords.has(word));
+    const questionTerms = new Set(words(messageText));
+    const rankedSections = (Array.isArray(payload.sections) ? payload.sections : []).map((section: any) => {
+      const title = String(section?.title || section?.sourceTitle || 'Course topic');
+      const source = String(section?.content || '');
+      const titleBoost = [...new Set(words(title))].reduce((score, term) => score + (questionTerms.has(term) ? 6 : 0), 0);
+      const paragraphs = source.split(/\n{1,2}/).map(part => part.trim()).filter(part => part.length > 45);
+      const scored = paragraphs.map((paragraph, index) => {
+        const overlap = [...new Set(words(paragraph))].reduce((score, term) => score + (questionTerms.has(term) ? 2 : 0), 0);
+        return { paragraph, index, score: overlap + titleBoost };
+      }).sort((a, b) => b.score - a.score || a.index - b.index);
+      const matched = scored.filter(item => item.score > 0);
+      const excerpt = matched.slice(0, 5).sort((a, b) => a.index - b.index).map(item => item.paragraph).join('\n\n');
+      const fallback = [
+        String(section?.summary || ''),
+        ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 3).map(String) : []),
+        source.slice(0, 900)
+      ].filter(Boolean).join('\n\n');
+      const score = matched.slice(0, 8).reduce((total, item) => total + item.score, 0);
+      return {
+        title,
+        sourceTitle: String(section?.sourceTitle || section?.title || 'Course material'),
+        content: (excerpt || fallback).slice(0, 2200),
+        score
+      };
+    }).sort((a, b) => b.score - a.score);
+    const relevantSections = rankedSections.filter(section => section.score > 0);
+    const chosenSections = (relevantSections.length ? relevantSections : rankedSections).slice(0, 2);
+    let remainingContext = 4400;
+    const compactSections = chosenSections.map(section => {
+      const content = section.content.slice(0, Math.min(2200, remainingContext));
+      remainingContext -= content.length;
+      return { title: section.title, sourceTitle: section.sourceTitle, content };
+    }).filter(section => section.content.length > 0);
+    const compactHistory = (Array.isArray(payload.history) ? payload.history : []).slice(-6).map((item: any) => ({
+      role: item?.role === 'assistant' ? 'assistant' : 'user',
+      content: String(item?.content || '').slice(0, 700)
+    })).filter(item => item.content.trim());
+    const safePayload = {
+      ...payload,
+      message: messageText.slice(0, 4000),
+      sections: compactSections,
+      history: compactHistory,
+      stream: true
+    };
+    // This endpoint is intentionally public (verify_jwt=false) and applies its
+    // own server-side IP quota. Avoid a session refresh on every chat message.
+    const accessToken = supabaseAnonKey;
     const response = await fetch(`${supabaseUrl}/functions/v1/studymate-public-ai`, {
       method: 'POST',
       headers: {
@@ -2690,7 +2734,7 @@ export default function App() {
         Authorization: `Bearer ${accessToken}`,
         Accept: 'text/event-stream, application/json'
       },
-      body: JSON.stringify({ ...payload, stream: true })
+      body: JSON.stringify(safePayload)
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
