@@ -226,11 +226,15 @@ function parseDeadlineDate(rawValue: string): string | null {
 
 function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
+  const normalizedText = text
+    .replace(/(\d{1,2})\s+(st|nd|rd|th)\b/gi, '$1$2')
+    .replace(/due\s*dat\s*e?s?/gi, 'due date')
+    .replace(/\s+/g, ' ');
   const headingPattern = /\b(?:due dates?|assignment due|submission dates?|submission deadline|deadline|submit by|due on|due)\b\s*[:\-]?/i;
-  const heading = headingPattern.exec(text);
+  const heading = headingPattern.exec(normalizedText);
   if (!heading) return [];
   const start = heading.index + heading[0].length;
-  const windowText = text.slice(start, start + 1400);
+  const windowText = normalizedText.slice(start, start + 1400);
   const datePattern = new RegExp(
     '\\b(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})\\b',
     'ig'
@@ -380,13 +384,16 @@ export default function App() {
         const oldDescription = String(existingAssignment.description || '');
         const isOldProcessorMessage = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
         const shouldFillDeadline = !existingAssignment.due_at && !!primary?.dueAt;
-        if (isOldProcessorMessage || shouldFillDeadline) {
+        const shouldMoveCourse = existingAssignment.course_id !== material.course_id;
+        if (isOldProcessorMessage || shouldFillDeadline || shouldMoveCourse) {
           const { error } = await supabase.from('assignments').update({
+            course_id: material.course_id,
             title: isOldProcessorMessage ? componentTitle : existingAssignment.title,
             description: isOldProcessorMessage ? description : existingAssignment.description,
             ...(shouldFillDeadline ? { due_at: primary?.dueAt } : {})
           }).eq('id', existingAssignment.id).eq('user_id', targetUserId);
           if (error) throw error;
+          existingAssignment.course_id = material.course_id;
           assignmentsRepaired++;
         }
       } else {
@@ -409,10 +416,19 @@ export default function App() {
       // components remain linked by title and the description of the original brief.
       for (const component of orderedDeadlines.slice(1)) {
         const componentTitleForRow = material.title + ' — ' + component.label;
-        const alreadyExists = assignmentRows.some(row =>
-          row.course_id === material.course_id && String(row.title || '').toLowerCase() === componentTitleForRow.toLowerCase()
+        const existingComponent = assignmentRows.find(row =>
+          String(row.title || '').toLowerCase() === componentTitleForRow.toLowerCase()
         );
-        if (alreadyExists) continue;
+        if (existingComponent) {
+          if (existingComponent.course_id !== material.course_id) {
+            const { error: moveError } = await supabase.from('assignments').update({ course_id: material.course_id })
+              .eq('id', existingComponent.id).eq('user_id', targetUserId);
+            if (moveError) throw moveError;
+            existingComponent.course_id = material.course_id;
+            assignmentsRepaired++;
+          }
+          continue;
+        }
         const { data, error } = await supabase.from('assignments').insert({
           user_id: targetUserId,
           course_id: material.course_id,
@@ -427,7 +443,7 @@ export default function App() {
         assignmentsAdded++;
       }
 
-      if (material.processing_status !== 'completed' || material.processing_error) {
+      if (text.length >= 40 && (material.processing_status !== 'completed' || material.processing_error)) {
         const { error } = await supabase.from('course_materials').update({
           processing_status: 'completed',
           processing_error: null
