@@ -5893,3 +5893,240 @@ button,input,select,textarea { max-width:100%; }
     padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* ==========================================================
+   STUDYMATE · REFINED LIQUID GLASS
+   Native-feeling depth, restrained highlights and tactile motion.
+   ========================================================== */
+:root {
+  --glass-surface: rgba(250,252,255,.62);
+  --glass-surface-raised: rgba(255,255,255,.76);
+  --glass-edge: rgba(255,255,255,.82);
+  --glass-edge-soft: rgba(255,255,255,.48);
+  --glass-tint: rgba(218,231,255,.24);
+  --glass-shadow:
+    0 14px 38px rgba(37,55,91,.10),
+    0 2px 8px rgba(37,55,91,.045),
+    inset 0 1px 0 rgba(255,255,255,.92);
+  --glass-shadow-pressed:
+    0 5px 14px rgba(37,55,91,.08),
+    inset 0 1px 2px rgba(255,255,255,.82);
+  --glass-blur: 28px;
+  --glass-motion: cubic-bezier(.2,.8,.2,1);
+}
+body {
+  background:
+    radial-gradient(ellipse 78% 48% at 5% -8%, rgba(205,222,255,.58), transparent 70%),
+    radial-gradient(ellipse 58% 48% at 100% 34%, rgba(204,239,235,.42), transparent 72%),
+    radial-gradient(ellipse 70% 48% at 50% 110%, rgba(222,230,250,.42), transparent 70%),
+    #f4f6fb;
+}
+.sidebar,
+.main > header,
+.mobile-nav,
+.profile-menu,
+.assignment-modal,
+.course-workspace-window,
+.glass-back,
+.iconbtn,
+.profile,
+.reminders-panel-toggle,
+.assignment-modal-close {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+}
+.sidebar {
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.72), rgba(247,250,255,.48) 58%, rgba(235,242,255,.42));
+  border-color: rgba(255,255,255,.78);
+  box-shadow: 0 20px 55px rgba(40,58,94,.10), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.main > header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: linear-gradient(180deg, rgba(250,252,255,.74), rgba(246,249,255,.48));
+  border-bottom: 1px solid rgba(255,255,255,.62);
+  box-shadow: 0 5px 22px rgba(39,57,91,.035);
+}
+.iconbtn, .profile, .glass-back, .assignment-modal-close {
+  border: 1px solid rgba(255,255,255,.88);
+  background:
+    radial-gradient(ellipse at 22% 0%, rgba(255,255,255,.96), transparent 62%),
+    linear-gradient(145deg, rgba(255,255,255,.76), rgba(224,234,250,.44));
+  box-shadow: 0 5px 16px rgba(47,67,105,.075), inset 0 1px 0 rgba(255,255,255,.98);
+  transition: transform 220ms var(--glass-motion), box-shadow 220ms ease, background 220ms ease;
+}
+.iconbtn:active, .profile:active, .glass-back:active, .assignment-modal-close:active {
+  transform: scale(.94);
+  box-shadow: var(--glass-shadow-pressed);
+}
+.navitem {
+  transition: background 220ms ease, color 220ms ease, transform 220ms var(--glass-motion), box-shadow 220ms ease;
+}
+.navitem.active {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.98), transparent 72%),
+    linear-gradient(145deg, rgba(255,255,255,.82), rgba(218,231,255,.48));
+  border-color: rgba(255,255,255,.9);
+  box-shadow: 0 5px 18px rgba(66,99,158,.10), inset 0 1px 0 #fff;
+}
+.tile, .authcard, .connect, .sectiongrid > button,
+.course-picker-card, .assignment-category-group {
+  border: 1px solid rgba(255,255,255,.78);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,255,255,.84), transparent 66%),
+    linear-gradient(145deg, rgba(255,255,255,.68), rgba(232,240,252,.48));
+  box-shadow: 0 10px 28px rgba(42,61,98,.065), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.tile::before {
+  opacity: .8;
+}
+.glass-hover {
+  transition: transform 260ms var(--glass-motion), box-shadow 260ms ease, border-color 260ms ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .glass-hover:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255,255,255,.98);
+    box-shadow: 0 15px 34px rgba(42,61,98,.10), inset 0 1px 0 #fff;
+  }
+  .navitem:hover { transform: translateX(1px); }
+}
+.glass-hover:active, .sectiongrid > button:active {
+  transform: scale(.985);
+  box-shadow: var(--glass-shadow-pressed);
+}
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(75,125,215,.42);
+  outline-offset: 3px;
+}
+.mobile-nav {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 18% -10%, rgba(255,255,255,.92), transparent 58%),
+    linear-gradient(145deg, rgba(250,252,255,.78), rgba(224,233,248,.56));
+  border: 1px solid rgba(255,255,255,.88);
+  box-shadow:
+    0 18px 48px rgba(33,49,82,.16),
+    0 3px 10px rgba(33,49,82,.07),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(255,255,255,.34);
+}
+.mobile-nav::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(110deg, rgba(255,255,255,.12), transparent 34%, rgba(255,255,255,.08) 70%, transparent);
+}
+.nav-glider {
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255,255,255,.98), transparent 70%),
+    linear-gradient(145deg, rgba(255,255,255,.88), rgba(214,229,255,.66));
+  border-color: rgba(255,255,255,.98);
+  box-shadow: 0 5px 16px rgba(56,88,145,.12), inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255,255,255,.42);
+  transition: left 420ms var(--glass-motion), background 240ms ease, box-shadow 240ms ease;
+}
+.mobile-nav button {
+  min-height: 58px;
+  border-radius: 20px;
+  transition: color 180ms ease, transform 180ms var(--glass-motion);
+}
+.mobile-nav button:active { transform: scale(.94); }
+.mobile-nav button svg {
+  transition: transform 220ms var(--glass-motion);
+}
+.mobile-nav button:active svg { transform: scale(.92); }
+.course-workspace-window {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(255,255,255,.82), transparent 58%),
+    linear-gradient(150deg, rgba(248,251,255,.94), rgba(235,241,251,.90));
+  border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 28px 90px rgba(23,38,67,.24), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.course-workspace-window-header {
+  background: linear-gradient(180deg, rgba(255,255,255,.76), rgba(247,250,255,.58));
+  border-bottom: 1px solid rgba(255,255,255,.76);
+}
+@media (max-width:700px) {
+  .main > header {
+    background: linear-gradient(180deg, rgba(250,252,255,.86), rgba(246,249,255,.62));
+  }
+  .mobile-nav {
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 6px;
+    border-radius: 26px;
+  }
+  .mobile-nav button {
+    min-height: 56px;
+    gap: 3px;
+  }
+  .mobile-nav button span {
+    letter-spacing: -.01em;
+  }
+}
+.dark {
+  --glass-surface: rgba(28,39,57,.68);
+  --glass-surface-raised: rgba(36,49,70,.82);
+  --glass-edge: rgba(255,255,255,.16);
+  --glass-shadow: 0 16px 44px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.dark body, body.dark {
+  background:
+    radial-gradient(ellipse 72% 48% at 8% -8%, rgba(62,88,137,.30), transparent 72%),
+    radial-gradient(ellipse 58% 48% at 100% 34%, rgba(39,100,101,.16), transparent 72%),
+    #101827;
+}
+.dark .sidebar,
+.dark .main > header,
+.dark .mobile-nav,
+.dark .tile,
+.dark .authcard,
+.dark .connect,
+.dark .sectiongrid > button,
+.dark .course-picker-card {
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(125,151,193,.14), transparent 65%),
+    linear-gradient(145deg, rgba(37,51,73,.82), rgba(22,33,51,.78));
+  border-color: rgba(255,255,255,.14);
+  box-shadow: 0 12px 34px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.dark .nav-glider {
+  background: linear-gradient(145deg, rgba(109,139,190,.48), rgba(55,78,117,.42));
+  border-color: rgba(210,226,255,.22);
+  box-shadow: 0 5px 18px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.dark .course-workspace-window {
+  background: linear-gradient(150deg, rgba(28,40,60,.98), rgba(17,27,43,.98));
+  border-color: rgba(255,255,255,.16);
+}
+.dark .course-workspace-window-header {
+  background: rgba(35,49,71,.86);
+  border-bottom-color: rgba(255,255,255,.12);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar, .main > header, .mobile-nav, .tile, .authcard, .connect,
+  .sectiongrid > button, .course-picker-card, .course-workspace-window {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(247,249,253,.97) !important;
+  }
+  .dark .sidebar, .dark .main > header, .dark .mobile-nav, .dark .tile,
+  .dark .authcard, .dark .connect, .dark .sectiongrid > button,
+  .dark .course-picker-card, .dark .course-workspace-window {
+    background: rgba(27,38,56,.98) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-hover, .navitem, .mobile-nav button, .nav-glider,
+  .iconbtn, .profile, .glass-back, .assignment-modal-close {
+    transition: none !important;
+    animation: none !important;
+  }
+}
