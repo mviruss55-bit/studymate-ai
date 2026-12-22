@@ -1483,7 +1483,9 @@ export default function App() {
       const top = viewport?.offsetTop ?? 0;
       document.documentElement.style.setProperty('--studymate-visual-height', height + 'px');
       document.documentElement.style.setProperty('--studymate-visual-top', top + 'px');
-      document.documentElement.classList.toggle('studymate-keyboard-open', !!aiChatBubbleOpen && height < window.innerHeight - 120);
+      const screenHeight = window.screen?.height || window.innerHeight;
+      const keyboardOpen = !!aiChatBubbleOpen && height < Math.max(window.innerHeight, screenHeight) - Math.max(150, screenHeight * 0.18);
+      document.documentElement.classList.toggle('studymate-keyboard-open', keyboardOpen);
     };
     updateVisibleViewport();
     viewport?.addEventListener('resize', updateVisibleViewport);
