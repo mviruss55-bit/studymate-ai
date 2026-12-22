@@ -10064,3 +10064,40 @@ html[data-studymate-theme="dark"] .global-ai-chat-bubble {
   }
   .sm-mic-btn,.sm-send-btn { width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important; }
 }
+
+
+/* StudyMate AI: keep the keyboard and composer edge-to-edge on iPhone.
+   The sheet itself does not add a safe-area inset; the composer owns it once. */
+.floating-ai-chat {
+  padding-bottom: 0 !important;
+}
+.floating-ai-chat-composer {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 8px !important;
+}
+html.studymate-keyboard-open .floating-ai-chat,
+html.studymate-keyboard-open .floating-ai-chat-composer {
+  padding-bottom: 0 !important;
+}
+html.studymate-keyboard-open .floating-ai-chat-composer {
+  padding-top: 8px !important;
+}
+.floating-ai-chat-messages {
+  min-height: 0 !important;
+  flex: 1 1 0 !important;
+  overscroll-behavior: contain !important;
+}
+.floating-ai-chat-message.assistant {
+  width: 100% !important;
+  max-width: 100% !important;
+  align-self: stretch !important;
+}
+.floating-ai-chat-message.user {
+  width: fit-content;
+  max-width: 88% !important;
+  align-self: flex-end !important;
+}
+.floating-ai-chat-composer textarea {
+  min-height: 46px !important;
+  max-height: 120px !important;
+}
