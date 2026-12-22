@@ -2834,9 +2834,9 @@ export default function App() {
       remainingContext -= content.length;
       return { title: section.title, sourceTitle: section.sourceTitle, content };
     }).filter(section => section.content.length > 0);
-    const compactHistory = (Array.isArray(payload.history) ? payload.history : []).slice(-6).map((item: any) => ({
+    const compactHistory = (Array.isArray(payload.history) ? payload.history : []).slice(-12).map((item: any) => ({
       role: item?.role === 'assistant' ? 'assistant' : 'user',
-      content: String(item?.content || '').slice(0, 700)
+      content: String(item?.content || '').slice(0, 1000)
     })).filter(item => item.content.trim());
     const safePayload: Record<string, unknown> = {
       ...payload,
@@ -3393,10 +3393,10 @@ export default function App() {
   }
 
   function buildPersistentChatSummary(messages: AiChatMessage[], previousSummary: string): string {
-    // Keep the newest 120 messages verbatim in the database. As older messages
-    // roll out of that window, retain their text as continuity context.
-    if (messages.length <= 120) return previousSummary.slice(-10000);
-    const newlyArchived = messages.slice(0, messages.length - 120)
+    // Persist the newest 16 turns as verbatim messages. Every older turn is
+    // appended to a compact continuity transcript, so memory survives long chats.
+    if (messages.length <= 16) return previousSummary.slice(-10000);
+    const newlyArchived = messages.slice(0, messages.length - 16)
       .map(item => (item.role === 'user' ? 'Student: ' : 'StudyMate: ') + String(item.content || '').trim())
       .filter(line => line.length > 10)
       .join('\n');
@@ -3482,7 +3482,7 @@ export default function App() {
         },
       ];
       const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary);
-      const messagesToPersist = completedConversation.slice(-120);
+      const messagesToPersist = completedConversation.slice(-16);
       setAiChatMemorySummary(nextMemorySummary);
       void requestAiChatMemory('save_chat_memory', chatCourse, {
         messages: messagesToPersist,
