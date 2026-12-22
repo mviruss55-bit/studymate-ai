@@ -105,7 +105,7 @@ jobs:
           };
           await call('save_chat_memory', {
             messages: [
-              { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.' },
+              { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.', attachments: [{ name: 'ENG101 lecture.pdf', mimeType: 'application/pdf', kind: 'document', extractedText: 'Author-date referencing identifies the author and year, and every in-text citation must appear in the reference list.' }] },
               { role: 'assistant', content: 'Understood. We will continue with Topic 1 and use the report brief.' },
             ],
             memorySummary: 'ENG101 written report; Topic 1 selected; continue with the lecturer brief.',
@@ -113,6 +113,10 @@ jobs:
           const restored = await call('load_chat_memory');
           if (restored.messages?.length !== 2 || !restored.memorySummary?.includes('Topic 1')) {
             throw new Error('Persistent chat memory did not restore the saved messages and summary.');
+          }
+          const restoredFileText = restored.messages[0]?.attachments?.[0]?.extractedText || '';
+          if (!restoredFileText.includes('Author-date referencing')) {
+            throw new Error('Persistent chat memory did not restore the extracted text from the earlier attachment.');
           }
           console.log('Persistent StudyMate chat memory save/load passed.');
           NODE
