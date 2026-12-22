@@ -1550,17 +1550,31 @@ export default function App() {
   async function openLibraryFile(materialId: string) {
     if (!supabase || !materialId) return;
     const newWindow = window.open('about:blank', '_blank');
-    const { data, error } = await supabase.functions.invoke('studymate-public-file', { body: { materialId } });
-    if (error || !data?.signedUrl) {
-      newWindow?.close();
-      setUploadMessage(data?.error || error?.message || 'Could not open this course document.');
+    if (!newWindow) {
+      setUploadMessage('Your browser blocked the new tab. Please allow pop-ups for StudyMate AI and try again.');
       return;
     }
-    if (newWindow) {
-      newWindow.opener = null;
-      newWindow.location.href = data.signedUrl;
-    } else {
-      setUploadMessage('Your browser blocked the new tab. Please allow pop-ups for StudyMate AI and try again.');
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-public-file', { body: { materialId } });
+      if (error || !data?.signedUrl) throw new Error(data?.error || error?.message || 'Could not open this course document.');
+      if (data.archiveEntry) {
+        const response = await fetch(data.signedUrl);
+        if (!response.ok) throw new Error('The document archive could not be downloaded for preview.');
+        const archive = await JSZip.loadAsync(await response.blob());
+        const entry = archive.file(data.archiveEntry);
+        if (!entry) throw new Error('The original document was not found inside its archive. Please contact the uploader.');
+        const original = await entry.async('blob');
+        const objectUrl = URL.createObjectURL(new Blob([original], { type: data.mimeType || 'application/octet-stream' }));
+        newWindow.opener = null;
+        newWindow.location.href = objectUrl;
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+      } else {
+        newWindow.opener = null;
+        newWindow.location.href = data.signedUrl;
+      }
+    } catch (error) {
+      newWindow.close();
+      setUploadMessage(error instanceof Error ? error.message : 'Could not open this course document.');
     }
   }
 
