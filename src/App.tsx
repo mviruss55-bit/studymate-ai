@@ -2151,8 +2151,7 @@ export default function App() {
                     <span className="home-card-kicker">YOUR LEARNING</span>
                     <h3>My Courses</h3>
                     <p>All your subjects, course materials and learning spaces in one place.</p>
-                    <span className="card-action-label">Explore courses <span aria-hidden="true">→</span></span>
-                    <span className="home-card-corner" aria-hidden="true">↗</span>
+                    <span className="card-action-label">Explore courses <BookOpen size={14} aria-hidden="true" /></span>
                   </article>
 
                   <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
@@ -2160,8 +2159,7 @@ export default function App() {
                     <span className="home-card-kicker">STAY ON TRACK</span>
                     <h3>Assignments</h3>
                     <p>Check coursework, presentations, reports and upcoming deadlines.</p>
-                    <span className="card-action-label">View deadlines <span aria-hidden="true">→</span></span>
-                    <span className="home-card-corner" aria-hidden="true">↗</span>
+                    <span className="card-action-label">View deadlines <CalendarDays size={14} aria-hidden="true" /></span>
                   </article>
 
                   <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
@@ -2169,8 +2167,7 @@ export default function App() {
                     <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
                     <h3>Master Notes</h3>
                     <p>Open a course to read its organised chapters and key ideas.</p>
-                    <span className="card-action-label">Browse notes <span aria-hidden="true">→</span></span>
-                    <span className="home-card-corner" aria-hidden="true">↗</span>
+                    <span className="card-action-label">Browse notes <NotebookPen size={14} aria-hidden="true" /></span>
                   </article>
 
                   <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open AI Study Room" onClick={() => navigate('Study Room')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Study Room'); } }}>
@@ -2178,8 +2175,7 @@ export default function App() {
                     <span className="home-card-kicker">POWERED BY GEMINI</span>
                     <h3>AI Study Room</h3>
                     <p>Get explanations, revision questions and study support based on your notes.</p>
-                    <span className="card-action-label">Start studying <span aria-hidden="true">→</span></span>
-                    <span className="home-card-corner" aria-hidden="true">↗</span>
+                    <span className="card-action-label">Start studying <Sparkles size={14} aria-hidden="true" /></span>
                   </article>
 
                 </div>
@@ -2241,8 +2237,7 @@ export default function App() {
                           : ''}
                       </p>
                       <small className="muted">Tap anywhere to open your course workspace</small>
-                      <span className="card-action-label">Open workspace <span aria-hidden="true">→</span></span>
-                      <span className="home-card-corner" aria-hidden="true">↗</span>
+                      <span className="card-action-label">Open workspace <BookOpen size={14} aria-hidden="true" /></span>
                     </article>
                   ))}
                 </div>
@@ -2325,7 +2320,7 @@ export default function App() {
                           <div className="gridcards">
                             {groupItems.map(item => (
                               <button type="button" className="tile glass-hover course-assignment-card" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                                <span className="course-assignment-card-heading"><h3>{item.title}</h3><span aria-hidden="true">↗</span></span>
+                                <span className="course-assignment-card-heading"><h3>{item.title}</h3><FileText size={16} aria-hidden="true" /></span>
                                 <p>{item.description || 'Open to view assessment details.'}</p>
                                 <small className="muted"><Clock size={13} /> Due: {formatDate(item.due_at)}</small>
                                 <span className="pill">{item.status || 'Not started'}</span>
@@ -2590,7 +2585,7 @@ export default function App() {
                                     <small>{item.courses?.title || 'Course'} · {kind}</small>
                                     <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
                                   </span>
-                                  <span className="assignment-expand-icon" aria-hidden="true">↗</span>
+                                  <span className="assignment-expand-icon" aria-hidden="true"><FileText size={15} /></span>
                                 </button>
                               </article>
                             );
@@ -2736,7 +2731,7 @@ export default function App() {
                         <h3>{item.title}</h3>
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
-                        {item.storage_path && <span className="card-action-label library-card-action"><Download size={14} /> Open / download <span aria-hidden="true">↗</span></span>}
+                        {item.storage_path && <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>}
                         <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
                       </article>
                     );
