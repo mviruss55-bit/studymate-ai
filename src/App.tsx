@@ -642,15 +642,16 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
   // material in the same document (e.g. a slide deck containing a group-work break).
   const excludedActivityHeading = /^(?:group\s*work|group\s*activity|group\s*exercise|break(?:\s*time)?|tea\s*break|coffee\s*break|lunch\s*break|rest\s*break)(?:\s*[:–—-].*)?$/i;
   const learningTopicBlocks = topicBlocks.filter(block => !excludedActivityHeading.test(String(block.title || '').trim()));
+  const hadExcludedActivityBlocks = learningTopicBlocks.length !== topicBlocks.length;
+  if (learningTopicBlocks.length > 0) {
+    topicBlocks.splice(0, topicBlocks.length, ...learningTopicBlocks);
+  } else if (hadExcludedActivityBlocks) {
+    topicBlocks.splice(0, topicBlocks.length);
+  }
 
   // If the source has no reliable headings, make short reading sections from its
-  // paragraphs/sentences. This preserves the source meaning without inventing topics.
-  if (learningTopicBlocks.length >= 2) {
-    topicBlocks.splice(0, topicBlocks.length, ...learningTopicBlocks);
-  } else if (topicBlocks.length > 0) {
-    topicBlocks.splice(0, topicBlocks.length, ...learningTopicBlocks);
-  }
-  if (topicBlocks.length < 2) {
+  // paragraphs/sentences. Do not rebuild removed activity blocks from raw text.
+  if (topicBlocks.length < 2 && !hadExcludedActivityBlocks) {
     const paragraphs = cleaned.split(/\n{2,}/).map(value => value.trim()).filter(value => value.length > 35 && !excludedActivityHeading.test(value));
     const sourceUnits = paragraphs.length > 1 ? paragraphs : sentences.reduce((groups: string[][], sentence, index) => {
       const groupIndex = Math.floor(index / 4);
