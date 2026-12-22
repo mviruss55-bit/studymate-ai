@@ -1329,8 +1329,15 @@ export default function App() {
     });
   }
 
+  const reminderWindowEnd = Date.now() + 15 * 24 * 60 * 60 * 1000;
   const upcomingReminders = allAssignments
-    .filter(item => item.due_at && new Date(item.due_at).getTime() >= Date.now() && !['completed', 'submitted'].includes(String(item.status || '').toLowerCase()))
+    .filter(item => {
+      if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
+      const kind = detectAssignmentKind(item.title || '', item.description || '');
+      if (!['Written report', 'Presentation'].includes(kind)) return false;
+      const dueTime = new Date(item.due_at).getTime();
+      return Number.isFinite(dueTime) && dueTime >= Date.now() && dueTime <= reminderWindowEnd;
+    })
     .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
 
   if (!authReady) {
@@ -1596,40 +1603,37 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                <section className="reminders-panel expanded" aria-label="Upcoming reminders">
-                  <div className="reminders-panel-toggle">
-                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
-                    <span className="reminders-panel-heading">
-                      <strong>Upcoming reminders</strong>
-                      <small>{upcomingReminders.length ? `${upcomingReminders.length} upcoming deadline${upcomingReminders.length === 1 ? '' : 's'} · Stay on track` : 'Your assignment deadlines will appear here'}</small>
-                    </span>
-                    <span className="reminders-panel-count">{upcomingReminders.length}</span>
-                  </div>
-                  <div className="reminders-glance">
-                    {workspaceLoading && <p>Loading your reminders…</p>}
-                    {!workspaceLoading && upcomingReminders.length === 0 && (
-                      <p>{allAssignments.length === 0 ? 'Add an assignment or upload an assignment brief to see your deadlines here.' : 'You are all caught up. No upcoming deadlines.'}</p>
+                {!workspaceLoading && upcomingReminders.length > 0 && (
+                  <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
+                    <div className="reminders-panel-toggle">
+                      <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
+                      <span className="reminders-panel-heading">
+                        <strong>Upcoming report &amp; presentation reminders</strong>
+                        <small>Due within the next 15 days</small>
+                      </span>
+                      <span className="reminders-panel-count">{upcomingReminders.length}</span>
+                    </div>
+                    <div className="reminders-glance">
+                      {upcomingReminders.slice(0, 2).map(item => (
+                        <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
+                          <span className="reminder-dot" />
+                          <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
+                          <span className="reminder-open-arrow" aria-hidden="true">↗</span>
+                        </button>
+                      ))}
+                    </div>
+                    {upcomingReminders.length > 2 && (
+                      <div className="reminders-expanded-list">
+                        {upcomingReminders.slice(2).map(item => (
+                          <button type="button" className="reminder-expanded-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
+                            <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
+                            <span>{formatDate(item.due_at)} ↗</span>
+                          </button>
+                        ))}
+                      </div>
                     )}
-                    {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
-                      <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                        <span className="reminder-dot" />
-                        <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
-                        <span className="reminder-open-arrow" aria-hidden="true">↗</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="reminders-expanded-list">
-                    {upcomingReminders.slice(2).map(item => (
-                      <button type="button" className="reminder-expanded-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                        <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                        <span>{formatDate(item.due_at)} ↗</span>
-                      </button>
-                    ))}
-                    {upcomingReminders.length > 0 && <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>}
-                  </div>
-                </section>
-
-
+                  </section>
+                )}
 
                 <div className="gridcards">
 
