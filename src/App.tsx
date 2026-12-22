@@ -2349,9 +2349,13 @@ export default function App() {
                         <section className="master-notes-contents">
                           <h3>Contents</h3>
                           <ol>
-                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
-                              <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
-                            ))}
+                            {masterNotes.body.aiStudyGuide?.chapters?.length
+                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => (
+                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>Study topic</span></li>
+                                ))
+                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                                  <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
+                                ))}
                           </ol>
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
@@ -2363,7 +2367,7 @@ export default function App() {
                             <div className="master-notes-ai-overview"><h3>Course overview</h3><p>{masterNotes.body.aiStudyGuide.courseOverview}</p></div>
                             {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <section><h3>Learning objectives</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
                             {(masterNotes.body.aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
-                              <section className="master-notes-ai-chapter" key={index}>
+                              <section className="master-notes-ai-chapter" id={`master-notes-ai-chapter-${index}`} key={index}>
                                 <div className="master-notes-chapter-number">STUDY TOPIC {String(index + 1).padStart(2, '0')}</div>
                                 <h3>{chapter.title}</h3><p>{chapter.explanation}</p>
                                 {chapter.keyConcepts?.length > 0 && <><h4>Key concepts</h4><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
