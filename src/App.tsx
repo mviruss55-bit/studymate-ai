@@ -2808,6 +2808,7 @@ export default function App() {
                 </button>
               )}
               {isManager ? (
+                <>
               <label className="settings-label">Correct deadline
                 <input className="settings-input" type="date" value={selectedAssignment.due_at ? new Date(selectedAssignment.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(selectedAssignment.id, event.target.value)} />
               </label>
@@ -2818,6 +2819,7 @@ export default function App() {
                 <option value="submitted">Submitted</option>
                 <option value="completed">Completed</option>
               </select>
+                </>
               ) : <p className="muted">Deadlines and assessment status are maintained by the StudyMate managers.</p>}
             </div>
           </section>
