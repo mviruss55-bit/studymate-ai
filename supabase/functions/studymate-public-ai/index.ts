@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-ai:" + forwarded));
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
   const quotaClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: allowed, error: quotaError } = await quotaClient.rpc("consume_studymate_public_quota", { p_fingerprint: fingerprint, p_limit: 12, p_window_seconds: 3600 });
+  const { data: allowed, error: quotaError } = await quotaClient.rpc("consume_studymate_public_quota", { p_fingerprint: fingerprint, p_limit: 40, p_window_seconds: 3600 });
   if (quotaError) return json({ error: "The public AI usage guard is temporarily unavailable. Please try again later." }, 503);
   if (allowed !== true) return json({ error: "This network has reached its StudyMate AI limit for this hour. Please try again later." }, 429);
   const length = Number(req.headers.get("content-length") || "0");
@@ -110,39 +110,67 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
-  const controller = new AbortController();
-  const requestTimeout = setTimeout(() => controller.abort(), 55000);
-  try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal,
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const providerMessage = result?.error?.message || "Gemini could not complete this request.";
-      const status = response.status === 429 ? 429 : response.status === 400 ? 400 : 502;
-      return json({
-        error: response.status === 429
-          ? "Gemini's free usage limit has been reached or is unavailable for this project. Check your Google AI Studio rate limits and try again later."
-          : providerMessage,
-      }, status);
+  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  let lastProviderMessage = "Gemini is temporarily unavailable.";
+  let lastProviderStatus = 503;
+  let lastWasTimeout = false;
+
+  // A short retry plus a second stable model prevents a temporary 503 from
+  // turning into a dead-end for students using the shared classroom.
+  for (const model of modelCandidates) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const requestTimeout = setTimeout(() => controller.abort(), 11500);
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) {
+          const output = extractText(result);
+          if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
+          if (action === "chat") return json({ answer: output, model });
+          try {
+            const guide = JSON.parse(output);
+            return json({ guide, model });
+          } catch {
+            return json({ error: "Gemini returned an incomplete study guide. Please try generating it again." }, 502);
+          }
+        }
+
+        lastProviderMessage = result?.error?.message || "Gemini could not complete this request.";
+        lastProviderStatus = response.status;
+        lastWasTimeout = false;
+
+        // Invalid requests, credentials and permissions will not improve by retrying.
+        if ([400, 401, 403, 404, 422].includes(response.status)) {
+          return json({ error: lastProviderMessage }, response.status);
+        }
+        // Retry transient overloads and rate limits, then move to the fallback model.
+        if (![408, 429, 500, 502, 503, 504].includes(response.status)) {
+          return json({ error: lastProviderMessage }, 502);
+        }
+      } catch (error) {
+        lastWasTimeout = controller.signal.aborted;
+        lastProviderMessage = lastWasTimeout
+          ? "Gemini took too long to respond."
+          : "Unable to reach Gemini right now.";
+        lastProviderStatus = lastWasTimeout ? 504 : 503;
+      } finally {
+        clearTimeout(requestTimeout);
+      }
+
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 650));
     }
-    const output = extractText(result);
-    if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
-    if (action === "chat") return json({ answer: output, model: "gemini-3.5-flash-lite" });
-    try {
-      const guide = JSON.parse(output);
-      return json({ guide, model: "gemini-3.5-flash-lite" });
-    } catch {
-      return json({ error: "Gemini returned an incomplete study guide. Please try generating it again." }, 502);
-    }
-  } catch {
-    return controller.signal.aborted
-      ? json({ error: "Gemini took too long to respond. Please try again in a moment." }, 504)
-      : json({ error: "Unable to reach Gemini right now. Check your connection and try again." }, 502);
-  } finally {
-    clearTimeout(requestTimeout);
   }
+
+  return json({
+    error: "Gemini is temporarily busy. StudyMate automatically tried its backup model, but both are unavailable right now. Please wait about a minute and try again.",
+    detail: lastProviderMessage,
+    retryable: true,
+    timedOut: lastWasTimeout,
+  }, lastProviderStatus === 429 ? 429 : 503);
 });
