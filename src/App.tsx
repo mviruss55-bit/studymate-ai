@@ -3398,21 +3398,6 @@ export default function App() {
                     <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes?.body?.sections?.length)}>
                       {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
                     </button>
-                    <section className="ai-tutor-chat">
-                      <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
-                      <p className="ai-tutor-chat-sub">{selectedStudyNotes?.body?.sections?.length ? 'Ask questions about this course. Your lecturer Master Notes are the main reference, with explanations adapted to your learning preferences.' : 'Ask questions about this course. No Master Notes are available yet, so the tutor will use general subject knowledge and tell you when course-specific material is missing.'}</p>
-                      {aiChatMessages.length > 0 && (
-                        <div className="ai-tutor-messages" aria-live="polite">
-                          {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
-                          {aiChatLoading && <article className="ai-tutor-message assistant"><small>STUDYMATE AI</small><p><RefreshCw size={13} className="spin" /> Thinking…</p></article>}
-                        </div>
-                      )}
-                      {aiChatError && <div className="ai-study-error" role="alert"><p>{aiChatError}</p><button type="button" className="secondary-button" onClick={() => void sendAiChatMessage()} disabled={aiChatLoading || !aiChatInput.trim()}>Retry question</button></div>}
-                      <div className="ai-tutor-composer">
-                        <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
-                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <Send size={14} aria-hidden="true" /></button>
-                      </div>
-                    </section>
                     {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
                     {aiStudyGuide && (
                       <div className="ai-study-guide" aria-live="polite">
