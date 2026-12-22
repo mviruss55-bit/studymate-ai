@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "studymate-mini-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-22",
+  "ai": { "binding": "AI" },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://studymate-ai.mviruss55.workers.dev"
+  },
+  "observability": { "enabled": true }
+}
