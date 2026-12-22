@@ -104,25 +104,29 @@ async function extractStudyText(file: File): Promise<string> {
 
 
 function isAssessmentDocument(title = '', materialType = '', text = ''): boolean {
-  const name = String(title || '').toLowerCase();
+  const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const type = String(materialType || '').toLowerCase();
-  const content = String(text || '').slice(0, 12000).toLowerCase();
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
-  if (/assignment|coursework|course[\s_-]*work|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
-  if (/assignment brief|assignment task|assignment question|assignment & presentation|assignment and presentation|assessment brief|assessment task|coursework brief|course[\s_-]*work|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
-  if (/assignment brief|past paper|assessment|coursework|submission|answer guide|exam/.test(type)) return true;
-  return false;
+  const content = String(text || '').slice(0, 16000).toLowerCase();
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assessment task|submission form|answer.?guide|answer.?sheet/.test(name)) return true;
+  if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
+  const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
+  const examHeading = /(?:^|\n)\s*(?:examination|exam|test|quiz)\s*(?:paper|questions|\d+)?\s*(?:\n|:)/i.test(content.slice(0, 7000));
+  const instructionCluster = /submission deadline|date of submission|word count.{0,40}(?:assignment|report)|you are required to (?:submit|prepare|write|develop)|assessment criteria|marking rubric/.test(content.slice(0, 9000));
+  return assessmentHeading || examHeading || (instructionCluster && /assignment|assessment|coursework|submission/.test(content.slice(0, 9000)));
 }
 
 function detectMaterialType(fileName: string, text = ''): string {
-  const name = fileName.toLowerCase();
+  const name = fileName.toLowerCase().replace(/[_-]+/g, ' ');
   const content = text.slice(0, 30000).toLowerCase();
-  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
+  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper|examination paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
+  if (/\b(notes?|lecture notes?|class notes?|study notes?|degree notes?)\b/.test(name)) return 'Lecture notes';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
+  if (/lecture|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
-  if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   return 'Reading material';
 }
+
+function detectAssignmentKind(
 function detectAssignmentKind(title = '', description = ''): string {
   const titleValue = title.toLowerCase();
   // A component's own title is more reliable than a brief description that may list several tasks.
@@ -180,19 +184,17 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
 }
 
 function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
-  // Master Notes are reserved for lecturer-provided learning notes and
-  // lecture presentations/slides. Assignments, assessments, general readings,
-  // and unclassified uploads belong in their own areas, not Master Notes.
   if (isAssessmentDocument(title, materialType, text)) return false;
   const type = String(materialType || '').trim().toLowerCase();
-  const name = String(title || '').trim().toLowerCase();
-  const isLectureNotes = /^(lecture\s*)?notes?$/.test(type) ||
-    /lecture.?notes?|class.?notes?/.test(name);
-  const isLecturePresentation = /^(lecture\s*)?(slides?|presentation|pptx?)$/.test(type) ||
-    /lecture.?slides?|lecture.?presentation|presentation.?slides?/.test(name);
-  return isLectureNotes || isLecturePresentation;
+  const name = String(title || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  const notesByName = /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?)\b/.test(name);
+  const notesByType = /^(lecture\s*)?notes?$/.test(type);
+  const slidesByType = /^(lecture\s*)?(slides?|presentation|pptx?)$/.test(type);
+  const lectureContent = /lecture objectives|learning objectives|lecture notes|key concepts|learning outcomes|topic overview|chapter summary/.test(String(text || '').slice(0, 30000).toLowerCase());
+  return notesByName || notesByType || slidesByType || lectureContent;
 }
 
+function detectWeekLabel(
 function detectWeekLabel(fileName: string, text = ''): string | null {
   return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
 }
@@ -406,7 +408,7 @@ export default function App() {
       }
 
       const detectedType = detectMaterialType(material.title || '', text);
-      if (detectedType === 'Assignment brief' && material.material_type !== detectedType) {
+      if (material.material_type !== detectedType) {
         const { error } = await supabase.from('course_materials').update({ material_type: detectedType })
           .eq('id', material.id).eq('user_id', targetUserId);
         if (error) throw error;
@@ -637,6 +639,7 @@ export default function App() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
+  const [libraryFolderFilter, setLibraryFolderFilter] = useState<'all' | 'notes' | 'assessments' | 'readings'>('all');
   const [processingStep, setProcessingStep] = useState('');
 
   const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
@@ -873,7 +876,7 @@ export default function App() {
         if (succeeded) completed += 1;
         else failedFiles.push(file.name);
       }
-      setSelectedFiles([]);
+      // Successful files are removed individually; keep failures queued so they can be retried.
       setUploadMessage(failedFiles.length
         ? `Processed ${completed} of ${files.length} documents. Needs attention: ${failedFiles.join(', ')}. Check the messages and retry those files.`
         : files.length > 1
@@ -2163,7 +2166,7 @@ export default function App() {
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
-                    <div><h3>Upload documents</h3><p>Select multiple PDF, DOCX, PPTX or TXT files · 25 MB each. You can also add files in more than one selection.</p></div>
+                    <div><h3>Upload documents</h3><p>Add PDF, DOCX, PPTX or TXT files · 25 MB each. You can add files in repeated selections and upload the whole queue together.</p></div>
                   </div>
                   {courses.length === 0 && !coursesLoading ? (
                     <div className="library-empty-course">
@@ -2195,26 +2198,9 @@ export default function App() {
                             event.target.value = '';
                           }} />
                         </label>
-                        <label className="library-file-picker library-folder-picker">Choose a folder (iPhone-friendly)
-                          <input ref={node => {
-                            if (node) node.setAttribute('webkitdirectory', '');
-                          }} type="file" multiple onChange={event => {
-                            const supported = Array.from(event.target.files || []).filter(file => /\\.(pdf|docx|pptx|txt)$/i.test(file.name));
-                            setSelectedFiles(current => {
-                              const combined = [...current];
-                              for (const file of supported) {
-                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
-                                if (!exists) combined.push(file);
-                              }
-                              return combined;
-                            });
-                            if (supported.length) setUploadMessage(`${supported.length} supported document${supported.length === 1 ? '' : 's'} added from the folder.`);
-                            else setUploadMessage('No supported PDF, DOCX, PPTX or TXT files were found in that folder.');
-                            event.target.value = '';
-                          }} />
-                        </label>
+
                       </div>
-                      <p className="muted">On iPhone Safari, choose the folder containing your documents to add all supported files together. Other file types are ignored.</p>
+                      <p className="muted">If Safari only allows one file per picker action, tap Add documents again. Each selection is added to the same batch; existing queued files stay there.</p>
                       {selectedFiles.length > 0 && (
                         <div className="library-selected-files">
                           <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
@@ -2248,10 +2234,23 @@ export default function App() {
                 {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
                   <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first lecture document to start building your personal study library.</p></div>
                 )}
+                <div className="library-folder-tabs" aria-label="Document folders">
+                  <button type="button" className={libraryFolderFilter === 'all' ? 'active' : ''} onClick={() => setLibraryFolderFilter('all')}>All documents ({libraryMaterials.length})</button>
+                  <button type="button" className={libraryFolderFilter === 'notes' ? 'active' : ''} onClick={() => setLibraryFolderFilter('notes')}>Lecture notes ({libraryMaterials.filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '')).length})</button>
+                  <button type="button" className={libraryFolderFilter === 'assessments' ? 'active' : ''} onClick={() => setLibraryFolderFilter('assessments')}>Assignments &amp; assessments ({libraryMaterials.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
+                  <button type="button" className={libraryFolderFilter === 'readings' ? 'active' : ''} onClick={() => setLibraryFolderFilter('readings')}>Other materials ({libraryMaterials.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
+                </div>
                 <div className="gridcards">
                   {libraryMaterials.filter(item => {
                     const term = librarySearch.trim().toLowerCase();
-                    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+                    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
+                    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
+                    const inFolder = libraryFolderFilter === 'all' ||
+                      (libraryFolderFilter === 'notes' && isNotes) ||
+                      (libraryFolderFilter === 'assessments' && isAssessment) ||
+                      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
+                    const matchesSearch = !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+                    return inFolder && matchesSearch;
                   }).sort((a, b) =>
                     compareStudyOrder(a.courses?.title, b.courses?.title)
                     || compareStudyOrder(a.week_label || a.title, b.week_label || b.title)
