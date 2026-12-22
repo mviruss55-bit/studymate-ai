@@ -4291,7 +4291,7 @@ export default function App() {
                       { icon: BookOpen, title: 'Writing & structure', prompt: 'Guide me through academic writing, paragraph structure, critical analysis and a clear introduction and conclusion. Keep the work original and explain improvements.' },
                       { icon: GraduationCap, title: 'Referencing & citations', prompt: 'Help me apply APA 7 referencing and in-text citations. Check the details I provide and never invent publication details or references.' },
                       { icon: Sparkles, title: 'Presentation support', prompt: 'Help me turn my assignment topic into a clear presentation outline with slide-by-slide content and speaker notes.' }
-                    ].map(tool => <button type="button" className="assignment-help-tool" key={tool.title} onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatMessages([]); setAiChatInput(tool.prompt); setAiChatError(''); setAiChatBubbleOpen(true); }}>
+                    ].map(tool => <button type="button" className="assignment-help-tool" key={tool.title} onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id);  setAiChatInput(tool.prompt); setAiChatError(''); setAiChatBubbleOpen(true); }}>
                       <span className="assignment-help-tool-icon"><tool.icon size={18} /></span>
                       <span><strong>{tool.title}</strong><small>Get step-by-step AI guidance</small></span>
                       <ChevronRight size={16} />
@@ -4309,7 +4309,7 @@ export default function App() {
                   </div>
                   <div className="assignment-help-ai">
                     <div><Sparkles size={18} /><span><strong>StudyMate AI assignment coach</strong><small>Get help understanding tasks, planning, drafting, research and checking your work.</small></span></div>
-                    <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatMessages([]); setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
+                    <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id);  setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
                   </div>
                 </section>
               </>
@@ -4929,7 +4929,7 @@ export default function App() {
                     setAiStudyGuide(null);
                     setAiStudyError('');
                     resetAiQuiz();
-                    setAiChatMessages([]);
+                    
                     setAiChatInput('');
                     setAiChatError('');
                   }}>
