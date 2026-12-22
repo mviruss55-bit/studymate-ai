@@ -4364,3 +4364,18 @@ body.dark {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Theme is applied on the app root, not the document body. */
+.app.dark {
+  color: #e7edf8;
+  background:
+    radial-gradient(ellipse at 12% -8%,rgba(65,94,148,.28),transparent 42%),
+    radial-gradient(ellipse at 96% 34%,rgba(43,105,112,.18),transparent 37%),
+    #101827;
+}
+.app.dark .content { color: #e7edf8; }
+.app.dark .sectionhead p,
+.app.dark .authcard p,
+.app.dark .tile p,
+.app.dark .muted,
+.app.dark .sub { color: #aab8cc; }
