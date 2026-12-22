@@ -121,9 +121,13 @@ function streamGeminiText(
       }
     },
     async cancel(reason) {
-      try { await reader.cancel(reason); } catch { /* Provider stream may already be closed. */ }
-      abortUpstream();
+      // Abort the provider before awaiting its reader cancellation. Reversing
+      // this order can leave an open upstream fetch waiting on itself when a
+      // client closes the chat or stops reading a partial response.
+      if (closed) return;
       closed = true;
+      abortUpstream();
+      try { await reader.cancel(reason); } catch { /* Provider stream may already be closed. */ }
     },
   });
 }
