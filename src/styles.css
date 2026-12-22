@@ -5093,3 +5093,18 @@ body.dark {
   .library-week-folder { padding:9px; }
   .library-file-meta span { font-size:8px; }
 }
+
+
+.ai-study-quiz{margin:14px 0;padding:15px;border:1px solid rgba(103,137,190,.22);border-radius:16px;background:linear-gradient(145deg,rgba(237,244,255,.72),rgba(255,255,255,.72))}
+.ai-quiz-card>small{display:block;margin-bottom:8px;color:#7c8da7;font:800 9px 'DM Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.ai-quiz-card>p{margin:0 0 12px;color:#344f73;font:750 13px/1.65 'DM Sans',sans-serif}
+.ai-quiz-answer{margin:12px 0;padding:12px;border-radius:12px;background:rgba(85,132,205,.09)}
+.ai-quiz-answer strong{display:block;margin-bottom:6px;color:#456b9f;font:800 10px 'DM Sans',sans-serif}
+.ai-quiz-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ai-quiz-result{display:grid;gap:9px}
+.ai-quiz-result p{margin:0}
+.ai-quiz-result strong{color:#3e6398;font:800 15px Manrope,sans-serif}
+.dark .ai-study-quiz{border-color:rgba(255,255,255,.13);background:rgba(255,255,255,.045)}
+.dark .ai-quiz-card>p,.dark .ai-quiz-result strong{color:#e5efff}
+.dark .ai-quiz-answer{background:rgba(255,255,255,.06)}
+.dark .ai-quiz-answer strong{color:#a9c6f2}
