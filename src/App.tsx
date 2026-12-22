@@ -401,7 +401,7 @@ export default function App() {
 
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
-  const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? null;
+  const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
 
   // Restore and monitor the Supabase login session.
   useEffect(() => {
@@ -1321,18 +1321,19 @@ export default function App() {
                       <p>{allAssignments.length === 0 ? 'Add an assignment or upload an assignment brief to see your deadlines here.' : 'You are all caught up. No upcoming deadlines.'}</p>
                     )}
                     {!workspaceLoading && upcomingReminders.slice(0, 2).map(item => (
-                      <div className="reminder-glance-item" key={item.id}>
+                      <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
                         <span className="reminder-dot" />
                         <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
-                      </div>
+                        <span className="reminder-open-arrow" aria-hidden="true">↗</span>
+                      </button>
                     ))}
                   </div>
                   <div className="reminders-expanded-list">
                     {upcomingReminders.slice(2).map(item => (
-                      <div className="reminder-expanded-item" key={item.id}>
+                      <button type="button" className="reminder-expanded-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
                         <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                        <span>{formatDate(item.due_at)}</span>
-                      </div>
+                        <span>{formatDate(item.due_at)} ↗</span>
+                      </button>
                     ))}
                     {upcomingReminders.length > 0 && <button type="button" className="reminders-view-all" onClick={() => navigate('Assignments')}>View all assignments <span>→</span></button>}
                   </div>
@@ -1552,17 +1553,12 @@ export default function App() {
                     )}
 
                     {assignments.map(item => (
-                      <article className="tile glass-hover" key={item.id}>
-                        <h3>{item.title}</h3>
-                        <p>{item.description || 'No description available.'}</p>
-                        <small className="muted">
-                          <Clock size={13} /> Due: {formatDate(item.due_at)}
-                        </small>
-                        <label className="settings-label">Set / correct deadline
-                          <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
-                        </label>
-                        <span className="pill">{item.status}</span>
-                      </article>
+                      <button type="button" className="tile glass-hover course-assignment-card" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
+                        <span className="course-assignment-card-heading"><h3>{item.title}</h3><span aria-hidden="true">↗</span></span>
+                        <p>{item.description || 'Open to view assignment details.'}</p>
+                        <small className="muted"><Clock size={13} /> Due: {formatDate(item.due_at)}</small>
+                        <span className="pill">{item.status || 'Not started'}</span>
+                      </button>
                     ))}
                   </div>
                 )}
