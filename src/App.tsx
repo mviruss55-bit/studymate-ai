@@ -2561,7 +2561,8 @@ export default function App() {
       due.setHours(0, 0, 0, 0);
       const overdueWindowStart = new Date(reminderToday);
       overdueWindowStart.setDate(overdueWindowStart.getDate() - 10);
-      return Number.isFinite(due.getTime()) && due < reminderToday && due >= overdueWindowStart;
+      // Keep an assessment overdue from its due date through 10 days after it.
+      return Number.isFinite(due.getTime()) && due <= reminderToday && due >= overdueWindowStart;
     }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
     const toSubmit = eligible.filter(item => {
       if (!item.due_at) return true;
@@ -2569,6 +2570,7 @@ export default function App() {
       due.setHours(0, 0, 0, 0);
       const overdueWindowStart = new Date(reminderToday);
       overdueWindowStart.setDate(overdueWindowStart.getDate() - 10);
+      // Move an unsubmitted assessment to pending submission only after its 10-day overdue period.
       return Number.isFinite(due.getTime()) && (due > reminderWindowEnd || due < overdueWindowStart);
     }).sort((a, b) => (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : a.due_at ? -1 : b.due_at ? 1 : String(a.title).localeCompare(String(b.title))));
     return { upcomingReminders: upcoming, overdueReminders: overdue, toSubmitReminders: toSubmit };
@@ -2722,8 +2724,12 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>30-day advance alerts, overdue work and assessments awaiting submission</small>
-                      <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications} disabled={deadlineNotificationPermission === 'granted'}>{deadlineNotificationPermission === 'granted' ? 'Notifications enabled' : 'Enable 30-day alerts'}</button>
+                      <small>30-day deadline tracking is on by default, with a 10-day overdue period.</small>
+                      {deadlineNotificationPermission !== 'granted' ? (
+                        <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications}>Allow browser notifications</button>
+                      ) : (
+                        <span className="reminder-notification-enabled" role="status">Browser notifications enabled</span>
+                      )}
                     </span>
                   </div>
                   {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
@@ -2736,14 +2742,14 @@ export default function App() {
                       <span>Overdue</span><b>{overdueReminders.length}</b>
                     </button>
                     <button type="button" className={`reminders-category-button${reminderView === 'to-submit' ? ' active' : ''}`} aria-expanded={reminderView === 'to-submit'} onClick={() => setReminderView(current => current === 'to-submit' ? null : 'to-submit')}>
-                      <span>Pending submission</span><b>{toSubmitReminders.length}</b>
+                      <span>Submission status to verify</span><b>{toSubmitReminders.length}</b>
                     </button>
                   </div>
                   {reminderView && (
                     <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 30 days' : reminderView === 'overdue' ? 'Overdue within the last 10 days' : 'Pending submission · due later, no date set or overdue for more than 10 days'}</div>
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 30 days' : reminderView === 'overdue' ? 'Due today or within 10 days after the deadline' : 'Submission status to verify · due later, no date set or overdue for more than 10 days'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 30 days.' : reminderView === 'overdue' ? 'No assessments became overdue within the last 10 days.' : 'There are no outstanding assessments awaiting submission.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 30 days.' : reminderView === 'overdue' ? 'No assessments are due today or within the 10-day overdue period.' : 'There are no assessments requiring submission-status verification.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
@@ -2752,6 +2758,7 @@ export default function App() {
                             <small>{item.courses?.title || 'Course'} · {detectAssignmentKind(item.title || '', item.description || '')}</small>
                           </div>
                           <span className="reminder-detail-date">{formatDate(item.due_at)}</span>
+                          {reminderView === 'to-submit' && <small className="reminder-submission-prompt">Please verify whether this assessment has already been submitted.</small>}
                         </div>
                       ))}
                     </div>
