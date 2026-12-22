@@ -3814,7 +3814,20 @@ export default function App() {
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}`} aria-label="Main navigation" data-glass-version="2">
+      <nav
+        className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}`}
+        aria-label="Main navigation"
+        data-glass-version="3"
+        onPointerMove={event => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          event.currentTarget.style.setProperty('--glass-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
+          event.currentTarget.style.setProperty('--glass-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
+        }}
+        onPointerLeave={event => {
+          event.currentTarget.style.setProperty('--glass-x', '50%');
+          event.currentTarget.style.setProperty('--glass-y', '0%');
+        }}
+      >
         <span className="nav-glider" aria-hidden="true" />
         {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
           <button
