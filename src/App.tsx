@@ -1384,6 +1384,7 @@ export default function App() {
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
+  const aiChatStickToBottomRef = useRef(true);
   useEffect(() => {
     const supported = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
     setAiVoiceSupported(supported);
@@ -1473,9 +1474,15 @@ export default function App() {
   }, [aiChatInput]);
   useEffect(() => {
     const panel = aiChatMessagesRef.current;
-    if (!panel) return;
-    // Avoid a new smooth-scroll animation on every streamed token.
-    panel.scrollTo({ top: panel.scrollHeight, behavior: aiChatLoading ? 'auto' : 'smooth' });
+    if (!panel || !aiChatStickToBottomRef.current) return;
+    // Batch scroll updates to the next paint. Never fight a student who has
+    // scrolled up to read an earlier part of a long answer.
+    const frame = window.requestAnimationFrame(() => {
+      if (aiChatStickToBottomRef.current && panel.isConnected) {
+        panel.scrollTop = panel.scrollHeight;
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [aiChatMessages, aiChatLoading, aiChatError]);
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
@@ -2872,6 +2879,8 @@ export default function App() {
         action: 'chat',
         courseTitle: isQuickGreeting ? '' : (selectedStudyCourse?.title || selectedCourse?.title || ''),
         courseCode: isQuickGreeting ? '' : (selectedStudyCourse?.course_code || selectedCourse?.course_code || ''),
+        courseId: isQuickGreeting ? '' : (selectedStudyCourse?.id || selectedCourse?.id || ''),
+        userId: isQuickGreeting ? '' : (userId || ''),
         sections: isQuickGreeting ? [] : (selectedStudyNotes?.body?.sections || []),
         studentPreferences: isQuickGreeting ? {} : studyPreferences,
         message: question,
@@ -4335,7 +4344,15 @@ export default function App() {
                   <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
-                <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
+                <div
+                  ref={aiChatMessagesRef}
+                  className="floating-ai-chat-messages"
+                  aria-live="polite"
+                  onScroll={event => {
+                    const panel = event.currentTarget;
+                    aiChatStickToBottomRef.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 140;
+                  }}
+                >
                   {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
                       <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><MessageCircle size={34} strokeWidth={1.8} /></span></div>
