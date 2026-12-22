@@ -3,7 +3,19 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   STUDYMATE_INTERNAL_KEY: string;
 }
-const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const MODEL = "@cf/qwen/qwen3.8-27b";
+
+function classifyReasoning(messages: Array<{ role: string; content: string }>) {
+  const latestQuestion = [...messages].reverse().find(message => message.role === "user")?.content || "";
+  const greeting = /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you)[!.?\s]*$/i.test(latestQuestion.trim());
+  const complex = /\b(assignment|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|report|rubric|word count|multi-step|step by step|proof|justify|derive)\b/i.test(latestQuestion);
+  return {
+    greeting,
+    complex,
+    reasoning_effort: greeting ? "low" : complex ? "xhigh" : "medium",
+    max_completion_tokens: greeting ? 420 : complex ? 4200 : 2200,
+  };
+}
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -45,10 +57,23 @@ export default {
       if (content) messages.push({ role: item.role === "model" ? "assistant" : "user", content });
     }
     try {
-      const result = await env.AI.run(MODEL, { messages, max_tokens: action === "chat" ? 2600 : 6000, ...(action === "study_guide" ? { response_format: { type: "json_object" } } : {}) });
-      const output = typeof result?.response === "string" ? result.response : "";
-      if (!output.trim()) return Response.json({ error: "Cloudflare AI returned an empty response." }, { status: 502 });
-      if (action === "chat") return Response.json({ answer: output, model: MODEL });
+      const reasoning = action === "chat"
+        ? classifyReasoning(messages)
+        : { reasoning_effort: "medium", max_completion_tokens: 6000 };
+      const result = await env.AI.run(MODEL, {
+        messages,
+        max_completion_tokens: reasoning.max_completion_tokens,
+        reasoning_effort: reasoning.reasoning_effort,
+        temperature: 0.2,
+        ...(action === "study_guide" ? { response_format: { type: "json_object" } } : {}),
+      });
+      const output = typeof result?.response === "string"
+        ? result.response
+        : typeof result?.choices?.[0]?.message?.content === "string"
+          ? result.choices[0].message.content
+          : "";
+      if (!output.trim()) return Response.json({ error: "Cloudflare AI returned an empty answer." }, { status: 502 });
+      if (action === "chat") return Response.json({ answer: output, model: MODEL, reasoning: reasoning.reasoning_effort });
       try { return Response.json({ guide: JSON.parse(output), model: MODEL }); }
       catch { return Response.json({ error: "Cloudflare AI returned invalid study-guide JSON." }, { status: 502 }); }
     } catch (error) {
