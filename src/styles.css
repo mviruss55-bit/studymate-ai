@@ -3669,3 +3669,39 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   html:focus-within { scroll-behavior: auto; }
 }
+
+
+/* Assessment categories: keep reports, presentations and exams clearly separated. */
+.assignment-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.assignment-category-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.assignment-category-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.assignment-category-heading span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-muted, rgba(120, 130, 150, .12));
+  font-size: .75rem;
+  font-weight: 700;
+}
+.assignment-category-group .gridcards {
+  width: 100%;
+}
