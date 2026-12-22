@@ -953,7 +953,7 @@ export default function App() {
     let cancelled = false;
     supabase.rpc('is_studymate_manager').then(({ data, error }) => {
       if (!cancelled) setIsManager(!error && data === true);
-    }).catch(() => { if (!cancelled) setIsManager(false); });
+    }, () => { if (!cancelled) setIsManager(false); });
     return () => { cancelled = true; };
   }, [session, userId]);
 
