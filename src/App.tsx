@@ -633,7 +633,7 @@ export default function App() {
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [uploadCourseId, setUploadCourseId] = useState('');
   const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
@@ -857,7 +857,7 @@ export default function App() {
 
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const files = Array.from(uploadFileInputRef.current?.files || []);
+    const files = [...selectedFiles];
     if (!files.length || uploadingFile) return;
     setUploadingFile(true);
     setUploadMessage('');
@@ -873,7 +873,7 @@ export default function App() {
         if (succeeded) completed += 1;
         else failedFiles.push(file.name);
       }
-      setSelectedFile(null);
+      setSelectedFiles([]);
       setUploadMessage(failedFiles.length
         ? `Processed ${completed} of ${files.length} documents. Needs attention: ${failedFiles.join(', ')}. Check the messages and retry those files.`
         : files.length > 1
@@ -943,7 +943,7 @@ export default function App() {
       if (duplicateError) throw duplicateError;
       if (duplicate) {
         await reconcileWorkspaceData(userId);
-        setSelectedFile(null);
+        setSelectedFiles(current => current.filter(item => item !== file));
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
@@ -1057,7 +1057,7 @@ export default function App() {
       }).eq('id', material.id).eq('user_id', userId);
       if (completionError) throw completionError;
 
-      setSelectedFile(null);
+      setSelectedFiles(current => current.filter(item => item !== file));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
@@ -2163,7 +2163,7 @@ export default function App() {
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
-                    <div><h3>Upload documents</h3><p>Select multiple PDF, DOCX, PPTX or TXT files · up to 25 MB each</p></div>
+                    <div><h3>Upload documents</h3><p>Select multiple PDF, DOCX, PPTX or TXT files · 25 MB each. You can also add files in more than one selection.</p></div>
                   </div>
                   {courses.length === 0 && !coursesLoading ? (
                     <div className="library-empty-course">
@@ -2179,19 +2179,28 @@ export default function App() {
                         </select>
                       </label>
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
-                      <label className="library-file-picker">Choose documents
+                      <label className="library-file-picker">Choose documents (you can select multiple)
                         <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
-                          const files = Array.from(event.target.files || []);
-                          setSelectedFile(files[0] ?? null);
-                          setUploadMessage(files.length
-                            ? files.length === 1
-                              ? '1 document selected. StudyMate will identify and organise it automatically.'
-                              : `${files.length} documents selected. StudyMate will process them one by one and organise each automatically.`
-                            : '');
-                        }} required />
+                          const picked = Array.from(event.target.files || []);
+                          setSelectedFiles(current => {
+                            const combined = [...current];
+                            for (const file of picked) {
+                              const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                              if (!exists) combined.push(file);
+                            }
+                            return combined;
+                          });
+                          if (picked.length) setUploadMessage(`${picked.length} selected in this batch. You can choose more documents before uploading.`);
+                          event.target.value = '';
+                        }} />
                       </label>
-                      {selectedFile && <p className="library-selected-file"><FileText size={15} /> {uploadFileInputRef.current?.files?.length > 1 ? `${uploadFileInputRef.current.files.length} documents selected` : `${selectedFile.name} · ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`}</p>}
-                      <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile}>
+                      {selectedFiles.length > 0 && (
+                        <div className="library-selected-files">
+                          <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
+                          <ul>{selectedFiles.map((file, index) => <li key={file.name + file.size + file.lastModified}>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB <button type="button" className="secondary-button" disabled={uploadingFile} onClick={() => setSelectedFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>
+                        </div>
+                      )}
+                      <button type="submit" className="primary-button" disabled={uploadingFile || selectedFiles.length === 0}>
                         {uploadingFile ? <><RefreshCw size={16} className="spin" /> Processing documents…</> : <><UploadCloud size={16} /> Upload to library</>}
                       </button>
                     </form>
