@@ -3398,3 +3398,96 @@ select:focus-visible {
   .assignment-modal-header { padding: 19px 18px 15px; }
   .assignment-modal-body { padding: 17px 18px 22px; }
 }
+
+
+/* Full-screen assignment and reminder details: use the entire viewport on every device. */
+.assignment-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: var(--surface, #fff) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.assignment-modal {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.assignment-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: max(20px, env(safe-area-inset-top, 20px)) clamp(20px, 5vw, 64px) 18px;
+  background: var(--surface, #fff);
+}
+.assignment-modal-body {
+  width: min(100%, 900px);
+  box-sizing: border-box;
+  align-content: start;
+  margin: 0 auto;
+  padding: 28px clamp(20px, 5vw, 64px) 48px;
+}
+.course-assignment-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  min-height: 150px;
+  padding: 22px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.course-assignment-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.course-assignment-card-heading h3 { margin: 0; }
+.course-assignment-card-heading > span { color: #5578bd; font-size: 20px; }
+.reminder-open-button {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.reminder-glance-item.reminder-open-button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+}
+.reminder-open-arrow { margin-left: auto; color: #5578bd; }
+.reminder-expanded-item.reminder-open-button {
+  border: 0;
+  background: transparent;
+  padding: 12px 0;
+}
+.dark .assignment-modal-backdrop { background: #172438 !important; }
+.dark .assignment-modal-header { background: #172438; }
+@media (max-width: 700px) {
+  .assignment-modal-header { padding-left: 18px; padding-right: 18px; }
+  .assignment-modal-body { padding: 22px 18px 36px; }
+}
