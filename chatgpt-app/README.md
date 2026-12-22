@@ -1,6 +1,6 @@
 # StudyMate AI — ChatGPT app
 
-Status: implementation scaffold committed on `feature/chatgpt-mcp-app`. It is not deployed or published yet.
+Status: the ChatGPT app scaffold is on `feature/chatgpt-mcp-app`; the Supabase MCP function is deployed (version 2). The branch is still a draft PR and the app is not published.
 
 ## What is implemented in this branch
 
@@ -8,6 +8,7 @@ Status: implementation scaffold committed on `feature/chatgpt-mcp-app`. It is no
 - Supabase OAuth protected-resource middleware and user-scoped Supabase client middleware.
 - Read-only tools: `get_profile`, `get_studymate_overview`, `list_courses`, `list_assessments`, `list_exams`, `search_lecture_materials`, and `get_master_notes`.
 - A React single-page consent screen at `/oauth/consent`, using the existing StudyMate Supabase session.
+- A compact responsive dashboard widget resource (`ui://studymate/dashboard.html`) attached to the overview tool. It shows course, assessment and Master Notes counts, upcoming deadlines, courses, exams and Master Notes.
 - No service-role key, shared student credentials, Moodle token, or user_id tool argument.
 - No write tools.
 
@@ -41,7 +42,7 @@ Do not create or enable a Custom Access Token Hook until the actual OAuth client
 
 ## Deploy sequence
 
-1. Review the feature branch and pass the frontend build.
+1. Review the feature branch and pass the frontend build (the current GitHub Actions build check passed).
 2. Confirm current Supabase OAuth settings and JWT signing algorithm.
 3. Enable Supabase OAuth 2.1 and set Authorization Path to `/oauth/consent`.
 4. Deploy the MCP Edge Function with gateway JWT verification disabled because the function itself performs MCP OAuth authentication. The middleware must remain in place.
@@ -49,11 +50,11 @@ Do not create or enable a Custom Access Token Hook until the actual OAuth client
 6. Test all seven tools with two student accounts, including wrong-audience and expired-token rejection.
 7. Only after these checks pass, configure ChatGPT's public app metadata, privacy policy, terms, publisher identity and submit for review.
 
-Function endpoint after deployment:
+Deployed function endpoint:
 
 `https://jjauutcqysriuqgjtdjt.supabase.co/functions/v1/mcp`
 
-The endpoint is not active yet. Do not add it to ChatGPT until the release gates above pass.
+Supabase reports the function as ACTIVE, version 2, with gateway JWT verification disabled so the MCP OAuth middleware can serve protected-resource discovery and enforce user authentication. The endpoint has not yet completed an end-to-end OAuth/ChatGPT connection test. Do not add it to ChatGPT until the release gates above pass.
 
 ## Known project security item
 
