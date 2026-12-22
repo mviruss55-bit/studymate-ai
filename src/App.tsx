@@ -108,8 +108,8 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
   const type = String(materialType || '').toLowerCase();
   const content = String(text || '').slice(0, 12000).toLowerCase();
   if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
-  if (/assignment|coursework|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
-  if (/assignment brief|assignment task|assignment question|assessment brief|assessment task|coursework brief|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
+  if (/assignment|coursework|course[\s_-]*work|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
+  if (/assignment brief|assignment task|assignment question|assignment & presentation|assignment and presentation|assessment brief|assessment task|coursework brief|course[\s_-]*work|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
   if (/assignment brief|past paper|assessment|coursework|submission|answer guide/.test(type)) return true;
   return false;
 }
@@ -198,42 +198,67 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
   if (matches.length > 1 && matches[0].score === matches[1].score) return { course: null, ambiguous: true };
   return { course: matches[0].course, ambiguous: false };
 }
-function detectExplicitDueDate(text: string): string | null {
-  const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
-  const keyword = '(?:due dates?|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
-  const normalizedText = text.replace(/(\\d{1,2})\\s+(st|nd|rd|th)\\b/gi, '$1$2');
-  const dateValue = '(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})';
-  const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*' + dateValue, 'ig');
-  const matches = Array.from(normalizedText.matchAll(datePattern));
-  if (matches.length !== 1) return null;
-  const keywordIndex = normalizedText.search(new RegExp(keyword, 'i'));
-  const dueContext = keywordIndex >= 0 ? normalizedText.slice(keywordIndex, keywordIndex + 350) : '';
-  const datesNearDeadline = dueContext.match(new RegExp(dateValue, 'ig')) || [];
-  if (datesNearDeadline.length > 1) return null;
-  const match = matches[0];
-  const value = match[1].replace(/(\d)(st|nd|rd|th)/i, '$1').replace(',', '').trim();
+type AssignmentDeadline = { label: string; dueAt: string };
+
+function parseDeadlineDate(rawValue: string): string | null {
+  const value = rawValue.replace(/(\d)(st|nd|rd|th)/i, '$1').replace(/,/g, '').trim();
   let year: number, month: number, day: number;
-  if (/^\d{4}-/.test(value)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     [year, month, day] = value.split('-').map(Number);
-  } else if (/^\d/.test(value)) {
-    const numeric = value.match(/^(\d{1,2})[\\/.-](\d{1,2})[\\/.-](\d{2,4})$/);
+  } else {
+    const numeric = value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+    const dayFirst = value.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i);
+    const monthFirst = value.match(/^([a-z]+)\s+(\d{1,2})\s+(\d{4})$/i);
     if (numeric) {
       day = Number(numeric[1]); month = Number(numeric[2]); year = Number(numeric[3]);
-    } else {
-      const named = value.match(/^(\d{1,2})\s+([a-z]+)\s+(\d{4})$/i);
-      if (!named) return null;
-      day = Number(named[1]); month = new Date(named[2] + ' 1, 2000').getMonth() + 1; year = Number(named[3]);
-    }
-  } else {
-    const named = value.match(/^([a-z]+)\s+(\d{1,2})\s+(\d{4})$/i);
-    if (!named) return null;
-    month = new Date(named[1] + ' 1, 2000').getMonth() + 1; day = Number(named[2]); year = Number(named[3]);
+    } else if (dayFirst) {
+      day = Number(dayFirst[1]); month = new Date(dayFirst[2] + ' 1, 2000').getMonth() + 1; year = Number(dayFirst[3]);
+    } else if (monthFirst) {
+      month = new Date(monthFirst[1] + ' 1, 2000').getMonth() + 1; day = Number(monthFirst[2]); year = Number(monthFirst[3]);
+    } else return null;
   }
   if (year < 100) year += 2000;
-  if (!month || month > 12) return null;
+  if (!month || month > 12 || day < 1 || day > 31) return null;
   const date = new Date(year, month - 1, day, 23, 59, 0);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date.toISOString();
+}
+
+function detectAssignmentDeadlines(text: string): AssignmentDeadline[] {
+  const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
+  const headingPattern = /\b(?:due dates?|assignment due|submission dates?|submission deadline|deadline|submit by|due on|due)\b\s*[:\-]?/i;
+  const heading = headingPattern.exec(text);
+  if (!heading) return [];
+  const start = heading.index + heading[0].length;
+  const windowText = text.slice(start, start + 1400);
+  const datePattern = new RegExp(
+    '\\b(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})\\b',
+    'ig'
+  );
+  const results: AssignmentDeadline[] = [];
+  for (const match of windowText.matchAll(datePattern)) {
+    const raw = match[1];
+    const dueAt = parseDeadlineDate(raw);
+    if (!dueAt) continue;
+    const index = match.index ?? 0;
+    const context = windowText.slice(Math.max(0, index - 100), Math.min(windowText.length, index + raw.length + 100)).toLowerCase();
+    const label = /presentation|presenting|slide deck/.test(context)
+      ? 'Presentation'
+      : /written\s+report|report/.test(context)
+        ? 'Written Report'
+        : /coursework/.test(context)
+          ? 'Coursework'
+          : /quiz|test|examination|exam/.test(context)
+            ? 'Test'
+            : 'Assignment';
+    if (!results.some(item => item.dueAt === dueAt && item.label === label)) results.push({ label, dueAt });
+  }
+  return results;
+}
+
+function detectExplicitDueDate(text: string): string | null {
+  const deadlines = detectAssignmentDeadlines(text);
+  return deadlines.length === 1 ? deadlines[0].dueAt : null;
 }
 
 function buildStudyNotes(text: string, title: string, materialType: string, weekLabel: string | null, sourceMaterialId: string): GeneratedNoteSection {
@@ -575,7 +600,6 @@ export default function App() {
           : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
         return;
       }
-      setUploadCourseId(matchedCourse.id);
       const course = matchedCourse;
       const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
       const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
