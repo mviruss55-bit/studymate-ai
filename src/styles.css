@@ -4985,3 +4985,111 @@ body.dark {
   border-color:rgba(255,255,255,.2);
   box-shadow:0 4px 13px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.16);
 }
+
+
+/* Shared classroom manager sign-in — compact, responsive and separate from student access. */
+.manager-signin-trigger {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:40px; padding:0 13px; border-radius:999px;
+  border:1px solid var(--line,rgba(120,140,170,.22));
+  background:rgba(255,255,255,.58); color:var(--text,#17243a);
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+.manager-signin-trigger:hover { transform:translateY(-1px); }
+.dark .manager-signin-trigger { background:rgba(32,43,63,.68); color:#edf3ff; border-color:rgba(255,255,255,.14); }
+.manager-auth-backdrop {
+  position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
+  padding:20px; background:rgba(10,18,32,.48); backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.manager-auth-card {
+  position:relative; width:min(100%,420px); max-height:min(88dvh,720px); overflow:auto;
+  padding:30px; border-radius:28px; color:var(--text,#17243a);
+  background:rgba(250,252,255,.94); border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 28px 90px rgba(9,22,46,.25);
+}
+.dark .manager-auth-card { color:#edf3ff; background:rgba(24,34,52,.96); border-color:rgba(255,255,255,.12); }
+.manager-auth-close {
+  position:absolute; top:13px; right:15px; width:34px; height:34px;
+  border:0; border-radius:50%; background:rgba(120,140,170,.12);
+  color:inherit; font-size:24px; line-height:1; cursor:pointer;
+}
+.manager-auth-kicker { display:block; color:#6480aa; font-size:10px; font-weight:800; letter-spacing:.16em; }
+.manager-auth-icon {
+  display:grid; place-items:center; width:48px; height:48px; margin:20px 0 14px;
+  border-radius:16px; color:#315fbd; background:linear-gradient(145deg,#e8f0ff,#dbe8ff);
+}
+.manager-auth-card h2 { margin:0 0 8px; font-size:25px; letter-spacing:-.035em; }
+.manager-auth-card > p { margin:0 0 20px; color:var(--muted,#66758c); font-size:13px; line-height:1.6; }
+.manager-auth-form { display:grid; gap:9px; }
+.manager-auth-form label { margin-top:5px; font-size:12px; font-weight:700; }
+.manager-auth-form input {
+  width:100%; min-height:46px; padding:0 13px; border-radius:13px;
+  border:1px solid rgba(120,140,170,.28); background:rgba(255,255,255,.8);
+  color:#17243a; font:inherit; outline:none;
+}
+.dark .manager-auth-form input { color:#f4f7ff; background:rgba(8,15,28,.5); border-color:rgba(255,255,255,.15); }
+.manager-auth-form input:focus { border-color:#6f95dc; box-shadow:0 0 0 3px rgba(88,132,218,.14); }
+.manager-auth-form button {
+  display:flex; align-items:center; justify-content:center; gap:9px; min-height:47px;
+  margin-top:10px; border:0; border-radius:14px; background:#315fbd; color:white;
+  font:inherit; font-weight:750; cursor:pointer;
+}
+.manager-auth-form button:disabled { opacity:.6; cursor:wait; }
+.manager-auth-message { margin:14px 0 0 !important; color:#b34c43 !important; font-size:12px !important; }
+.manager-auth-card > small { display:block; margin-top:17px; color:var(--muted,#718096); font-size:11px; text-align:center; }
+@media (max-width:520px) {
+  .manager-auth-backdrop { padding:12px; align-items:end; }
+  .manager-auth-card { width:100%; padding:26px 22px calc(22px + env(safe-area-inset-bottom)); border-radius:26px 26px 20px 20px; max-height:88dvh; }
+  .manager-signin-trigger { min-height:37px; padding:0 10px; font-size:12px; gap:6px; }
+}
+
+
+/* Course-first document library with naturally ordered weekly folders. */
+.library-course-folders { display:grid; gap:22px; margin-top:18px; }
+.library-course-folder {
+  min-width:0; padding:18px; border:1px solid var(--line,rgba(120,140,170,.18));
+  border-radius:22px; background:rgba(255,255,255,.34);
+}
+.dark .library-course-folder { background:rgba(20,30,48,.38); border-color:rgba(255,255,255,.09); }
+.library-course-folder-header {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:0 2px 15px; border-bottom:1px solid var(--line,rgba(120,140,170,.16));
+}
+.library-course-folder-header h3 {
+  display:flex; align-items:center; gap:9px; margin:5px 0 0;
+  font-size:17px; letter-spacing:-.025em;
+}
+.library-course-folder-header > span {
+  flex:none; padding:6px 10px; border-radius:999px;
+  background:rgba(120,140,170,.11); color:var(--muted,#68768c);
+  font-size:11px; font-weight:700;
+}
+.library-folder-eyebrow { color:var(--muted,#738198); font-size:9px; font-weight:800; letter-spacing:.15em; }
+.library-document-category { margin-top:17px; }
+.library-category-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px;
+}
+.library-category-heading > div { display:flex; align-items:center; gap:8px; }
+.library-category-heading h4 { margin:0; font-size:13px; font-weight:800; }
+.library-category-heading > span {
+  min-width:25px; padding:3px 8px; text-align:center; border-radius:999px;
+  background:rgba(120,140,170,.12); color:var(--muted,#68768c); font-size:10px; font-weight:800;
+}
+.library-week-folder { margin:13px 0 0; padding:12px; border-radius:16px; background:rgba(120,140,170,.055); }
+.library-week-folder h5 { margin:0 0 10px; font-size:12px; font-weight:800; color:var(--muted,#68768c); }
+.library-file-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:2px 0 7px; }
+.library-file-meta span {
+  padding:3px 7px; border-radius:7px; background:rgba(92,126,190,.11);
+  color:var(--muted,#66758c); font-size:9px; font-weight:800; letter-spacing:.035em;
+}
+.library-empty-category { margin:0; padding:10px 2px; color:var(--muted,#738198); font-size:12px; }
+.library-course-folder .gridcards { margin-top:0; }
+.library-course-folder .library-material-card { min-width:0; }
+@media (max-width:640px) {
+  .library-course-folder { padding:13px; border-radius:18px; }
+  .library-course-folder-header h3 { font-size:15px; }
+  .library-week-folder { padding:9px; }
+  .library-file-meta span { font-size:8px; }
+}
