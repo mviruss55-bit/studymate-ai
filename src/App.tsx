@@ -1,10 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import * as mammoth from 'mammoth';
-import JSZip from 'jszip';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
@@ -14,8 +10,6 @@ import {
 } from 'lucide-react';
 
 import { supabase } from './supabase';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 type Page =
   | 'Home'
@@ -182,7 +176,12 @@ async function extractStudyText(file: File): Promise<string> {
   if (extension === 'txt') return (await file.text()).trim();
   const buffer = await file.arrayBuffer();
   if (extension === 'pdf') {
-    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const [{ getDocument, GlobalWorkerOptions }, worker] = await Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    ]);
+    GlobalWorkerOptions.workerSrc = worker.default;
+    const pdf = await getDocument({ data: buffer }).promise;
     const pages: string[] = [];
     const skippedPages: number[] = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -216,10 +215,12 @@ async function extractStudyText(file: File): Promise<string> {
     return extracted;
   }
   if (extension === 'docx') {
+    const mammoth = await import('mammoth');
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
     return result.value.trim();
   }
   if (extension === 'pptx') {
+    const { default: JSZip } = await import('jszip');
     const zip = await JSZip.loadAsync(buffer);
     const paths = Object.keys(zip.files).filter(path => /^ppt\/slides\/slide\d+\.xml$/i.test(path)).sort((a,b) => Number(a.match(/slide(\d+)/i)?.[1] || 0) - Number(b.match(/slide(\d+)/i)?.[1] || 0));
     const slides: string[] = [];
