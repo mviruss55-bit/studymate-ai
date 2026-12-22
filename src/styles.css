@@ -6548,3 +6548,149 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .master-notes-ai-prompt-send { transition:none; }
   .master-notes-ai-typing i { animation:none; }
 }
+
+
+/* Native-feeling Liquid Glass refinement — December 2026 */
+.home-deadline-reminders {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.88);
+  background:
+    radial-gradient(ellipse at 12% -12%, rgba(255,255,255,.98), transparent 52%),
+    radial-gradient(ellipse at 100% 0%, rgba(207,225,255,.42), transparent 42%),
+    linear-gradient(145deg, rgba(255,255,255,.76), rgba(226,237,253,.58));
+  box-shadow:
+    0 18px 46px rgba(44,66,106,.105),
+    0 3px 10px rgba(44,66,106,.045),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(255,255,255,.35);
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  transition: border-color 240ms ease, box-shadow 240ms ease, background 240ms ease;
+}
+.home-deadline-reminders::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 1px 1px auto;
+  height: 44%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255,255,255,.44), transparent);
+  pointer-events: none;
+}
+.home-deadline-reminders > * { position: relative; z-index: 1; }
+.home-deadline-reminders .reminders-panel-icon {
+  color: #315fa8;
+  border: 1px solid rgba(255,255,255,.9);
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(216,231,253,.78));
+  box-shadow: 0 5px 14px rgba(56,88,143,.11), inset 0 1px 0 #fff;
+}
+.home-deadline-reminders .reminders-category-actions { gap: 10px; }
+.home-deadline-reminders .reminders-category-button {
+  min-height: 44px;
+  border-color: rgba(255,255,255,.84);
+  background: rgba(255,255,255,.48);
+  box-shadow: 0 4px 12px rgba(46,69,110,.045), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.home-deadline-reminders .reminders-category-button.active {
+  border-color: rgba(105,145,204,.42);
+  background: linear-gradient(145deg, rgba(232,242,255,.92), rgba(204,222,250,.72));
+  box-shadow: 0 5px 15px rgba(56,91,151,.10), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.home-deadline-reminders .reminders-category-button:focus-visible,
+.master-notes-ai-prompt-send:focus-visible {
+  outline: 3px solid rgba(70,126,207,.48);
+  outline-offset: 3px;
+}
+.home-deadline-reminders .reminders-detail-list {
+  padding: 13px 13px 2px;
+  margin-top: 13px;
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 17px;
+  background: rgba(255,255,255,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.home-deadline-reminders .reminder-detail-item {
+  padding: 11px 2px;
+  border-bottom-color: rgba(116,143,183,.14);
+}
+.home-deadline-reminders .reminder-detail-item:last-child { border-bottom: 0; }
+.master-notes-ai-prompt {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255,255,255,.92);
+  background:
+    radial-gradient(ellipse at 15% -25%, rgba(255,255,255,.98), transparent 58%),
+    linear-gradient(145deg, rgba(250,253,255,.84), rgba(214,230,252,.64));
+  box-shadow:
+    0 15px 36px rgba(42,65,105,.105),
+    0 3px 9px rgba(42,65,105,.04),
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(255,255,255,.3);
+}
+.master-notes-ai-prompt::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -42%;
+  width: 32%;
+  height: 100%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.24), transparent);
+  pointer-events: none;
+  transition: left 700ms cubic-bezier(.2,.8,.2,1);
+}
+.master-notes-ai-actions:hover .master-notes-ai-prompt::after { left: 115%; }
+.master-notes-ai-prompt-send {
+  box-shadow: 0 7px 18px rgba(57,100,177,.23), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.master-notes-ai-prompt-send:hover:not(:disabled) { transform: translateY(-1px) scale(1.025); }
+.master-notes-ai-prompt-send:active:not(:disabled) { transform: scale(.95); }
+.dark .home-deadline-reminders {
+  border-color: rgba(255,255,255,.18);
+  background:
+    radial-gradient(ellipse at 10% -10%, rgba(118,150,201,.17), transparent 54%),
+    linear-gradient(145deg, rgba(39,55,79,.91), rgba(22,36,56,.88));
+  box-shadow: 0 18px 46px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.13);
+}
+.dark .home-deadline-reminders .reminders-panel-icon {
+  color: #d9e7ff;
+  border-color: rgba(255,255,255,.15);
+  background: linear-gradient(145deg, rgba(115,148,200,.3), rgba(65,91,132,.2));
+}
+.dark .home-deadline-reminders .reminders-category-button {
+  border-color: rgba(255,255,255,.13);
+  background: rgba(255,255,255,.055);
+  color: #d9e7ff;
+}
+.dark .home-deadline-reminders .reminders-category-button.active {
+  border-color: rgba(139,176,236,.36);
+  background: rgba(91,132,195,.24);
+}
+.dark .home-deadline-reminders .reminders-detail-list {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(10,22,39,.24);
+}
+.dark .master-notes-ai-prompt {
+  background:
+    radial-gradient(ellipse at 14% -20%, rgba(140,169,216,.17), transparent 58%),
+    linear-gradient(145deg, rgba(42,60,87,.92), rgba(23,39,61,.9));
+}
+@media (max-width: 600px) {
+  .home-deadline-reminders .reminders-category-actions,
+  .home-deadline-reminders .reminders-detail-list {
+    margin-left: 0;
+  }
+  .home-deadline-reminders .reminders-detail-list { padding: 11px 12px 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-deadline-reminders,
+  .home-deadline-reminders .reminders-category-button,
+  .master-notes-ai-prompt::after,
+  .master-notes-ai-prompt-send { transition: none !important; }
+}
