@@ -5838,3 +5838,58 @@ button,input,select,textarea { max-width:100%; }
 @media(min-width:701px) and (max-width:1099px){
   .course-workspace-window{width:calc(100vw - 32px);height:calc(100dvh - 32px);max-height:calc(100dvh - 32px)}
 }
+
+
+/* Course workspace viewport fix: the dialog is portalled to document.body so
+   animated page transforms cannot constrain its fixed positioning. */
+.course-workspace-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1200 !important;
+  display: grid !important;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.course-workspace-window {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+.course-workspace-window-header { flex: 0 0 auto; }
+.course-workspace-window-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px) {
+  .course-workspace-backdrop {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    padding: 0 !important;
+    place-items: stretch !important;
+  }
+  .course-workspace-window {
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+  .course-workspace-window-header {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px !important;
+  }
+  .course-workspace-window-content {
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
