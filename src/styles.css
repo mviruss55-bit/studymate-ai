@@ -9007,7 +9007,6 @@ html, body {
     max-height: min(88dvh,var(--studymate-visual-height,100dvh)) !important;
     min-height: min(40dvh,320px);
     border-radius: 32px 32px 0 0 !important;
-    transform: none !important;
     animation: smChatSheetIn 460ms var(--sm-ease-spring) both !important;
   }
   .sm-chat-sheet .floating-ai-chat-messages {
@@ -9031,3 +9030,8 @@ html, body {
 @media (prefers-reduced-transparency: reduce) {
   .sm-chat-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+
+/* Keep the scrim above the floating dock and the chat sheet above the scrim. */
+.sm-chat-backdrop { z-index: 1400 !important; }
+.sm-chat-sheet { z-index: 1410 !important; }
