@@ -724,7 +724,13 @@ export default function App() {
       const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
       const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
       const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
-      const detectedDueAt = detectedMaterialType === 'Assignment brief' ? detectExplicitDueDate(extractedText) : null;
+      const detectedDeadlines = detectedMaterialType === 'Assignment brief'
+        ? detectAssignmentDeadlines(extractedText).sort((a, b) => {
+            const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : 3;
+            return rank(a) - rank(b);
+          })
+        : [];
+      const detectedDueAt = detectedDeadlines[0]?.dueAt || null;
 
       setProcessingStep('Checking for duplicate documents…');
       const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
@@ -798,23 +804,46 @@ export default function App() {
       }
 
       if (isAssessmentDocument(documentTitle, detectedMaterialType, extractedText)) {
-        const assignmentDescription = 'Type: ' + (detectedAssignmentKind || 'Assignment') + '. ' + (detectedDueAt
-          ? 'A possible deadline was found in the uploaded brief. Please verify it against the official document.'
-          : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
+        const primaryDeadline = detectedDeadlines[0] || null;
+        const assignmentTitle = detectedDeadlines.length > 1 && primaryDeadline
+          ? documentTitle + ' — ' + primaryDeadline.label
+          : documentTitle;
+        const assignmentDescription = 'Type: ' + (detectedAssignmentKind || 'Assignment') + '. ' +
+          (detectedDeadlines.length > 1
+            ? 'Separate deadlines were identified for ' + detectedDeadlines.map(item => item.label).join(' and ') + '. Please verify each date against the official brief.'
+            : detectedDueAt
+              ? 'A possible deadline was found in the uploaded brief. Please verify it against the official document.'
+              : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
         const { data: existingAssignment, error: assignmentReadError } = await supabase.from('assignments')
-          .select('id').eq('user_id', userId).eq('source_material_id', material.id).maybeSingle();
+          .select('id, due_at').eq('user_id', userId).eq('source_material_id', material.id).maybeSingle();
         if (assignmentReadError) throw assignmentReadError;
         if (existingAssignment) {
           const { error: assignmentUpdateError } = await supabase.from('assignments').update({
-            title: documentTitle, description: assignmentDescription
+            title: assignmentTitle,
+            description: assignmentDescription,
+            ...(!existingAssignment.due_at && detectedDueAt ? { due_at: detectedDueAt } : {})
           }).eq('id', existingAssignment.id).eq('user_id', userId);
           if (assignmentUpdateError) throw assignmentUpdateError;
         } else {
           const { error: assignmentInsertError } = await supabase.from('assignments').insert({
             user_id: userId, course_id: course.id, source_material_id: material.id,
-            title: documentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
+            title: assignmentTitle, description: assignmentDescription, due_at: detectedDueAt, status: 'not_started'
           });
           if (assignmentInsertError) throw assignmentInsertError;
+        }
+        for (const component of detectedDeadlines.slice(1)) {
+          const componentTitle = documentTitle + ' — ' + component.label;
+          const { data: componentExists, error: componentReadError } = await supabase.from('assignments')
+            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('title', componentTitle).maybeSingle();
+          if (componentReadError) throw componentReadError;
+          if (componentExists) continue;
+          const { error: componentInsertError } = await supabase.from('assignments').insert({
+            user_id: userId, course_id: course.id, source_material_id: null,
+            title: componentTitle,
+            description: 'Separate ' + component.label.toLowerCase() + ' deadline extracted from the original uploaded brief. Open the original brief in Lecture Library to review the full requirements.',
+            due_at: component.dueAt, status: 'not_started'
+          });
+          if (componentInsertError) throw componentInsertError;
         }
       }
 
@@ -825,7 +854,7 @@ export default function App() {
 
       setSelectedFile(null);
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
-        (detectedMaterialType === 'Assignment brief' ? (detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
+        (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify both dates.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
          (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
       setSyncRevision(value => value + 1);
     } catch (error) {
