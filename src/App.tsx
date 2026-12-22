@@ -429,7 +429,23 @@ function isValidPage(value: unknown): value is Page {
 
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => {
+    try {
+      return window.localStorage.getItem('studymate-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  // Keep the student's appearance preference across refreshes without making
+  // storage availability a requirement for the app to load.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('studymate-theme', dark ? 'dark' : 'light');
+    } catch {
+      // Private browsing or storage restrictions should not break the workspace.
+    }
+  }, [dark]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
