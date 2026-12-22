@@ -619,11 +619,18 @@ export default function App() {
       const mergedSections = (noteSection ? [...baseSections, noteSection] : baseSections).sort(compareNoteSections);
       if (mergedSections.length > 0 || existingNotes) {
         const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
-        const { error: noteSaveError } = await supabase.from('master_notes').upsert({
+        const noteValues = {
           user_id: userId, course_id: course.id, title: course.title + ' — Master Notes',
           body: noteBody, revision: (existingNotes?.revision || 0) + 1
-        }, { onConflict: 'user_id,course_id' });
-        if (noteSaveError) throw noteSaveError;
+        };
+        // Use an explicit update/insert path instead of ON CONFLICT. This avoids
+        // relying on PostgREST's conflict-target schema cache during organisation.
+        const noteSaveResult = existingNotes
+          ? await supabase.from('master_notes').update({
+              title: noteValues.title, body: noteValues.body, revision: noteValues.revision
+            }).eq('id', existingNotes.id).eq('user_id', userId)
+          : await supabase.from('master_notes').insert(noteValues);
+        if (noteSaveResult.error) throw noteSaveResult.error;
       }
 
       if (isAssessmentDocument(documentTitle, detectedMaterialType, extractedText)) {
