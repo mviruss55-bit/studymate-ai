@@ -2093,7 +2093,7 @@ export default function App() {
               <>
                 <div className="sectionhead">
                   <div>
-                    <h2>Your enrolled courses</h2>
+                    <h2>Available courses</h2>
                     <p>Choose a course to open its workspace.</p>
                   </div>
 
@@ -2212,7 +2212,7 @@ export default function App() {
                     {assignments.length === 0 && (
                       <div className="authcard">
                         <h3>No assessments yet</h3>
-                        <p>Upload a brief, report, presentation or exam document. StudyMate will identify the course and organise each component.</p>
+                        <p>Assessment briefs, reports, presentations and exam information will appear here when a StudyMate manager uploads them.</p>
                       </div>
                     )}
                     {assignmentCategoryGroups.map(group => {
@@ -2375,7 +2375,7 @@ export default function App() {
                         <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
                     ) : (
-                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
+                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. {isManager ? 'Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology.' : 'A StudyMate manager will add the lecturer materials here.'} Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
                   </div>
                 )}
@@ -2747,7 +2747,7 @@ export default function App() {
                   </>
                 )}
                 {!studyRoomLoading && !studyRoomError && !selectedStudyNotes && (
-                  <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>Upload lecture notes or slides for this course. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.</p><button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button></div>
+                  <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>{isManager ? 'Upload lecture notes or slides in the Lecture Library. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.' : 'A StudyMate manager will add lecture notes and slides here. Assessment briefs remain separate from Master Notes.'}</p>{isManager && <button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button>}</div>
                 )}
               </section>
             )}
