@@ -169,9 +169,9 @@ function detectWeekLabel(fileName: string, text = ''): string | null {
 function detectCourseMatch(fileName: string, text: string, availableCourses: Course[]): { course: Course | null; ambiguous: boolean } {
   const normalize = (value: string) => (' ' + value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ');
   const fileHaystack = normalize(fileName);
-  const textHaystack = normalize(text.slice(0, 20000));
+  // Course identity belongs in the document heading, not in references or examples deep in the brief.
+  const headerHaystack = normalize(text.slice(0, 3000));
   const compactFile = fileHaystack.replace(/[^a-z0-9]+/g, '');
-  const compactText = textHaystack.replace(/[^a-z0-9]+/g, '');
   const knownSubjects = [
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
     { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing'] },
@@ -180,29 +180,20 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
   ];
   const matches = availableCourses.map(course => {
     const title = normalize(course.title).trim();
-    const code = String(course.course_code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     const known = knownSubjects.find(subject =>
       title.includes(subject.title.toLowerCase()) ||
-      code.includes(subject.code.toLowerCase())
+      String(course.course_code || '').toLowerCase().includes(subject.code.toLowerCase())
     );
     const knownCode = known?.code.toLowerCase() || '';
     const exactFileCode = !!knownCode && compactFile.includes(knownCode);
-    const exactTextCode = !!knownCode && compactText.includes(knownCode);
     const exactFileTitle = !!title && fileHaystack.includes(title);
-    const exactTextTitle = !!title && textHaystack.includes(title);
     const knownFileTitle = !!known && known.aliases.some(alias => fileHaystack.includes(normalize(alias)));
-    const knownTextTitle = !!known && known.aliases.some(alias => textHaystack.includes(normalize(alias)));
-    const acronym = course.title.split(/[^a-z0-9]+/i).filter(Boolean).map(word => word[0]).join('').toLowerCase();
-    const exactFileAcronym = acronym.length >= 3 && fileHaystack.includes(' ' + acronym + ' ');
-    const exactTextAcronym = acronym.length >= 3 && textHaystack.includes(' ' + acronym + ' ');
-    const score = exactFileCode ? 200
-      : exactFileTitle || knownFileTitle ? 180
-      : exactTextCode ? 150
-      : exactTextTitle || knownTextTitle ? 130
-      : exactFileAcronym ? 100
-      : exactTextAcronym ? 80
-      : 0;
-    return { course, score };
+    const headerCode = !!knownCode && headerHaystack.replace(/[^a-z0-9]+/g, '').includes(knownCode);
+    const headerTitle = !!title && headerHaystack.includes(title);
+    const knownHeaderTitle = !!known && known.aliases.some(alias => headerHaystack.includes(normalize(alias)));
+    const fileScore = exactFileCode ? 500 : exactFileTitle || knownFileTitle ? 450 : 0;
+    const headerScore = headerCode ? 350 : headerTitle || knownHeaderTitle ? 300 : 0;
+    return { course, score: Math.max(fileScore, headerScore) };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   if (!matches.length) return { course: null, ambiguous: false };
   if (matches.length > 1 && matches[0].score === matches[1].score) return { course: null, ambiguous: true };
@@ -352,24 +343,23 @@ export default function App() {
 
     const courses = coursesResult.data ?? [];
     const materials = materialsResult.data ?? [];
-    const assignmentRows = assignmentsResult.data ?? [];
+    const assignmentRows = [...(assignmentsResult.data ?? [])];
     const notesRows = [...(notesResult.data ?? [])];
     let assignmentsAdded = 0;
     let assignmentsRepaired = 0;
     let coursesCorrected = 0;
     let notesCleaned = 0;
     let notesAdded = 0;
-    let processingRecovered = 0;
 
-    // Re-check course and document classification from the extracted source text.
+    // Re-check course and document classification from reliable title/header evidence.
     for (const material of materials) {
       const text = String(material.content_text || '');
-      const matchedCourse = detectCourseMatch(material.title || '', text, courses).course;
-      if (matchedCourse && matchedCourse.id !== material.course_id) {
-        const { error } = await supabase.from('course_materials').update({ course_id: matchedCourse.id })
+      const courseMatch = detectCourseMatch(material.title || '', text, courses);
+      if (courseMatch.course && courseMatch.course.id !== material.course_id) {
+        const { error } = await supabase.from('course_materials').update({ course_id: courseMatch.course.id })
           .eq('id', material.id).eq('user_id', targetUserId);
         if (error) throw error;
-        material.course_id = matchedCourse.id;
+        material.course_id = courseMatch.course.id;
         coursesCorrected++;
       }
 
@@ -384,101 +374,116 @@ export default function App() {
       if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
 
       const deadlines = detectAssignmentDeadlines(text);
-      const orderedDeadlines = [...deadlines].sort((a, b) => {
-        const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : 3;
-        return rank(a) - rank(b);
-      });
-      const primary = orderedDeadlines[0] || null;
-      const existingAssignment = assignmentRows.find(row => row.source_material_id === material.id);
-      const componentTitle = orderedDeadlines.length > 1 && primary
-        ? material.title + ' — ' + primary.label
-        : material.title;
-      const description = 'Recovered from the original uploaded assignment brief. ' +
-        (orderedDeadlines.length > 1
-          ? 'Separate deadlines were identified for ' + orderedDeadlines.map(item => item.label).join(' and ') + '. Please verify each date against the original brief.'
-          : primary
-            ? 'A possible official deadline was extracted. Please verify it against the original brief.'
-            : 'No unambiguous official deadline was extracted. Open the original brief and enter the confirmed date.');
+      const linkedAssignment = assignmentRows.find(row => row.source_material_id === material.id);
+      const oldDescription = String(linkedAssignment?.description || '');
+      const staleDescription = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
+      const deadlineDescription = deadlines.length
+        ? 'Deadlines were extracted from the original uploaded brief. Please verify each date against the official document.'
+        : 'No unambiguous official deadline was extracted. Open the original brief and enter the confirmed date.';
+      const baseDescription = 'Recovered from the original uploaded assignment brief. ' + deadlineDescription;
 
-      if (existingAssignment) {
-        const oldDescription = String(existingAssignment.description || '');
-        const isOldProcessorMessage = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
-        const shouldFillDeadline = !existingAssignment.due_at && !!primary?.dueAt;
-        const shouldMoveCourse = existingAssignment.course_id !== material.course_id;
-        if (isOldProcessorMessage || shouldFillDeadline || shouldMoveCourse) {
-          const { error } = await supabase.from('assignments').update({
-            course_id: material.course_id,
-            title: isOldProcessorMessage ? componentTitle : existingAssignment.title,
-            description: isOldProcessorMessage ? description : existingAssignment.description,
-            ...(shouldFillDeadline ? { due_at: primary?.dueAt } : {})
-          }).eq('id', existingAssignment.id).eq('user_id', targetUserId);
-          if (error) throw error;
-          existingAssignment.course_id = material.course_id;
-          assignmentsRepaired++;
-        }
-      } else {
-        const { data, error } = await supabase.from('assignments').insert({
-          user_id: targetUserId,
-          course_id: material.course_id,
-          source_material_id: material.id,
-          title: componentTitle,
-          description,
-          due_at: primary?.dueAt || null,
-          status: 'not_started'
-        }).select('id, course_id, source_material_id, title, description, due_at, status').single();
+      if (linkedAssignment && linkedAssignment.course_id !== material.course_id) {
+        const { error } = await supabase.from('assignments').update({ course_id: material.course_id })
+          .eq('id', linkedAssignment.id).eq('user_id', targetUserId);
         if (error) throw error;
-        if (data) assignmentRows.push(data);
-        assignmentsAdded++;
+        linkedAssignment.course_id = material.course_id;
+        assignmentsRepaired++;
+      }
+      if (linkedAssignment && staleDescription) {
+        const { error } = await supabase.from('assignments').update({ description: baseDescription })
+          .eq('id', linkedAssignment.id).eq('user_id', targetUserId);
+        if (error) throw error;
+        linkedAssignment.description = baseDescription;
+        assignmentsRepaired++;
       }
 
-      // One uploaded brief can contain distinct report and presentation deadlines.
-      // Only the first assignment keeps the unique source_material_id; the other
-      // components remain linked by title and the description of the original brief.
-      for (const component of orderedDeadlines.slice(1)) {
-        const componentTitleForRow = material.title + ' — ' + component.label;
-        const existingComponent = assignmentRows.find(row =>
-          String(row.title || '').toLowerCase() === componentTitleForRow.toLowerCase()
+      if (!deadlines.length) {
+        if (!linkedAssignment) {
+          const { data, error } = await supabase.from('assignments').insert({
+            user_id: targetUserId, course_id: material.course_id, source_material_id: material.id,
+            title: material.title, description: baseDescription, due_at: null, status: 'not_started'
+          }).select('id, course_id, source_material_id, title, description, due_at, status').single();
+          if (error) throw error;
+          if (data) assignmentRows.push(data);
+          assignmentsAdded++;
+        }
+        continue;
+      }
+
+      // Match each extracted deadline to an existing assignment by date or task label.
+      // Never rename the source-linked row to a different component or overwrite a saved date.
+      const usedAssignmentIds = new Set<string>();
+      for (const deadline of deadlines) {
+        const dateKey = deadline.dueAt.slice(0, 10);
+        const labelPattern = deadline.label === 'In-class Essay' ? /essay/i
+          : deadline.label === 'Written Report' ? /report/i
+          : deadline.label === 'Presentation' ? /presentation/i
+          : deadline.label === 'Coursework' ? /coursework/i
+          : deadline.label === 'Test' ? /test|quiz|exam/i
+          : /assignment/i;
+        let candidate = assignmentRows.find(row =>
+          row.course_id === material.course_id &&
+          !usedAssignmentIds.has(row.id) &&
+          row.due_at && String(row.due_at).slice(0, 10) === dateKey
         );
-        if (existingComponent) {
-          if (existingComponent.course_id !== material.course_id) {
-            const { error: moveError } = await supabase.from('assignments').update({ course_id: material.course_id })
-              .eq('id', existingComponent.id).eq('user_id', targetUserId);
-            if (moveError) throw moveError;
-            existingComponent.course_id = material.course_id;
+        if (!candidate) {
+          candidate = assignmentRows.find(row =>
+            row.course_id === material.course_id &&
+            !usedAssignmentIds.has(row.id) &&
+            labelPattern.test(String(row.title || ''))
+          );
+        }
+        if (!candidate && linkedAssignment && !usedAssignmentIds.has(linkedAssignment.id)) {
+          candidate = linkedAssignment;
+        }
+
+        const taskTitle = (courses.find(course => course.id === material.course_id)?.title || 'Course') + ' — ' + deadline.label;
+        if (candidate) {
+          usedAssignmentIds.add(candidate.id);
+          const needsDate = !candidate.due_at;
+          const needsCourse = candidate.course_id !== material.course_id;
+          const needsTitle = !String(candidate.title || '').toLowerCase().includes(deadline.label.toLowerCase());
+          const needsDescription = staleDescription && candidate.id === linkedAssignment?.id;
+          if (needsDate || needsCourse || needsTitle || needsDescription) {
+            const { error } = await supabase.from('assignments').update({
+              ...(needsDate ? { due_at: deadline.dueAt } : {}),
+              ...(needsCourse ? { course_id: material.course_id } : {}),
+              ...(needsTitle && candidate.id === linkedAssignment?.id ? { title: taskTitle } : {}),
+              ...(needsDescription ? { description: baseDescription } : {})
+            }).eq('id', candidate.id).eq('user_id', targetUserId);
+            if (error) throw error;
+            if (needsDate) candidate.due_at = deadline.dueAt;
+            if (needsCourse) candidate.course_id = material.course_id;
+            if (needsTitle && candidate.id === linkedAssignment?.id) candidate.title = taskTitle;
+            if (needsDescription) candidate.description = baseDescription;
             assignmentsRepaired++;
           }
           continue;
         }
+
+        const shouldLinkSource = !linkedAssignment && usedAssignmentIds.size === 0;
         const { data, error } = await supabase.from('assignments').insert({
           user_id: targetUserId,
           course_id: material.course_id,
-          source_material_id: null,
-          title: componentTitleForRow,
-          description: 'Separate ' + component.label.toLowerCase() + ' deadline extracted from the original uploaded brief. Open the original brief in Lecture Library to review the full requirements.',
-          due_at: component.dueAt,
+          source_material_id: shouldLinkSource ? material.id : null,
+          title: taskTitle,
+          description: 'Separate ' + deadline.label.toLowerCase() + ' deadline extracted from the original brief. Open the original brief in Lecture Library to review the full requirements.',
+          due_at: deadline.dueAt,
           status: 'not_started'
         }).select('id, course_id, source_material_id, title, description, due_at, status').single();
         if (error) throw error;
-        if (data) assignmentRows.push(data);
+        if (data) {
+          assignmentRows.push(data);
+          if (shouldLinkSource) usedAssignmentIds.add(data.id);
+        }
         assignmentsAdded++;
-      }
-
-      if (text.length >= 40 && (material.processing_status !== 'completed' || material.processing_error)) {
-        const { error } = await supabase.from('course_materials').update({
-          processing_status: 'completed',
-          processing_error: null
-        }).eq('id', material.id).eq('user_id', targetUserId);
-        if (error) throw error;
-        material.processing_status = 'completed';
-        material.processing_error = null;
-        processingRecovered++;
       }
     }
 
     const materialById = new Map(materials.map(material => [material.id, material] as const));
     const notesByCourse = new Map(notesRows.map(note => [note.course_id, note] as const));
 
-    // Remove any old assessment sections and sections attached to the wrong course.
+    // Remove assessment sections and sections whose source belongs to another course.
     for (const note of notesRows) {
       const body = note.body && typeof note.body === 'object' ? note.body as any : {};
       const sections = Array.isArray(body.sections) ? body.sections : [];
@@ -502,7 +507,7 @@ export default function App() {
       notesCleaned += sections.length - keptSections.length;
     }
 
-    // Restore missing lecture-note and lecture-presentation sections after an interrupted upload.
+    // Restore only eligible lecture-note and presentation materials to Master Notes.
     for (const material of materials) {
       const text = String(material.content_text || '');
       if (text.length < 40 || !isMasterNotesMaterialType(material.material_type || '', material.title || '', text)) continue;
@@ -512,27 +517,19 @@ export default function App() {
       if (sections.some(section => section.sourceMaterialId === material.id)) continue;
       const newSection = buildStudyNotes(text, material.title, material.material_type, material.week_label || null, material.id);
       const mergedSections = [...sections, newSection].sort(compareNoteSections);
-      const noteBody = {
-        format: 'studymate-master-notes-v1',
-        generatedAt: new Date().toISOString(),
-        sourceCount: mergedSections.length,
-        sections: mergedSections
-      };
+      const noteBody = { format: 'studymate-master-notes-v1', generatedAt: new Date().toISOString(), sourceCount: mergedSections.length, sections: mergedSections };
       if (existingNote) {
         const { error } = await supabase.from('master_notes').update({
-          body: noteBody,
-          revision: (existingNote.revision || 0) + 1
+          body: noteBody, revision: (existingNote.revision || 0) + 1
         }).eq('id', existingNote.id).eq('user_id', targetUserId);
         if (error) throw error;
         existingNote.body = noteBody;
         existingNote.revision = (existingNote.revision || 0) + 1;
       } else {
         const { data, error } = await supabase.from('master_notes').insert({
-          user_id: targetUserId,
-          course_id: material.course_id,
+          user_id: targetUserId, course_id: material.course_id,
           title: (courses.find(course => course.id === material.course_id)?.title || 'Course') + ' — Master Notes',
-          body: noteBody,
-          revision: 1
+          body: noteBody, revision: 1
         }).select('id, course_id, title, body, revision').single();
         if (error) throw error;
         if (data) {
@@ -543,9 +540,8 @@ export default function App() {
       notesAdded++;
     }
 
-    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded, processingRecovered };
+    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded };
   }
-
   async function refreshWorkspace() {
     if (!userId || refreshing) return;
     setRefreshing(true);
@@ -556,8 +552,8 @@ export default function App() {
       const result = await reconcileWorkspaceData(userId);
       setSyncRevision(value => value + 1);
       setRefreshMessage(
-        result.assignmentsAdded || result.notesCleaned
-          ? 'Refresh complete — recovered ' + result.assignmentsAdded + ' assignment(s) and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
+        result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded
+          ? 'Refresh complete — added ' + result.assignmentsAdded + ' assignment(s), repaired ' + result.assignmentsRepaired + ', corrected ' + result.coursesCorrected + ' course match(es), restored ' + result.notesAdded + ' learning-note section(s), and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
           : 'Refresh complete — your workspace is up to date.'
       );
     } catch (error) {
@@ -906,7 +902,7 @@ export default function App() {
       setProcessingStep('');
     }
   }
-  async function openLibraryFile(storagePath: string) {
+  async async function openLibraryFile(storagePath: string) {
     if (!supabase) return;
     const { data, error } = await supabase.storage.from('studymate-files').createSignedUrl(storagePath, 60);
     if (error || !data?.signedUrl) {
@@ -1228,7 +1224,7 @@ export default function App() {
     }
   }
 
-  async function updateAssignmentStatus(id: string, status: string) {
+  async async function updateAssignmentStatus(id: string, status: string) {
     if (!supabase) return;
     const { error } = await supabase.from('assignments').update({ status }).eq('id', id);
     if (error) { setWorkspaceError(`Could not update assignment: ${error.message}`); return; }
@@ -1236,7 +1232,7 @@ export default function App() {
     setAssignments(current => current.map(item => item.id === id ? { ...item, status } : item));
   }
 
-  async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
+  async async function updateCourseAssignmentDueDate(id: string, dateValue: string) {
     if (!supabase) return;
     const due_at = dateValue ? new Date(dateValue + 'T23:59:00').toISOString() : null;
     const { error } = await supabase.from('assignments').update({ due_at }).eq('id', id);
