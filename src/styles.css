@@ -10170,3 +10170,90 @@ html.studymate-keyboard-open .floating-ai-chat-composer {
 .studymate-keyboard-open .floating-ai-chat-messages{
   padding-bottom:4px!important;
 }
+
+
+/* Final chat layout: the attachment, text field, microphone and send button
+   are four deliberate columns (older rules only defined three). */
+.floating-ai-chat{
+  display:flex!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.floating-ai-chat-messages{
+  flex:1 1 0!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+.floating-ai-chat-composer{
+  display:grid!important;
+  grid-template-columns:42px minmax(0,1fr) 42px 42px!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  gap:8px!important;
+  margin:0!important;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important;
+  box-sizing:border-box!important;
+}
+.floating-ai-chat-composer .sm-attach-btn,
+.floating-ai-chat-composer .sm-mic-btn,
+.floating-ai-chat-composer .sm-send-btn{
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  flex:none!important;justify-self:center!important;align-self:center!important;
+  margin:0!important;padding:0!important;border-radius:50%!important;
+}
+.floating-ai-chat-composer textarea{
+  width:100%!important;min-width:0!important;min-height:42px!important;height:42px!important;
+  max-height:100px!important;margin:0!important;padding:10px 14px!important;
+  box-sizing:border-box!important;align-self:center!important;
+}
+html.studymate-keyboard-open .floating-ai-chat{
+  padding-bottom:0!important;
+}
+html.studymate-keyboard-open .floating-ai-chat-composer,
+.floating-ai-chat:has(.floating-ai-chat-composer textarea:focus) .floating-ai-chat-composer{
+  padding-top:5px!important;
+  padding-bottom:2px!important;
+  margin:0!important;
+  flex:0 0 auto!important;
+}
+html.studymate-keyboard-open .floating-ai-chat-messages{
+  padding-bottom:2px!important;
+}
+html.studymate-keyboard-open .floating-ai-chat-composer{
+  grid-template-columns:40px minmax(0,1fr) 40px 40px!important;
+  gap:7px!important;
+}
+html.studymate-keyboard-open .floating-ai-chat-composer .sm-attach-btn,
+html.studymate-keyboard-open .floating-ai-chat-composer .sm-mic-btn,
+html.studymate-keyboard-open .floating-ai-chat-composer .sm-send-btn{
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+}
+@media(max-width:700px){
+  .floating-ai-chat-composer{
+    grid-template-columns:40px minmax(0,1fr) 40px 40px!important;
+    gap:7px!important;
+    padding-inline:max(10px,env(safe-area-inset-left,10px))!important;
+  }
+  .floating-ai-chat-composer .sm-attach-btn,
+  .floating-ai-chat-composer .sm-mic-btn,
+  .floating-ai-chat-composer .sm-send-btn{
+    width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
+  }
+}
+@media(max-width:380px){
+  .floating-ai-chat-composer{
+    grid-template-columns:36px minmax(0,1fr) 38px 38px!important;
+    gap:6px!important;padding-inline:8px!important;
+  }
+  .floating-ai-chat-composer .sm-attach-btn{width:36px!important;height:38px!important;min-width:36px!important;min-height:38px!important}
+  .floating-ai-chat-composer .sm-mic-btn,.floating-ai-chat-composer .sm-send-btn{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
+  background:#1C2A3B!important;color:#CDE6FF!important;border:1px solid rgba(190,215,245,.18)!important;
+}
