@@ -974,6 +974,48 @@ export default function App() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(false);
   const [coursesError, setCoursesError] = useState('');
+  const COURSE_SELECTION_KEY = 'studymate-selected-courses-v1';
+  const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>(() => {
+    try { return JSON.parse(window.localStorage.getItem(COURSE_SELECTION_KEY) || '[]'); } catch { return []; }
+  });
+  const [courseSelectionOpen, setCourseSelectionOpen] = useState(false);
+  const [courseSelectionDraft, setCourseSelectionDraft] = useState<string[]>([]);
+  const [courseSelectionMessage, setCourseSelectionMessage] = useState('');
+  const [courseSelectionInitialized, setCourseSelectionInitialized] = useState(false);
+  const visibleCourses = useMemo(() => courses.filter(course => selectedCourseIds.includes(course.id)), [courses, selectedCourseIds]);
+  const visibleCourseIds = useMemo(() => new Set(visibleCourses.map(course => course.id)), [visibleCourses]);
+  const visibleAssignments = useMemo(() => allAssignments.filter(item => visibleCourseIds.has(item.course_id)), [allAssignments, visibleCourseIds]);
+
+  useEffect(() => {
+    if (!courses.length || courseSelectionInitialized) return;
+    const validSaved = selectedCourseIds.filter(id => courses.some(course => course.id === id)).slice(0, 4);
+    if (validSaved.length) {
+      setSelectedCourseIds(validSaved);
+      setCourseSelectionInitialized(true);
+      if (validSaved.length < Math.min(4, courses.length)) { setCourseSelectionDraft(validSaved); setCourseSelectionOpen(true); }
+    } else if (courses.length <= 4) {
+      setSelectedCourseIds(courses.map(course => course.id));
+      setCourseSelectionInitialized(true);
+    } else {
+      setCourseSelectionDraft([]);
+      setCourseSelectionOpen(true);
+      setCourseSelectionInitialized(true);
+    }
+  }, [courses, courseSelectionInitialized]);
+  useEffect(() => {
+    if (!courseSelectionInitialized || !selectedCourseIds.length) return;
+    try { window.localStorage.setItem(COURSE_SELECTION_KEY, JSON.stringify(selectedCourseIds)); } catch {}
+  }, [selectedCourseIds, courseSelectionInitialized]);
+  function saveCourseSelection() {
+    if (!courseSelectionDraft.length || courseSelectionDraft.length > 4) { setCourseSelectionMessage('Please select up to four courses.'); return; }
+    setSelectedCourseIds(courseSelectionDraft);
+    setCourseSelectionMessage('');
+    setCourseSelectionOpen(false);
+    setAssignmentCourseFilter('');
+    if (selectedCourseId && !courseSelectionDraft.includes(selectedCourseId)) setSelectedCourseId(null);
+    if (studyRoomCourseId && !courseSelectionDraft.includes(studyRoomCourseId)) setStudyRoomCourseId('');
+  }
+
 
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [courseSection, setCourseSection] = useState<CourseSection>('overview');
@@ -2516,7 +2558,7 @@ export default function App() {
     try { notified = JSON.parse(window.localStorage.getItem('studymate-30-day-deadline-notifications-v1') || '[]'); } catch { notified = []; }
     const notifiedSet = new Set(notified);
     const newlyNotified: string[] = [];
-    allAssignments.forEach(item => {
+    visibleAssignments.forEach(item => {
       if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return;
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
@@ -2532,7 +2574,7 @@ export default function App() {
     if (newlyNotified.length) {
       try { window.localStorage.setItem('studymate-30-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
     }
-  }, [allAssignments]);
+  }, [visibleAssignments]);
 
   async function enableDeadlineNotifications() {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
@@ -2546,7 +2588,7 @@ export default function App() {
     reminderToday.setHours(0, 0, 0, 0);
     const reminderWindowEnd = new Date(reminderToday);
     reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 30);
-    const eligible = allAssignments.filter(item =>
+    const eligible = visibleAssignments.filter(item =>
       !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
     );
     const upcoming = eligible.filter(item => {
@@ -2574,7 +2616,7 @@ export default function App() {
       return Number.isFinite(due.getTime()) && (due > reminderWindowEnd || due < overdueWindowStart);
     }).sort((a, b) => (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : a.due_at ? -1 : b.due_at ? 1 : String(a.title).localeCompare(String(b.title))));
     return { upcomingReminders: upcoming, overdueReminders: overdue, toSubmitReminders: toSubmit };
-  }, [allAssignments, reminderDateKey]);
+  }, [visibleAssignments, reminderDateKey]);
   const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : reminderView === 'to-submit' ? toSubmitReminders : [];
 
   if (!authReady) {
@@ -2801,8 +2843,9 @@ export default function App() {
               <>
                 <div className="sectionhead">
                   <div>
-                    <h2>Your enrolled courses</h2>
-                    <p>Choose a course to open its workspace.</p>
+                    <h2>Your selected courses</h2>
+                    <p>Choose a course to open its workspace. Your choices are saved in this browser.</p>
+                    <button type="button" className="secondary-button" onClick={() => { setCourseSelectionDraft(selectedCourseIds); setCourseSelectionMessage(''); setCourseSelectionOpen(true); }}>Change my courses</button>
                   </div>
 
                   <button
@@ -2840,7 +2883,7 @@ export default function App() {
                 )}
 
                 <div className="gridcards course-picker-stack">
-                  {courses.map(course => (
+                  {visibleCourses.map(course => (
                     <article className="tile glass-hover course-picker-card" key={course.id} role="button" tabIndex={0} aria-label={`Open ${course.title} workspace`} onClick={() => openCourse(course)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCourse(course); } }}>
                       <div className="tileicon"><BookOpen /></div>
                       <h3>{course.title}</h3>
@@ -3135,7 +3178,7 @@ export default function App() {
               <>
                 <div className="sectionhead">
                   <div><h2>Your assignments</h2><p>Choose a course first, then browse its assignments.</p></div>
-                  <span className="pill">{allAssignments.length} total</span>
+                  <span className="pill">{visibleAssignments.length} total</span>
                 </div>
                 <section className="assignment-course-picker" aria-label="Choose a course">
                   <div className="assignment-picker-heading"><h3>Choose a course</h3><span>{courses.length} courses</span></div>
@@ -3154,19 +3197,19 @@ export default function App() {
                 </section>
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
-                {!workspaceLoading && !workspaceError && allAssignments.filter(item => !assignmentCourseFilter || item.course_id === assignmentCourseFilter).length === 0 && (
+                {!workspaceLoading && !workspaceError && visibleAssignments.filter(item => !assignmentCourseFilter || item.course_id === assignmentCourseFilter).length === 0 && (
                   <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>{assignmentCourseFilter ? 'No assignments for this course yet' : 'No assignments yet'}</h2><p>Choose another course or upload an assignment brief to organise your deadlines and progress here.</p></div>
                 )}
-                {!workspaceLoading && allAssignments.length > 0 && (
+                {!workspaceLoading && visibleAssignments.length > 0 && (
                   <div className="assignment-summary-row">
-                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && (assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today')).length}</b> upcoming</span>
+                    <span><b>{visibleAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && (assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today')).length}</b> upcoming</span>
                     <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
                     <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
                   </div>
                 )}
                 <div className="assignment-category-list assignment-grid">
                   {assignmentCategoryGroups.map(group => {
-                    const groupItems = sortAssignmentsByDeadline(allAssignments.filter(item =>
+                    const groupItems = sortAssignmentsByDeadline(visibleAssignments.filter(item =>
                       (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && detectAssignmentKind(item.title, item.description) === group.kind
                     ));
                     if (!groupItems.length) return null;
@@ -3401,7 +3444,7 @@ export default function App() {
                     setAiChatError('');
                   }}>
                     <option value="">Select a course</option>
-                    {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
+                    {visibleCourses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
                   </select>
                 </label>
                 {selectedStudyCourse && !studyRoomLoading && (
@@ -3561,6 +3604,25 @@ export default function App() {
             </form>
             {message && <p className="manager-auth-message" role="status">{message}</p>}
             <small>Only the two authorised managers can sign in.</small>
+          </section>
+        </div>
+      )}
+      {courseSelectionOpen && (
+        <div className="manager-auth-backdrop course-selection-backdrop" role="presentation">
+          <section className="manager-auth-card course-selection-card" role="dialog" aria-modal="true" aria-labelledby="course-selection-title">
+            <span className="manager-auth-kicker">WELCOME TO STUDYMATE</span>
+            <div className="manager-auth-icon"><GraduationCap size={22} /></div>
+            <h2 id="course-selection-title">Choose your courses</h2>
+            <p>Select up to four courses. Your choices are saved in this browser.</p>
+            <div className="course-selection-list">
+              {courses.map(course => <label className="course-selection-option" key={course.id}>
+                <input type="checkbox" checked={courseSelectionDraft.includes(course.id)} disabled={!courseSelectionDraft.includes(course.id) && courseSelectionDraft.length >= 4} onChange={event => setCourseSelectionDraft(current => event.target.checked ? [...current, course.id] : current.filter(id => id !== course.id))} />
+                <span><strong>{course.title}</strong><small>{course.course_code || 'Course'}</small></span>
+              </label>)}
+            </div>
+            <small>{courseSelectionDraft.length} of 4 selected</small>
+            {courseSelectionMessage && <p role="alert">{courseSelectionMessage}</p>}
+            <button type="button" className="primary-button" onClick={saveCourseSelection} disabled={!courseSelectionDraft.length}>Save my courses</button>
           </section>
         </div>
       )}
