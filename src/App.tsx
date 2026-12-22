@@ -54,8 +54,8 @@ const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity:
 function compareStudyOrder(a: string | null | undefined, b: string | null | undefined) {
   const left = String(a || '').trim();
   const right = String(b || '').trim();
-  const leftNumber = left.match(/(?:week|topic|module)\s*(\d+)/i);
-  const rightNumber = right.match(/(?:week|topic|module)\s*(\d+)/i);
+  const leftNumber = left.match(/(?:week|topic|module|unit|lecture)\s*(\d+)/i);
+  const rightNumber = right.match(/(?:week|topic|module|unit|lecture)\s*(\d+)/i);
   if (leftNumber && rightNumber) {
     const difference = Number(leftNumber[1]) - Number(rightNumber[1]);
     if (difference) return difference;
@@ -528,7 +528,7 @@ export default function App() {
         }
       }
 
-      const detectedWeek = material.week_label || detectWeekLabel(material.title || '', text);
+      const detectedWeek = detectWeekLabel(material.week_label || material.title || '', text) || material.week_label;
       if (detectedWeek && detectedWeek !== material.week_label) {
         const { error } = await supabase.from('course_materials').update({ week_label: detectedWeek }).eq('id', material.id);
         if (error) throw error;
