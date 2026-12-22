@@ -8869,3 +8869,134 @@ html, body {
   background:linear-gradient(180deg,rgba(255,255,255,.7),transparent); filter:blur(3px); pointer-events:none;
 }
 .sm-ai-launcher-core svg { filter:drop-shadow(0 2px 3px rgba(10,10,40,.65)); }
+
+
+/* StudyMate AI — light-first theme, explicit dark palette, and stable keyboard layout. */
+:root {
+  --sm-chat-bg:#ffffff;
+  --sm-chat-fg:#172033;
+  --sm-chat-muted:#687386;
+  --sm-chat-assistant:#f1f3f7;
+  --sm-chat-assistant-border:rgba(25,42,70,.08);
+  --sm-chat-composer:rgba(255,255,255,.96);
+  --sm-chat-input:#f5f6f9;
+  --sm-chat-input-border:rgba(35,52,78,.14);
+  --sm-chat-backdrop:#ffffff;
+}
+html[data-studymate-theme="dark"] {
+  --sm-chat-bg:#000000;
+  --sm-chat-fg:#f5f5f7;
+  --sm-chat-muted:rgba(235,235,245,.62);
+  --sm-chat-assistant:#222226;
+  --sm-chat-assistant-border:rgba(255,255,255,.07);
+  --sm-chat-composer:rgba(0,0,0,.97);
+  --sm-chat-input:rgba(34,34,38,.96);
+  --sm-chat-input-border:rgba(255,255,255,.12);
+  --sm-chat-backdrop:#000000;
+}
+.sm-chat-backdrop { background:var(--sm-chat-backdrop) !important; }
+.floating-ai-chat.sm-chat-sheet {
+  color:var(--sm-chat-fg) !important;
+  background:var(--sm-chat-bg) !important;
+}
+.floating-ai-chat-messages { background:var(--sm-chat-bg) !important; }
+.sm-ai-back {
+  color:var(--sm-chat-fg);
+  background:color-mix(in srgb,var(--sm-chat-fg) 8%,var(--sm-chat-bg));
+  border-color:color-mix(in srgb,var(--sm-chat-fg) 12%,transparent);
+  box-shadow:inset 0 1px color-mix(in srgb,var(--sm-chat-fg) 8%,transparent),0 5px 18px rgba(0,0,0,.08);
+}
+.sm-ai-header-brand { color:var(--sm-chat-fg); }
+.sm-ai-header-course { color:var(--sm-chat-muted); }
+.sm-ai-greeting { color:var(--sm-chat-fg); }
+.floating-ai-chat-welcome { color:var(--sm-chat-muted) !important; }
+.floating-ai-chat-suggestions button {
+  color:var(--sm-chat-fg) !important;
+  background:color-mix(in srgb,var(--sm-chat-fg) 5%,var(--sm-chat-bg)) !important;
+  border-color:color-mix(in srgb,var(--sm-chat-fg) 11%,transparent) !important;
+  box-shadow:inset 0 1px color-mix(in srgb,var(--sm-chat-fg) 5%,transparent) !important;
+}
+.floating-ai-chat-message.assistant {
+  color:var(--sm-chat-fg) !important;
+  background:var(--sm-chat-assistant) !important;
+  border-color:var(--sm-chat-assistant-border) !important;
+}
+.floating-ai-chat-composer {
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sm-chat-bg) 0%,transparent),var(--sm-chat-composer) 22%) !important;
+}
+.floating-ai-chat-composer textarea {
+  color:var(--sm-chat-fg) !important;
+  background:var(--sm-chat-input) !important;
+  border-color:var(--sm-chat-input-border) !important;
+  font-size:16px !important;
+}
+.floating-ai-chat-composer textarea::placeholder { color:var(--sm-chat-muted) !important; }
+.sm-mic-btn {
+  color:var(--sm-chat-fg) !important;
+  background:color-mix(in srgb,var(--sm-chat-fg) 7%,var(--sm-chat-bg)) !important;
+  border-color:var(--sm-chat-input-border) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat-composer { background:linear-gradient(180deg,transparent,#000 22%) !important; }
+html[data-studymate-theme="dark"] .floating-ai-chat-composer textarea { color:#f5f5f7 !important; }
+html[data-studymate-theme="dark"] .sm-ai-back { color:#f5f5f7; background:rgba(42,42,46,.76); }
+
+/* Keep the hero mark elegant and smaller; it scales down proportionally on compact screens. */
+.sm-ai-hero-orb { width:142px; height:142px; margin:0 auto 8px; }
+.sm-ai-hero-orb .sm-ai-3d-orb { width:88px; height:88px; }
+.sm-ai-hero-orb .sm-ai-3d-orb svg { width:30px; height:30px; }
+.sm-ai-3d-orb--small { width:23px; height:23px; }
+.sm-ai-3d-orb--small svg { width:14px; height:14px; }
+
+/* iOS Safari zooms focused controls below 16px. Keep the viewport composition
+   stable and compress the empty-state hero instead of magnifying the whole chat. */
+@media (max-width:700px) {
+  .floating-ai-chat-composer textarea { font-size:16px !important; }
+}
+html.studymate-keyboard-open .floating-ai-chat-header {
+  min-height:calc(54px + env(safe-area-inset-top,0px)) !important;
+  padding-top:calc(env(safe-area-inset-top,0px) + 6px) !important;
+  padding-bottom:4px !important;
+}
+html.studymate-keyboard-open .sm-ai-back {
+  top:calc(env(safe-area-inset-top,0px) + 6px);
+  width:38px; height:38px;
+}
+html.studymate-keyboard-open .floating-ai-chat-messages {
+  padding-top:4px !important; padding-bottom:4px !important;
+}
+html.studymate-keyboard-open .floating-ai-chat-empty {
+  min-height:0 !important; flex:1 1 auto !important;
+  justify-content:center !important; gap:5px !important; padding:0 !important;
+}
+html.studymate-keyboard-open .sm-ai-hero-orb {
+  width:94px !important; height:94px !important; margin:0 auto 2px !important;
+}
+html.studymate-keyboard-open .sm-ai-hero-orb .sm-ai-3d-orb {
+  width:62px !important; height:62px !important;
+}
+html.studymate-keyboard-open .sm-ai-hero-orb .sm-ai-3d-orb svg {
+  width:23px !important; height:23px !important;
+}
+html.studymate-keyboard-open .sm-ai-hero-orb > i { inset:7px !important; }
+html.studymate-keyboard-open .sm-ai-greeting { font-size:18px !important; line-height:1.2 !important; }
+html.studymate-keyboard-open .floating-ai-chat-welcome { font-size:12px !important; margin:0 !important; }
+html.studymate-keyboard-open .floating-ai-chat-suggestions { display:none !important; }
+html.studymate-keyboard-open .floating-ai-chat-composer {
+  padding:5px 12px calc(6px + env(safe-area-inset-bottom,0px)) !important;
+  gap:8px !important;
+}
+html.studymate-keyboard-open .floating-ai-chat-composer textarea {
+  min-height:44px !important; max-height:88px !important;
+  padding:11px 14px !important; font-size:16px !important; line-height:1.35 !important;
+}
+html.studymate-keyboard-open .sm-mic-btn,
+html.studymate-keyboard-open .sm-send-btn {
+  flex-basis:44px !important; width:44px !important; min-width:44px !important;
+  height:44px !important; min-height:44px !important;
+}
+@media (max-height:520px) {
+  html.studymate-keyboard-open .sm-ai-hero-orb { width:68px !important; height:68px !important; }
+  html.studymate-keyboard-open .sm-ai-hero-orb .sm-ai-3d-orb { width:48px !important; height:48px !important; }
+  html.studymate-keyboard-open .sm-ai-greeting { font-size:16px !important; }
+  html.studymate-keyboard-open .floating-ai-chat-welcome { display:none !important; }
+}

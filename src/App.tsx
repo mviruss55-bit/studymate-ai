@@ -829,8 +829,9 @@ export default function App() {
     } catch {
       // Continue with the device appearance when storage is unavailable.
     }
-    return typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
+    // New installs start in the requested clean light appearance.
+    // A saved user choice of dark mode is still respected above.
+    return false;
   });
   const [dockCollapsed, setDockCollapsed] = useState(false);
 
