@@ -116,4 +116,4 @@ begin
 end;
 $$;
 revoke all on function public.consume_studymate_public_quota(text,integer,integer) from public;
-grant execute on function public.consume_studymate_public_quota(text,integer,integer) to anon, authenticated;
+grant execute on function public.consume_studymate_public_quota(text,integer,integer) to service_role;
