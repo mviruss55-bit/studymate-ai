@@ -222,12 +222,13 @@ ${source}`;
         lastWasTimeout = false;
 
         // Invalid requests, credentials and permissions will not improve by retrying.
-        if ([400, 401, 403, 404, 422].includes(response.status)) {
+        if ([400, 422].includes(response.status)) {
           return json({ error: lastProviderMessage }, response.status);
         }
         // Retry transient overloads and rate limits, then move to the fallback model.
         if (![408, 429, 500, 502, 503, 504].includes(response.status)) {
-          return json({ error: lastProviderMessage }, 502);
+          // A Gemini-specific configuration/model error must not block the independent provider.
+          break;
         }
       } catch (error) {
         lastWasTimeout = controller.signal.aborted;
