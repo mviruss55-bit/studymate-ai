@@ -744,6 +744,12 @@ export default function App() {
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
   const courseWorkspaceRef = useRef<HTMLElement | null>(null);
   const courseWorkspaceCloseRef = useRef<HTMLButtonElement | null>(null);
+  const [studyRoomNotes, setStudyRoomNotes] = useState<any[]>([]);
+  const [studyRoomCourseId, setStudyRoomCourseId] = useState('');
+  const [studyRoomLoading, setStudyRoomLoading] = useState(false);
+  const [studyRoomError, setStudyRoomError] = useState('');
+  const [studyRoomCardIndex, setStudyRoomCardIndex] = useState(0);
+  const [studyRoomCardRevealed, setStudyRoomCardRevealed] = useState(false);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -1366,6 +1372,42 @@ export default function App() {
     loadWorkspacePage();
     return () => { cancelled = true; };
   }, [userId, page, syncRevision]);
+
+  // Load the student's saved Master Notes for the self-guided revision room.
+  useEffect(() => {
+    if (!supabase || !userId || page !== 'Study Room') return;
+    let cancelled = false;
+    async function loadStudyRoomNotes() {
+      if (!supabase) return;
+      setStudyRoomLoading(true);
+      setStudyRoomError('');
+      const { data, error } = await supabase
+        .from('master_notes')
+        .select('id, course_id, title, body, revision')
+        .eq('user_id', userId);
+      if (cancelled) return;
+      if (error) {
+        setStudyRoomError(error.message);
+        setStudyRoomNotes([]);
+      } else {
+        setStudyRoomNotes(data ?? []);
+        if (!studyRoomCourseId && data?.length) setStudyRoomCourseId(data[0].course_id);
+      }
+      setStudyRoomLoading(false);
+    }
+    loadStudyRoomNotes();
+    return () => { cancelled = true; };
+  }, [userId, page, syncRevision]);
+
+  const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
+  const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
+  const selectedStudyNotes = studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null;
+  const studyRoomCards = (Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [])
+    .flatMap((section: GeneratedNoteSection) => [
+      ...(section.glossary || []).map(item => ({ front: item.term, back: item.definition, chapter: section.title || section.sourceTitle })),
+      ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
+    ]);
+  const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
 
   // Keep the full-screen assignment reader from scrolling the page behind it.
   useEffect(() => {
@@ -2507,11 +2549,55 @@ export default function App() {
             )}
 
             {page === 'Study Room' && (
-              <div className="authcard glass-hover">
-                <div className="authicon"><Sparkles /></div>
-                <h2>Your study room is being prepared</h2>
-                <p>AI explanations, summaries and revision tools will be enabled once the StudyMate AI service is connected. Your course content will remain private.</p>
-              </div>
+              <section className="study-room">
+                <div className="study-room-intro">
+                  <div className="authicon"><Sparkles /></div>
+                  <div><h2>Your revision space</h2><p>Practise key terms and concepts drawn from your own course Master Notes. Your lecturer material stays the source of truth.</p></div>
+                </div>
+                <label className="study-room-course-label">Choose a course
+                  <select className="settings-input" value={selectedStudyCourseId} onChange={event => {
+                    setStudyRoomCourseId(event.target.value);
+                    setStudyRoomCardIndex(0);
+                    setStudyRoomCardRevealed(false);
+                  }}>
+                    <option value="">Select a course</option>
+                    {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
+                  </select>
+                </label>
+                {studyRoomLoading && <div className="notice"><RefreshCw size={16} className="spin" /> Loading your revision material…</div>}
+                {studyRoomError && <div className="notice">Could not load Master Notes: {studyRoomError}</div>}
+                {!studyRoomLoading && !studyRoomError && selectedStudyCourse && selectedStudyNotes && (
+                  <>
+                    <div className="study-room-stats">
+                      <span><b>{selectedStudyNotes.body?.sections?.length || 0}</b> chapters</span>
+                      <span><b>{studyRoomCards.length}</b> revision cards</span>
+                    </div>
+                    {activeStudyCard ? (
+                      <section className="study-flashcard" aria-live="polite">
+                        <span className="study-flashcard-kicker">REVISION CARD {studyRoomCardIndex + 1} OF {studyRoomCards.length}</span>
+                        <small>{activeStudyCard.chapter}</small>
+                        <h3>{activeStudyCard.front}</h3>
+                        {studyRoomCardRevealed ? <p>{activeStudyCard.back}</p> : <p className="study-flashcard-hidden">Think through your answer, then reveal the explanation.</p>}
+                        <div className="study-flashcard-actions">
+                          <button type="button" className="secondary-button" onClick={() => setStudyRoomCardRevealed(value => !value)}>{studyRoomCardRevealed ? 'Hide answer' : 'Reveal answer'}</button>
+                          <button type="button" className="primary-button" onClick={() => { setStudyRoomCardIndex(value => (value + 1) % studyRoomCards.length); setStudyRoomCardRevealed(false); }}>Next card <span aria-hidden="true">→</span></button>
+                        </div>
+                      </section>
+                    ) : (
+                      <div className="authcard glass-hover"><h3>Your revision cards are not ready yet</h3><p>Once this course has Master Notes with key ideas or defined terms, StudyMate will turn them into revision cards.</p><button type="button" className="secondary-button" onClick={() => navigate('Lecture Library')}>Open Lecture Library</button></div>
+                    )}
+                    <section className="study-room-chapters">
+                      <h3>Course chapters</h3>
+                      {(selectedStudyNotes.body?.sections || []).map((section: GeneratedNoteSection, index: number) => (
+                        <article key={section.sourceMaterialId || index}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{section.title || section.sourceTitle}</strong><small>{section.keyPoints?.length || 0} key ideas · {section.glossary?.length || 0} terms</small></div></article>
+                      ))}
+                    </section>
+                  </>
+                )}
+                {!studyRoomLoading && !studyRoomError && !selectedStudyNotes && (
+                  <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>Upload lecture notes or slides for this course. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.</p><button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button></div>
+                )}
+              </section>
             )}
 
             <footer>
