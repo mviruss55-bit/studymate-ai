@@ -947,7 +947,7 @@ export default function App() {
     };
   }, []);
 
-  // Verify manager permissions with the protected database function.
+  // Resolve the manager role from the database; never trust browser-side email checks.
   useEffect(() => {
     if (!supabase || !session || !userId) { setIsManager(false); return; }
     let cancelled = false;
