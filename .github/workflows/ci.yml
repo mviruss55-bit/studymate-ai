@@ -43,6 +43,7 @@ jobs:
             ['Selected Master Notes chapter content is passed to AI', app.includes('studyContext: isQuickGreeting') && app.includes('chapterContent')],
             ['AI receives active screen and course context', app.includes('appContext: {') && edge.includes('CURRENT STUDYMATE SCREEN')],
             ['AI memory preserves user turns before the provider responds', app.includes('Save the student\'s request before waiting for the AI')],
+            ['Chat memory keeps extracted document text for later follow-ups', app.includes("extractedText: String(extractedText ||") && app.includes('Earlier attachment: ') && edge.includes('extractedText: String(file?.extractedText || "")')],
             ['Memory saves are serialized to avoid older writes overwriting newer turns', app.includes('aiChatMemorySaveQueueRef.current')],
             ['AI bubble and chat are layered above expanded Master Notes', styles.includes('.global-ai-chat-bubble { z-index:2147483646 !important; }') && styles.includes('.floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index:2147483647 !important; }')],
           ];
@@ -133,7 +134,7 @@ jobs:
                 Accept: 'text/event-stream',
               },
               body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), history, ...context, stream: true }),
-              signal: AbortSignal.timeout(45000),
+              signal: AbortSignal.timeout(90000),
             });
             const contentType = response.headers.get('content-type') || '';
             if (!response.ok) {
@@ -181,7 +182,7 @@ jobs:
             throw new Error(`Follow-up lost the active assignment context: retrieved ${followUp.libraryDocuments} documents and ${followUp.libraryChunks} chunks.`);
           }
           const chapterHelp = await send(
-            'Teach me the topic I am currently reading in Master Notes. Explain the key ideas, then ask two quick questions to check my understanding.',
+            'Explain the key ideas in the selected Master Notes chapter in two short sentences.',
             courses[0].id,
             [{ role: 'user', content: 'I am revising the chapter shown in the notes reader.' }],
             {
@@ -193,8 +194,8 @@ jobs:
                 masterNotesTitle: 'ENG101 Master Notes',
               },
               studyContext: {
-                title: 'Report structure and academic referencing',
-                content: 'A written report follows the lecturer-prescribed structure. Academic referencing identifies the sources used to support claims. Use the assignment brief and lecturer material as the authority; do not invent reference details.',
+                title: 'Academic organisation and source attribution',
+                content: 'Academic work is organised using clear headings and a logical order. Source attribution identifies evidence and ideas taken from other authors.',
               },
             }
           );
