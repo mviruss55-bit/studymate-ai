@@ -2988,16 +2988,6 @@ export default function App() {
                     ) : (
                       <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
-                    <button
-                      type="button"
-                      className="master-notes-ai-bubble"
-                      onClick={() => { setStudyRoomCourseId(selectedCourse?.id || ''); navigate('Study Room'); }}
-                      aria-label="Open StudyMate AI chat for this course"
-                    >
-                      <span className="master-notes-ai-bubble-icon"><MessageCircle size={21} /></span>
-                      <span className="master-notes-ai-bubble-copy"><strong>Ask StudyMate AI</strong><small>Chat about these notes</small></span>
-                      <Sparkles size={17} className="master-notes-ai-bubble-sparkle" />
-                    </button>
                   </div>
                 )}
 
@@ -3471,6 +3461,17 @@ export default function App() {
               </section>
             )}
 
+            <button
+              type="button"
+              className="master-notes-ai-bubble global-ai-chat-bubble"
+              onClick={() => { if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id); navigate('Study Room'); }}
+              aria-label="Open StudyMate AI chat"
+              title="Ask StudyMate AI from anywhere"
+            >
+              <span className="master-notes-ai-bubble-icon"><MessageCircle size={21} /></span>
+              <span className="master-notes-ai-bubble-copy"><strong>Ask StudyMate AI</strong><small>Available anywhere</small></span>
+              <Sparkles size={17} className="master-notes-ai-bubble-sparkle" />
+            </button>
             <footer>
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
