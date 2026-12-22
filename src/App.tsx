@@ -2624,8 +2624,8 @@ export default function App() {
                               <article className="master-study-slide master-study-slide-cover">
                                 <span className="master-slide-kicker">COURSE LEARNING PRESENTATION</span>
                                 <h2>{selectedCourse?.title || masterNotes.title}</h2>
-                                <p>{masterNotes.body.aiStudyGuide.courseOverview}</p>
-                                {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <div className="master-slide-points"><h3>By the end, you should understand</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+                                <p>{masterNotes.body.aiStudyGuide?.courseOverview || 'A guided presentation of the topics in your lecturer notes.'}</p>
+                                {masterNotes.body.aiStudyGuide?.learningObjectives?.length > 0 && <div className="master-slide-points"><h3>By the end, you should understand</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
                               </article>
                             ) : (() => {
                               const chapter = masterSlideChapters[masterSlideIndex - 1];
@@ -2640,7 +2640,7 @@ export default function App() {
                             })()}
                             <div className="master-slide-controls">
                               <button type="button" className="secondary-button" onClick={() => setMasterSlideIndex(index => Math.max(0, index - 1))} disabled={masterSlideIndex === 0}>Previous</button>
-                              <div className="master-slide-progress" aria-label={`Slide ${masterSlideIndex + 1} of ${masterSlideChapters.length + 1}`}><span style={{width: ((masterSlideIndex + 1) / (masterNotes.body.aiStudyGuide.chapters.length + 1) * 100) + '%'}} /></div>
+                              <div className="master-slide-progress" aria-label={`Slide ${masterSlideIndex + 1} of ${masterSlideChapters.length + 1}`}><span style={{width: ((masterSlideIndex + 1) / (masterSlideChapters.length + 1) * 100) + '%'}} /></div>
                               <button type="button" className="primary-button" onClick={() => setMasterSlideIndex(index => Math.min(masterSlideChapters.length, index + 1))} disabled={masterSlideIndex >= masterSlideChapters.length}>Next</button>
                             </div>
                             <p className="master-slide-footnote">Study slides are generated from the course Master Notes. Verify important details with the original lecturer material.</p>
