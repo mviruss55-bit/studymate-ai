@@ -1176,7 +1176,7 @@ export default function App() {
 
       setProcessingStep('Organising the document and updating your course…');
       const { data: existingNotes, error: notesReadError } = await supabase.from('master_notes')
-        .select('id, title, body, revision').eq('user_id', userId).eq('course_id', course.id).maybeSingle();
+        .select('id, title, body, revision').eq('course_id', course.id).maybeSingle();
       if (notesReadError) throw notesReadError;
       const existingBody = existingNotes?.body && typeof existingNotes.body === 'object' ? existingNotes.body as any : {};
       const existingSections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
@@ -1221,7 +1221,7 @@ export default function App() {
               ? 'A possible deadline was found in the uploaded brief. Please verify it against the official document.'
               : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
         const { data: existingAssignment, error: assignmentReadError } = await supabase.from('assignments')
-          .select('id, due_at').eq('user_id', userId).eq('source_material_id', material.id).maybeSingle();
+          .select('id, due_at').eq('source_material_id', material.id).maybeSingle();
         if (assignmentReadError) throw assignmentReadError;
         if (existingAssignment) {
           const { error: assignmentUpdateError } = await supabase.from('assignments').update({
@@ -1530,6 +1530,24 @@ export default function App() {
   }, [authReady, userId, page, syncRevision]);
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
+  const filteredLibraryMaterials = libraryMaterials.filter((item: any) => {
+    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
+    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
+    return libraryFolderFilter === 'all' ||
+      (libraryFolderFilter === 'notes' && isNotes) ||
+      (libraryFolderFilter === 'assessments' && isAssessment) ||
+      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
+  }).filter((item: any) => {
+    const term = librarySearch.trim().toLowerCase();
+    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+  });
+  const libraryCourseGroups = Array.from(filteredLibraryMaterials.reduce((groups: Map<string, any[]>, item: any) => {
+    const courseName = item.courses?.title || 'Unassigned course';
+    const group = groups.get(courseName) || [];
+    group.push(item);
+    groups.set(courseName, group);
+    return groups;
+  }, new Map<string, any[]>()).entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
   const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
   const selectedStudyNotes = studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null;
   const studyRoomCards = (Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [])
@@ -1594,7 +1612,7 @@ export default function App() {
       const updatedBody = { ...masterNotes.body, aiStudyGuide: data.guide, aiStudyGuideGeneratedAt: new Date().toISOString() };
       const { data: saved, error: saveError } = await supabase.from('master_notes')
         .update({ body: updatedBody, revision: (masterNotes.revision || 0) + 1 })
-        .eq('id', masterNotes.id).eq('user_id', userId).select('id, course_id, title, body, revision').single();
+        .eq('id', masterNotes.id).select('id, course_id, title, body, revision').single();
       if (saveError) throw saveError;
       setMasterNotes(saved);
     } catch (error) {
@@ -2618,39 +2636,70 @@ export default function App() {
                   <button type="button" className={libraryFolderFilter === 'assessments' ? 'active' : ''} onClick={() => setLibraryFolderFilter('assessments')}>Assignments &amp; assessments ({libraryMaterials.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
                   <button type="button" className={libraryFolderFilter === 'readings' ? 'active' : ''} onClick={() => setLibraryFolderFilter('readings')}>Other materials ({libraryMaterials.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
                 </div>
-                <div className="gridcards">
-                  {libraryMaterials.filter(item => {
-                    const term = librarySearch.trim().toLowerCase();
-                    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
-                    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
-                    const inFolder = libraryFolderFilter === 'all' ||
-                      (libraryFolderFilter === 'notes' && isNotes) ||
-                      (libraryFolderFilter === 'assessments' && isAssessment) ||
-                      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
-                    const matchesSearch = !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
-                    return inFolder && matchesSearch;
-                  }).sort((a, b) =>
-                    compareStudyOrder(a.courses?.title, b.courses?.title)
-                    || compareStudyOrder(a.week_label || a.title, b.week_label || b.title)
-                    || studyCollator.compare(a.title || '', b.title || '')
-                  ).map(item => {
+                <div className="library-course-folders">
+                  {libraryCourseGroups.map(([courseName, courseItems]) => {
+                    const learningItems = courseItems.filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || ''));
+                    const assessmentItems = courseItems.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || ''));
+                    const otherItems = courseItems.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || ''));
+                    const weekGroups = Array.from(learningItems.reduce((groups: Map<string, any[]>, item: any) => {
+                      const week = item.week_label || detectWeekLabel(item.title || '', item.content_text || '') || 'Unassigned week';
+                      const group = groups.get(week) || [];
+                      group.push(item);
+                      groups.set(week, group);
+                      return groups;
+                    }, new Map<string, any[]>()).entries()).sort((a, b) =>
+                      a[0] === 'Unassigned week' ? 1 : b[0] === 'Unassigned week' ? -1 : compareStudyOrder(a[0], b[0])
+                    );
+                    const renderMaterialCard = (item: any) => {
+                      const extension = String(item.title || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase() || String(item.material_type || 'FILE').toUpperCase();
+                      return (
+                        <article className="tile glass-hover library-material-card" key={item.id}
+                          role="button" tabIndex={0}
+                          aria-label={'Open or download ' + item.title}
+                          onClick={() => openLibraryFile(item.id)}
+                          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.id); } }}>
+                          <div className="tileicon"><FileText /></div>
+                          <div className="library-file-meta"><span>{extension}</span><span>{item.material_type || 'Course document'}</span></div>
+                          <h3>{item.title}</h3>
+                          {item.content_text && <small className="muted">{item.content_text.slice(0, 180)}{item.content_text.length > 180 ? '…' : ''}</small>}
+                          <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>
+                          <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
+                        </article>
+                      );
+                    };
                     return (
-                      <article className="tile glass-hover library-material-card" key={item.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={'Open or download ' + item.title}
-                        onClick={() => openLibraryFile(item.id)}
-                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.id); } }}>
-                        <div className="tileicon"><FileText /></div>
-                        <h3>{item.title}</h3>
-                        <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
-                        {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
-                        <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>
-                        <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
-                      </article>
+                      <section className="library-course-folder" key={courseName}>
+                        <header className="library-course-folder-header">
+                          <div><span className="library-folder-eyebrow">COURSE FOLDER</span><h3><BookOpen size={18} /> {courseName}</h3></div>
+                          <span>{courseItems.length} document{courseItems.length === 1 ? '' : 's'}</span>
+                        </header>
+                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'notes') && (
+                          <section className="library-document-category">
+                            <div className="library-category-heading"><div><BookOpen size={16} /><h4>Weekly notes &amp; lecture materials</h4></div><span>{learningItems.length}</span></div>
+                            {weekGroups.length ? weekGroups.map(([week, items]) => (
+                              <section className="library-week-folder" key={week}>
+                                <h5>{week === 'Unassigned week' ? 'Other learning materials' : week}</h5>
+                                <div className="gridcards">{items.sort((a, b) => studyCollator.compare(a.title || '', b.title || '')).map(renderMaterialCard)}</div>
+                              </section>
+                            )) : <p className="library-empty-category">No weekly notes or lecture slides in this course yet.</p>}
+                          </section>
+                        )}
+                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'assessments') && (
+                          <section className="library-document-category">
+                            <div className="library-category-heading"><div><FileText size={16} /><h4>Assignments &amp; coursework</h4></div><span>{assessmentItems.length}</span></div>
+                            {assessmentItems.length ? <div className="gridcards">{assessmentItems.sort((a, b) => compareStudyOrder(a.week_label || a.title, b.week_label || b.title)).map(renderMaterialCard)}</div> : <p className="library-empty-category">No assignment or coursework files in this course yet.</p>}
+                          </section>
+                        )}
+                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'readings') && (
+                          <section className="library-document-category">
+                            <div className="library-category-heading"><div><Library size={16} /><h4>Additional course materials</h4></div><span>{otherItems.length}</span></div>
+                            {otherItems.length ? <div className="gridcards">{otherItems.sort((a, b) => compareStudyOrder(a.week_label || a.title, b.week_label || b.title)).map(renderMaterialCard)}</div> : <p className="library-empty-category">No additional materials in this course yet.</p>}
+                          </section>
+                        )}
+                      </section>
                     );
                   })}
-                </div>
+                </div>           </div>
               </>
             )}
 
