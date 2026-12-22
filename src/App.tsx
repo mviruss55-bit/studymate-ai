@@ -1238,25 +1238,28 @@ export default function App() {
     setUploadMessage('');
     let completed = 0;
     const failedFiles: string[] = [];
+    const duplicateFiles: string[] = [];
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
         setProcessingStep(files.length > 1
-          ? `Processing document ${index + 1} of ${files.length}: ${file.name}`
-          : 'Preparing your document…');
+          ? `Checking document ${index + 1} of ${files.length}: ${file.name}`
+          : 'Checking your document…');
         try { await setUploadRecoveryStatus(userId, file, 'pending'); } catch { /* The active upload can still proceed if browser storage is unavailable. */ }
-        const succeeded = await uploadSingleLibraryFile(file);
-        if (succeeded) completed += 1;
+        const result = await uploadSingleLibraryFile(file);
+        if (result === 'uploaded') completed += 1;
+        else if (result === 'duplicate') duplicateFiles.push(file.name);
         else {
           failedFiles.push(file.name);
           try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Keep the file in the visible retry queue. */ }
         }
       }
-      setUploadMessage(failedFiles.length
-        ? `Processed ${completed} of ${files.length} documents. Still queued for retry: ${failedFiles.join(', ')}.`
-        : files.length > 1
-          ? `Successfully processed all ${completed} selected documents. Check the Lecture Library for the saved files.`
-          : 'Document processing finished. Check the Lecture Library for the saved file.');
+      const messages: string[] = [];
+      if (completed) messages.push(`Successfully uploaded ${completed} document${completed === 1 ? '' : 's'}.`);
+      if (duplicateFiles.length) messages.push(`Already uploaded — not uploaded again: ${duplicateFiles.join(', ')}. Choose a different file.`);
+      if (failedFiles.length) messages.push(`Needs attention; still queued for retry: ${failedFiles.join(', ')}.`);
+      if (!messages.length) messages.push('No new documents were uploaded.');
+      setUploadMessage(messages.join(' '));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
     } finally {
       setUploadingFile(false);
@@ -1264,10 +1267,10 @@ export default function App() {
     }
   }
 
-  async function uploadSingleLibraryFile(file: File): Promise<boolean> {
-    if (!supabase || !isManager || !userId) return false;
+  async function uploadSingleLibraryFile(file: File): Promise<'uploaded' | 'duplicate' | 'failed'> {
+    if (!supabase || !isManager || !userId) return 'failed';
     const extension = file.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return false; }
+    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return 'failed'; }
     const supportedMimeTypes: Record<string, string> = {
       pdf: 'application/pdf',
       docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -1275,7 +1278,7 @@ export default function App() {
       txt: 'text/plain'
     };
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
-    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return false; }
+    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return 'failed'; }
 
     setProcessingStep('Reading the document to identify its course, type and important dates…');
     setUploadMessage('');
@@ -1316,17 +1319,19 @@ export default function App() {
       setProcessingStep('Checking for duplicate documents…');
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+      // Duplicate detection is global across courses: the same exact file can only be stored once.
       const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
-        .select('id').eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
+        .select('id, course_id').eq('content_hash', contentHash).maybeSingle();
       if (duplicateError) throw duplicateError;
       if (duplicate) {
-        await reconcileWorkspaceData(userId);
+        const originalCourse = courses.find(item => item.id === duplicate.course_id);
         setSelectedFiles(current => current.filter(item => item !== file));
         try { await removeUploadFromRecovery(userId, file); } catch { /* The saved course record is authoritative. */ }
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
-        setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
+        setUploadMessage('File already uploaded — "' + file.name + '" is already in the library' +
+          (originalCourse ? ' under ' + originalCourse.title : '') + '. It was not uploaded again.');
         setSyncRevision(value => value + 1);
-        return true;
+        return 'duplicate';
       }
 
       setProcessingStep('Uploading your document securely…');
@@ -1446,14 +1451,23 @@ export default function App() {
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
          (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
       setSyncRevision(value => value + 1);
-      return true;
+      return 'uploaded';
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
+      const databaseError = error as { code?: string; message?: string };
+      if (databaseError?.code === '23505') {
+        // The unique content-hash index is the final guard against simultaneous duplicate uploads.
+        setSelectedFiles(current => current.filter(item => item !== file));
+        try { await removeUploadFromRecovery(userId, file); } catch { /* The other successful upload is authoritative. */ }
+        setUploadMessage('File already uploaded — "' + file.name + '" is already in the library. It was not uploaded again.');
+        setSyncRevision(value => value + 1);
+        return 'duplicate';
+      }
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
       if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
       setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
-      return false;
+      return 'failed';
     } finally {
       setProcessingStep('');
     }
@@ -2823,7 +2837,7 @@ export default function App() {
                       </button>
                     </form>
                   )}
-                  {processingStep && <p className="library-feedback"><RefreshCw size={15} className="spin" /> {processingStep}</p>}{uploadMessage && <p className="library-feedback" role="status">{uploadMessage}</p>}
+                  {processingStep && <p className="library-feedback"><RefreshCw size={15} className="spin" /> {processingStep}</p>}{uploadMessage && <p className="library-feedback" role={uploadMessage.toLowerCase().includes('already uploaded') ? 'alert' : 'status'}>{uploadMessage}</p>}
                 </section>
                 <section className="library-course-tools">
                   <div><h3>Your courses</h3><p>Create and manage your own courses.</p></div>
