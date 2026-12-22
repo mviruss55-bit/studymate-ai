@@ -6868,3 +6868,50 @@ body.dark {
   background: #000 !important;
   background-image: none !important;
 }
+
+/* Keep the Liquid Glass feel while reducing expensive blur work on touch devices. */
+@media (max-width: 700px) and (hover: none) {
+  .mobile-nav {
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    backdrop-filter: blur(18px) saturate(155%);
+  }
+  .profile-menu {
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    backdrop-filter: blur(22px) saturate(165%);
+  }
+  .home-deadline-reminders {
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    backdrop-filter: blur(18px) saturate(165%);
+  }
+  .home-deadline-reminders .reminders-category-button,
+  .home-deadline-reminders .reminders-detail-list,
+  .master-notes-ai-prompt {
+    -webkit-backdrop-filter: blur(12px) saturate(145%);
+    backdrop-filter: blur(12px) saturate(145%);
+  }
+  .master-notes-window-toolbar {
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+  .assignment-modal-backdrop,
+  .course-workspace-backdrop {
+    -webkit-backdrop-filter: blur(9px) saturate(125%);
+    backdrop-filter: blur(9px) saturate(125%);
+  }
+}
+
+/* Respect the operating-system transparency setting without changing any controls or features. */
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-nav,
+  .profile-menu,
+  .home-deadline-reminders,
+  .home-deadline-reminders .reminders-category-button,
+  .home-deadline-reminders .reminders-detail-list,
+  .master-notes-ai-prompt,
+  .master-notes-window-toolbar,
+  .assignment-modal-backdrop,
+  .course-workspace-backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
