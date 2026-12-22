@@ -2045,7 +2045,7 @@ export default function App() {
         }
         generatedGuides.push(data.guide);
       }
-      const uniqueStrings = (items: unknown[]) => [...new Set(items.filter((item): item is string => typeof item === 'string' && item.trim()).map(item => item.trim()))];
+      const uniqueStrings = (items: unknown[]) => [...new Set(items.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim()))];
       const mergedGuide = {
         courseOverview: uniqueStrings(generatedGuides.map(guide => guide.courseOverview))[0] || 'A structured guide to the uploaded lecturer materials.',
         learningObjectives: uniqueStrings(generatedGuides.flatMap(guide => Array.isArray(guide.learningObjectives) ? guide.learningObjectives : [])),
