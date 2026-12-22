@@ -2715,9 +2715,22 @@ export default function App() {
       content: String(item?.content || '').slice(0, 700)
     })).filter(item => item.content.trim());
     const safePayload = { ...payload, message: messageText.slice(0, 4000), sections: compactSections, history: compactHistory, stream: true };
+    // Verify course-library ownership server-side. The current Supabase session
+    // is read from the client's auth store; greetings keep the zero-session fast path.
+    let bearerToken = supabaseAnonKey;
+    if (safePayload.courseId && safePayload.userId) {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error('Please sign in again to access your private course documents.');
+      }
+      if (sessionData.session.user.id !== safePayload.userId) {
+        throw new Error('Your active account does not match the selected course.');
+      }
+      bearerToken = sessionData.session.access_token;
+    }
     const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey, Accept: 'text/event-stream, application/json' },
+      headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + bearerToken, Accept: 'text/event-stream, application/json' },
       body: JSON.stringify(safePayload)
     });
     if (!response.ok) {
