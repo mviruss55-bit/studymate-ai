@@ -289,7 +289,7 @@ export default function App() {
         .select('id, course_id, title, material_type, week_label, content_text')
         .eq('user_id', targetUserId),
       supabase.from('assignments')
-        .select('id, source_material_id')
+        .select('id, source_material_id, description')
         .eq('user_id', targetUserId),
       supabase.from('master_notes')
         .select('id, course_id, title, body, revision')
@@ -307,13 +307,24 @@ export default function App() {
 
     for (const material of materials) {
       if (!isAssessmentDocument(material.title, material.material_type || '', material.content_text || '')) continue;
-      if (existingSourceIds.has(material.id)) continue;
       const kind = detectAssignmentKind(material.title, material.content_text || '');
       const detectedDueAt = detectExplicitDueDate(material.content_text || '');
       const description = 'Uploaded assignment brief saved. Type: ' + kind + '. ' +
         (detectedDueAt
           ? 'A possible deadline was found in the document. Please verify it against the official brief.'
           : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
+      const existingAssignment = assignmentRows.find(row => row.source_material_id === material.id);
+      if (existingAssignment) {
+        const previousDescription = String(existingAssignment.description || '');
+        if (/document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document/i.test(previousDescription)) {
+          const { error: updateError } = await supabase.from('assignments').update({
+            title: material.title,
+            description
+          }).eq('id', existingAssignment.id).eq('user_id', targetUserId);
+          if (updateError) throw updateError;
+        }
+        continue;
+      }
       const { error } = await supabase.from('assignments').insert({
         user_id: targetUserId,
         course_id: material.course_id,
