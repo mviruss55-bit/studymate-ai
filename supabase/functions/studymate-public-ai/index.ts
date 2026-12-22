@@ -177,7 +177,7 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
-  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
   let lastProviderMessage = "Gemini is temporarily unavailable.";
   let lastProviderStatus = 503;
   let lastWasTimeout = false;
