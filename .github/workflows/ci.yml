@@ -65,7 +65,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const source = fs.readFileSync('src/supabase.ts', 'utf8');
-          const url = source.match(/'https:\\/\\/[^']+\\.supabase\\.co'/)?.[0]?.slice(1, -1);
+          const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
           const clientId = crypto.randomUUID();
