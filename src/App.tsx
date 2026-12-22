@@ -904,6 +904,8 @@ export default function App() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [masterGuideLoading, setMasterGuideLoading] = useState(false);
   const [masterGuideError, setMasterGuideError] = useState('');
+  const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
+  const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
@@ -2576,6 +2578,7 @@ export default function App() {
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                      {masterNotes?.body?.aiStudyGuide?.chapters?.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
                         <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
                           {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? 'Regenerate study notes with Gemini' : 'Create proper study notes with Gemini'}</>}
@@ -2605,6 +2608,35 @@ export default function App() {
                           </ol>
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
+                        {masterSlidesOpen && masterNotes.body.aiStudyGuide?.chapters?.length > 0 && (
+                          <section className="master-slide-deck" aria-label="Presentation-style Master Notes">
+                            <div className="master-slide-deck-topline"><span>STUDYMATE AI · STUDY SLIDES</span><span>{masterSlideIndex + 1} / {masterNotes.body.aiStudyGuide.chapters.length + 1}</span></div>
+                            {masterSlideIndex === 0 ? (
+                              <article className="master-study-slide master-study-slide-cover">
+                                <span className="master-slide-kicker">COURSE LEARNING PRESENTATION</span>
+                                <h2>{selectedCourse?.title || masterNotes.title}</h2>
+                                <p>{masterNotes.body.aiStudyGuide.courseOverview}</p>
+                                {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <div className="master-slide-points"><h3>By the end, you should understand</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+                              </article>
+                            ) : (() => {
+                              const chapter = masterNotes.body.aiStudyGuide.chapters[masterSlideIndex - 1];
+                              return <article className="master-study-slide">
+                                <span className="master-slide-kicker">TOPIC {String(masterSlideIndex).padStart(2, '0')}</span>
+                                <h2>{chapter.title}</h2>
+                                <p className="master-slide-explanation">{chapter.explanation}</p>
+                                {chapter.keyConcepts?.length > 0 && <div className="master-slide-points"><h3>Key concepts</h3><ul>{chapter.keyConcepts.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+                                {chapter.workedExample && <div className="master-slide-example"><strong>Example / application</strong><p>{chapter.workedExample}</p></div>}
+                                {chapter.examFocus?.length > 0 && <div className="master-slide-points"><h3>Remember</h3><ul>{chapter.examFocus.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></div>}
+                              </article>;
+                            })()}
+                            <div className="master-slide-controls">
+                              <button type="button" className="secondary-button" onClick={() => setMasterSlideIndex(index => Math.max(0, index - 1))} disabled={masterSlideIndex === 0}>Previous</button>
+                              <div className="master-slide-progress" aria-label={`Slide ${masterSlideIndex + 1} of ${masterNotes.body.aiStudyGuide.chapters.length + 1}`}><span style={{width: ((masterSlideIndex + 1) / (masterNotes.body.aiStudyGuide.chapters.length + 1) * 100) + '%'}} /></div>
+                              <button type="button" className="primary-button" onClick={() => setMasterSlideIndex(index => Math.min(masterNotes.body.aiStudyGuide.chapters.length, index + 1))} disabled={masterSlideIndex >= masterNotes.body.aiStudyGuide.chapters.length}>Next</button>
+                            </div>
+                            <p className="master-slide-footnote">Study slides are generated from the course Master Notes. Verify important details with the original lecturer material.</p>
+                          </section>
+                        )}
                         {masterNotes.body.aiStudyGuide && (
                           <section className="master-notes-ai-document">
                             <div className="master-notes-section-kicker">STUDYMATE AI · EXPLAINED STUDY NOTES</div>
