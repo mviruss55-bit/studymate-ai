@@ -1661,7 +1661,7 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                {!workspaceLoading && upcomingReminders.length > 0 && (
+                {!workspaceLoading && (
                   <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
                     <div className="reminders-panel-toggle">
                       <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
@@ -1672,6 +1672,9 @@ export default function App() {
                       <span className="reminders-panel-count">{upcomingReminders.length}</span>
                     </div>
                     <div className="reminders-glance">
+                      {upcomingReminders.length === 0 && (
+                        <p className="reminders-empty">You're all clear for the next 15 days. New report and presentation deadlines will appear here.</p>
+                      )}
                       {upcomingReminders.slice(0, 2).map(item => (
                         <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
                           <span className="reminder-dot" />
@@ -1693,7 +1696,7 @@ export default function App() {
                   </section>
                 )}
 
-                <div className="gridcards">
+                <div className="gridcards home-actions-stack">
 
                   <article className="tile glass-hover">
                     <div className="tileicon"><GraduationCap /></div>
@@ -1778,7 +1781,7 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="gridcards">
+                <div className="gridcards course-picker-stack">
                   {courses.map(course => (
                     <article className="tile glass-hover" key={course.id}>
                       <div className="tileicon"><BookOpen /></div>
