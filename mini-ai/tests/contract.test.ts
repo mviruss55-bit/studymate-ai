@@ -117,3 +117,11 @@ test("health route exposes the upgraded model and academic capability metadata",
   assert.equal(data.model, MODEL);
   assert.ok(data.capabilities.includes("academic-reasoning"));
 });
+
+
+test("greets students naturally without assuming their academic intent", () => {
+  const system = buildMessages({ courseTitle: "Academic Writing Skills", courseCode: "ENG101", message: "Hi" })[0].content;
+  assert.match(system, /This is only a greeting/);
+  assert.match(system, /do not assume the student wants course help/);
+  assert.match(system, /Do not mention the course name\/code unless it is relevant/);
+});
