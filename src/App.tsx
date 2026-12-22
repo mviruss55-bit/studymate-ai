@@ -6,7 +6,7 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X
 } from 'lucide-react';
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
@@ -1413,11 +1413,16 @@ export default function App() {
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
   const aiChatStickToBottomRef = useRef(true);
   useEffect(() => {
-    const supported = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
-    setAiVoiceSupported(supported);
+    const nativeSpeech = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+    const recordedSpeech = typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined');
+    setAiVoiceSupported(nativeSpeech || recordedSpeech);
     return () => {
       try { speechRecognitionRef.current?.abort?.(); } catch { /* Recognition may already be closed. */ }
+      try { mediaRecorderRef.current?.stop(); } catch { /* Recorder may already be closed. */ }
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
       speechRecognitionRef.current = null;
+      mediaRecorderRef.current = null;
+      mediaStreamRef.current = null;
     };
   }, []);
 
@@ -4810,14 +4815,55 @@ export default function App() {
                     return (
                       <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
                         {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
+                        {message.attachments?.length ? (
+                          <div className="sm-chat-message-attachments">
+                            {message.attachments.map(file => file.kind === 'image' && file.previewUrl
+                              ? <img key={file.id} src={file.previewUrl} alt={file.name} className="sm-chat-message-image" />
+                              : <span className="sm-chat-message-file" key={file.id}><FileText size={15} />{file.name}</span>
+                            )}
+                          </div>
+                        ) : null}
                         <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
+                        {message.role === 'assistant' && message.exportFormats?.length ? (
+                          <div className="sm-chat-export-actions" aria-label="Download this answer">
+                            <span>Download</span>
+                            {message.exportFormats.map(format => (
+                              <button key={format} type="button" onClick={() => void exportAiChatMessage(message, format)} title={format === 'docx' ? 'Download Word document' : format === 'pptx' ? 'Download PowerPoint presentation' : 'Download PDF'}>
+                                <Download size={13} />{format === 'docx' ? 'Word' : format === 'pptx' ? 'PowerPoint' : 'PDF'}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </article>
                     );
                   })}
                   {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
+                {aiChatAttachments.length > 0 && (
+                  <div className="sm-chat-attachments-strip" aria-label="Files ready to send">
+                    {aiChatAttachments.map(file => (
+                      <div className="sm-chat-attachment-chip" key={file.id}>
+                        {file.kind === 'image' && file.previewUrl ? <img src={file.previewUrl} alt="" /> : <FileText size={15} />}
+                        <span title={file.name}>{file.name}</span>
+                        <button type="button" onClick={() => removeAiChatAttachment(file.id)} aria-label={'Remove ' + file.name}><X size={13}/></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {aiChatFilesProcessing && <div className="sm-chat-processing-label" role="status">Reading your files…</div>}
+                {aiVoiceTranscribing && <div className="sm-chat-processing-label" role="status">Transcribing your voice…</div>}
+                <input
+                  ref={aiChatFileInputRef}
+                  className="sm-chat-file-input"
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf,.docx,.pptx,.txt,.csv"
+                  onChange={handleAiChatAttachmentSelection}
+                  aria-label="Attach images or documents"
+                />
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
+                  <button type="button" className="sm-attach-btn lg-pressable" onClick={() => aiChatFileInputRef.current?.click()} disabled={aiChatLoading || aiChatFilesProcessing || aiChatAttachments.length >= 5} aria-label="Attach image or document" title="Attach image or document"><Paperclip size={19}/></button>
                   <textarea
                     ref={aiChatInputRef}
                     rows={1}
@@ -4835,8 +4881,10 @@ export default function App() {
                     autoCapitalize="sentences"
                     enterKeyHint="enter"
                   />
-                  <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading} aria-label={aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceListening ? 'Stop voice typing' : aiVoiceSupported ? 'Voice typing' : 'Voice typing may not be supported in this browser'}><span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}</button>
-                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /></button>
+                  <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading || aiVoiceTranscribing} aria-label={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceSupported ? 'Voice typing' : 'Voice typing is unavailable in this browser'}>
+                    <span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}
+                  </button>
+                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
                 </form>
               </section>
               </>
