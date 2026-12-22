@@ -4278,7 +4278,7 @@ export default function App() {
               >
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><MessageCircle size={21} strokeWidth={1.9} /><span>StudyMate AI</span></div>
+                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
