@@ -167,31 +167,41 @@ function detectWeekLabel(fileName: string, text = ''): string | null {
 
 
 function detectCourseMatch(fileName: string, text: string, availableCourses: Course[]): { course: Course | null; ambiguous: boolean } {
-  const haystack = (fileName + ' ' + text.slice(0, 20000)).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const compact = haystack.replace(/[^a-z0-9]+/g, '');
+  const normalize = (value: string) => (' ' + value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ');
+  const fileHaystack = normalize(fileName);
+  const textHaystack = normalize(text.slice(0, 20000));
+  const compactFile = fileHaystack.replace(/[^a-z0-9]+/g, '');
+  const compactText = textHaystack.replace(/[^a-z0-9]+/g, '');
   const knownSubjects = [
-    { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'ict skills', 'information and communication technology skills for business'] },
-    { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing', 'eng101'] },
-    { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics', 'eco102'] },
-    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development', 'hrm101'] }
+    { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
+    { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing'] },
+    { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] }
   ];
   const matches = availableCourses.map(course => {
-    const title = course.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const title = normalize(course.title).trim();
     const code = String(course.course_code || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     const known = knownSubjects.find(subject =>
       title.includes(subject.title.toLowerCase()) ||
       code.includes(subject.code.toLowerCase())
     );
-    const exactCode = !!code && compact.includes(code);
-    const knownCodeMatch = !!known && compact.includes(known.code.toLowerCase());
-    const exactTitle = !!title && (' ' + haystack + ' ').includes(' ' + title + ' ');
-    const knownTitleMatch = !!known && known.aliases.some(alias => (' ' + haystack + ' ').includes(' ' + alias + ' '));
+    const knownCode = known?.code.toLowerCase() || '';
+    const exactFileCode = !!knownCode && compactFile.includes(knownCode);
+    const exactTextCode = !!knownCode && compactText.includes(knownCode);
+    const exactFileTitle = !!title && fileHaystack.includes(title);
+    const exactTextTitle = !!title && textHaystack.includes(title);
+    const knownFileTitle = !!known && known.aliases.some(alias => fileHaystack.includes(normalize(alias)));
+    const knownTextTitle = !!known && known.aliases.some(alias => textHaystack.includes(normalize(alias)));
     const acronym = course.title.split(/[^a-z0-9]+/i).filter(Boolean).map(word => word[0]).join('').toLowerCase();
-    const exactAcronym = acronym.length >= 3 && (' ' + haystack + ' ').includes(' ' + acronym + ' ');
-    const titleWords = title.split(' ').filter(word => word.length > 2);
-    const sharedWords = titleWords.filter(word => haystack.includes(word));
-    const strongWordMatch = titleWords.length >= 2 && sharedWords.length >= 2 && sharedWords.length / titleWords.length >= 0.6;
-    const score = exactCode || knownCodeMatch ? 110 : exactTitle || knownTitleMatch ? 100 : exactAcronym ? 80 : strongWordMatch ? 60 + sharedWords.length : 0;
+    const exactFileAcronym = acronym.length >= 3 && fileHaystack.includes(' ' + acronym + ' ');
+    const exactTextAcronym = acronym.length >= 3 && textHaystack.includes(' ' + acronym + ' ');
+    const score = exactFileCode ? 200
+      : exactFileTitle || knownFileTitle ? 180
+      : exactTextCode ? 150
+      : exactTextTitle || knownTextTitle ? 130
+      : exactFileAcronym ? 100
+      : exactTextAcronym ? 80
+      : 0;
     return { course, score };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   if (!matches.length) return { course: null, ambiguous: false };
@@ -728,7 +738,9 @@ export default function App() {
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
 
       const courseMatch = detectCourseMatch(selectedFile.name, extractedText, courses);
-      const matchedCourse = courseMatch.course || courses.find(item => item.id === uploadCourseId) || null;
+      // Exact filename course codes/titles outrank generic words inside the brief.
+      // Only use the user's fallback selection when automatic matching found no evidence.
+      const matchedCourse = courseMatch.course || (!courseMatch.ambiguous ? courses.find(item => item.id === uploadCourseId) : null) || null;
       if (!matchedCourse) {
         setUploadMessage(courseMatch.ambiguous
           ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
