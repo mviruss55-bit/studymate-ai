@@ -68,3 +68,21 @@ test("returns a safe temporary-unavailable error when inference fails", async ()
   assert.equal(result.status, 503);
   assert.doesNotMatch(await result.text(), /private provider detail/);
 });
+
+
+test("applies undergraduate programme, academic writing and APA 7 safeguards", () => {
+  const messages = buildMessages({ courseTitle: "Human Resource Development", courseCode: "HRM101", task: "assignment", message: "Help me structure my report." });
+  const system = messages[0].content;
+  assert.match(system, /BHRM25/);
+  assert.match(system, /undergraduate study/);
+  assert.match(system, /APA 7TH EDITION/);
+  assert.match(system, /Never invent authors/);
+  assert.match(system, /rubric.*when provided/i);
+  assert.match(system, /weekly source refresh/i);
+});
+
+test("does not claim current research was refreshed without dated source records", () => {
+  const system = buildMessages({ message: "What changed this week?" })[0].content;
+  assert.match(system, /unless verified source records are included/i);
+  assert.match(system, /older than 7 days/i);
+});
