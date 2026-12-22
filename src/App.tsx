@@ -1386,6 +1386,7 @@ export default function App() {
   const [quizComplete, setQuizComplete] = useState(false);
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatInputFocused, setAiChatInputFocused] = useState(false);
   const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
   const [aiChatFilesProcessing, setAiChatFilesProcessing] = useState(false);
   const [aiChatLoading, setAiChatLoading] = useState(false);
@@ -1484,7 +1485,8 @@ export default function App() {
       document.documentElement.style.setProperty('--studymate-visual-height', height + 'px');
       document.documentElement.style.setProperty('--studymate-visual-top', top + 'px');
       const screenHeight = window.screen?.height || window.innerHeight;
-      const keyboardOpen = !!aiChatBubbleOpen && height < Math.max(window.innerHeight, screenHeight) - Math.max(150, screenHeight * 0.18);
+      const viewportSuggestsKeyboard = height < Math.max(window.innerHeight, screenHeight) - Math.max(120, screenHeight * 0.16);
+      const keyboardOpen = !!aiChatBubbleOpen && (aiChatInputFocused || viewportSuggestsKeyboard);
       document.documentElement.classList.toggle('studymate-keyboard-open', keyboardOpen);
     };
     updateVisibleViewport();
@@ -1499,7 +1501,7 @@ export default function App() {
       document.documentElement.style.removeProperty('--studymate-visual-height');
       document.documentElement.style.removeProperty('--studymate-visual-top');
     };
-  }, [aiChatBubbleOpen]);
+  }, [aiChatBubbleOpen, aiChatInputFocused]);
   useEffect(() => {
     const input = aiChatInputRef.current;
     if (!input) return;
@@ -4883,6 +4885,8 @@ export default function App() {
                     rows={1}
                     value={aiChatInput}
                     onChange={event => setAiChatInput(event.target.value)}
+                    onFocus={() => setAiChatInputFocused(true)}
+                    onBlur={() => setAiChatInputFocused(false)}
                     onKeyDown={event => {
                       if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                         event.preventDefault();
