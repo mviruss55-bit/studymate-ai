@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body?.action || "study_guide");
   const question = String(body?.message || "").trim();
   const isQuickGreeting = action === "chat"
-    && /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
+    && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
   if (isQuickGreeting) {
     const normalized = question.toLowerCase();
     const answer = /good morning/.test(normalized)
@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
   if (action === "chat") {
     const question = String(body?.message || "").trim().slice(0, 4000);
     if (!question) return json({ error: "Type a question first." }, 400);
-    const isSimpleGreeting = /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you)[!.?\s]*$/i.test(question);
+    const isSimpleGreeting = /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you)[!.?\s]*$/i.test(question);
     const needsDeepReasoning = /\b(assignment|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|report|rubric|word count|multi-step|step by step)\b/i.test(question);
     chatNeedsDeepReasoning = needsDeepReasoning;
     const currentCourseContext = courseTitle
