@@ -600,7 +600,7 @@ function buildStudyNotes(text: string, title: string, materialType: string, week
     summary: summary || cleaned.slice(0, 900),
     content: cleaned.slice(0, 250000),
     topicBlocks,
-    structureVersion: 2,
+    structureVersion: 3,
     keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString()
   };
 }
@@ -892,7 +892,7 @@ export default function App() {
         const source = materialById.get(String(section.sourceMaterialId || ''));
         // Backfill the extracted teaching content into older Master Notes sections
         // so the reader becomes a real consolidated study document, not just summaries.
-        if (source && source.content_text && (section.structureVersion !== 2 || section.content !== source.content_text)) {
+        if (source && source.content_text && (section.structureVersion !== 3 || section.content !== source.content_text)) {
           notesRebuilt++;
           return buildStudyNotes(String(source.content_text), cleanDocumentTitle(source.title || section.sourceTitle || section.title), source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
         }
