@@ -240,10 +240,14 @@ Deno.serve(async (req: Request) => {
         name: String(file?.name || "Attachment").slice(0, 180),
         mimeType: String(file?.mimeType || "").slice(0, 100),
         kind: file?.kind === "image" ? "image" : "document",
+        // Store extracted text for follow-up questions, never the original
+        // binary, data URL or temporary browser preview.
+        extractedText: String(file?.extractedText || "").slice(0, 3500),
       })) : [],
     })).filter((item: any) => item.content.trim() || item.attachments.length);
-    const totalCharacters = messages.reduce((sum: number, item: any) => sum + item.content.length, 0);
-    if (totalCharacters > 240000) return json({ error: "This conversation is too large to save in one update." }, 413);
+    const totalCharacters = messages.reduce((sum: number, item: any) =>
+      sum + item.content.length + item.attachments.reduce((files: number, file: any) => files + String(file.extractedText || "").length, 0), 0);
+    if (totalCharacters > 500000) return json({ error: "This conversation is too large to save in one update." }, 413);
     const memorySummary = String(body?.memorySummary || "").slice(0, 10000);
     const courseTitle = String(body?.courseTitle || "").slice(0, 160);
     const courseCode = String(body?.courseCode || "").slice(0, 80);
@@ -448,7 +452,7 @@ Deno.serve(async (req: Request) => {
     // "check that", or "make it sound more natural".
     const conversationTurns = Array.isArray(body?.history) ? body.history.slice(-16).map((item: any) => ({
       role: item?.role === "assistant" ? "assistant" : "user",
-      content: String(item?.content || "").trim().slice(0, 1400),
+      content: String(item?.content || "").trim().slice(0, 3000),
     })).filter((item: any) => item.content) : [];
     const conversationContext = conversationTurns.map((turn: any) => turn.role.toUpperCase() + ": " + turn.content).join("\n");
     const appContext = body?.appContext && typeof body.appContext === "object" ? body.appContext : {};
