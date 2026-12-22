@@ -2875,6 +2875,36 @@ export default function App() {
                   )}
                 </section>
 
+                <div className="gridcards home-actions-stack">
+
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
+                    <div className="tileicon"><GraduationCap /></div>
+                    <span className="home-card-kicker">YOUR LEARNING</span>
+                    <h3>My Courses</h3>
+                    <p>All your subjects, course materials and learning spaces in one place.</p>
+                    <span className="card-action-label">Explore courses <BookOpen size={14} aria-hidden="true" /></span>
+                  </article>
+
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
+                    <div className="tileicon"><CalendarDays /></div>
+                    <span className="home-card-kicker">STAY ON TRACK</span>
+                    <h3>Assignments</h3>
+                    <p>Check coursework, presentations, reports and upcoming deadlines.</p>
+                    <span className="card-action-label">View deadlines <CalendarDays size={14} aria-hidden="true" /></span>
+                  </article>
+
+                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
+                    <div className="tileicon"><NotebookPen /></div>
+                    <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
+                    <h3>Master Notes</h3>
+                    <p>Open a course to read its organised chapters and key ideas.</p>
+                    <span className="card-action-label">Browse notes <NotebookPen size={14} aria-hidden="true" /></span>
+                  </article>
+
+
+                </div>
+
+
                 <section className="assignment-help-hub" aria-labelledby="assignment-help-title">
                   <div className="assignment-help-heading">
                     <div>
@@ -2917,35 +2947,6 @@ export default function App() {
                     <button type="button" onClick={() => { if (!assignmentHelpCourse) return; setStudyRoomCourseId(assignmentHelpCourse.id); setAiChatMessages([]); setAiChatInput('Act as my assignment coach for ' + assignmentHelpCourse.title + ' (' + (assignmentHelpCourse.course_code || 'course') + '). Help me work through my assignment step by step. First ask me to share the assignment brief and marking rubric, then help me plan the work, research credible sources, structure my response and check APA 7 referencing. Do not invent requirements or references, and help me learn rather than writing deceptive work.'); setAiChatError(''); setAiChatBubbleOpen(true); }}>Ask AI for assignment help <Send size={15} /></button>
                   </div>
                 </section>
-
-                <div className="gridcards home-actions-stack">
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
-                    <div className="tileicon"><GraduationCap /></div>
-                    <span className="home-card-kicker">YOUR LEARNING</span>
-                    <h3>My Courses</h3>
-                    <p>All your subjects, course materials and learning spaces in one place.</p>
-                    <span className="card-action-label">Explore courses <BookOpen size={14} aria-hidden="true" /></span>
-                  </article>
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
-                    <div className="tileicon"><CalendarDays /></div>
-                    <span className="home-card-kicker">STAY ON TRACK</span>
-                    <h3>Assignments</h3>
-                    <p>Check coursework, presentations, reports and upcoming deadlines.</p>
-                    <span className="card-action-label">View deadlines <CalendarDays size={14} aria-hidden="true" /></span>
-                  </article>
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
-                    <div className="tileicon"><NotebookPen /></div>
-                    <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
-                    <h3>Master Notes</h3>
-                    <p>Open a course to read its organised chapters and key ideas.</p>
-                    <span className="card-action-label">Browse notes <NotebookPen size={14} aria-hidden="true" /></span>
-                  </article>
-
-
-                </div>
               </>
             )}
 
