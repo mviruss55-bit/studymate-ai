@@ -186,7 +186,6 @@ Deno.serve(async (req: Request) => {
 
   // Only requests that invoke an AI model consume the public model quota.
   if (!serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
-  if (!geminiApiKeyValid && !cloudflareInternalKey) return json({ error: "No valid AI provider is configured. Configure Cloudflare AI or a valid Gemini API key." }, 503);
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-ai:" + forwarded));
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
@@ -283,6 +282,11 @@ ${source}`;
     } else {
       console.warn("[studymate-ai] Cloudflare Worker authentication key is unavailable in Vault; using Gemini fallback.");
     }
+  }
+
+  // Reject only after checking both private Cloudflare and Gemini credentials.
+  if (!cloudflareInternalKey && !geminiApiKeyValid) {
+    return json({ error: "No valid AI provider is configured. Configure Cloudflare AI or a valid Gemini API key." }, 503);
   }
 
   // Cloudflare Workers AI is primary; this call occurs after the Supabase quota guard.
