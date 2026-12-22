@@ -3492,7 +3492,9 @@ export default function App() {
     // An explicitly named subject controls retrieval; otherwise use only a
     // course actually selected in the current workspace or AI context.
     const chatCourse = requestedCourse || activeAiChatCourse || null;
-    const memoryCourse = activeAiChatCourse;
+    // Keep course-named conversations with that course even when the student
+    // started from Home or the global launcher rather than a course workspace.
+    const memoryCourse = requestedCourse || activeAiChatCourse;
     const chatCourseNotes = chatCourse
       ? studyRoomNotes.find(note => note.course_id === chatCourse.id)
         || (masterNotes && selectedCourse?.id === chatCourse.id ? masterNotes : null)
