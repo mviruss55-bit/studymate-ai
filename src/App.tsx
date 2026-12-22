@@ -203,7 +203,7 @@ async function extractStudyText(file: File): Promise<string> {
       }
     }
     const extracted = pages.join('\n\n').trim();
-    if (!extracted) throw new Error('The PDF text could not be read. The file may be damaged or scanned; please re-export it as a searchable PDF.');
+    if (!extracted) throw new Error('The PDF text could not be read from any page' + (skippedPages.length ? ' (' + skippedPages.length + ' damaged page(s)).' : '.') + ' The file may be damaged or scanned; please re-export it as a searchable PDF.');
     return extracted;
   }
   if (extension === 'docx') {
