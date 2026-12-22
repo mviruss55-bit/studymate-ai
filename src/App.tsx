@@ -1463,7 +1463,7 @@ export default function App() {
       setWorkspaceError('');
       const { data, error } = await supabase
         .from('course_materials')
-        .select('id, title, material_type, week_label, source_url, content_text, processing_status, course_id, courses(title)')
+        .select('id, title, material_type, week_label, source_url, content_text, processing_status, course_id, courses(title, course_code)')
         
         .order('created_at', { ascending: false });
       if (cancelled) return;
@@ -1542,7 +1542,7 @@ export default function App() {
     return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
   });
   const libraryCourseGroups = Array.from(filteredLibraryMaterials.reduce((groups: Map<string, any[]>, item: any) => {
-    const courseName = item.courses?.title || 'Unassigned course';
+    const courseName = item.courses?.title ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '') : 'Unassigned course';
     const group = groups.get(courseName) || [];
     group.push(item);
     groups.set(courseName, group);
