@@ -648,6 +648,7 @@ export default function App() {
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
   const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+  const autoOrganizedUserRef = useRef<string | null>(null);
 
   // Keep the course window keyboard-accessible and prevent background scrolling.
   useEffect(() => {
@@ -1194,6 +1195,27 @@ export default function App() {
       cancelled = true;
     };
   }, [userId, selectedCourseId, syncRevision]);
+
+  // Automatically re-check saved uploads after sign-in so older notes and assessments
+  // are classified and placed into their correct course folders without a manual refresh.
+  useEffect(() => {
+    if (!supabase || !userId || autoOrganizedUserRef.current === userId) return;
+    autoOrganizedUserRef.current = userId;
+    let cancelled = false;
+    reconcileWorkspaceData(userId).then(result => {
+      if (cancelled) return;
+      if (result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded) {
+        setSyncRevision(value => value + 1);
+      }
+    }).catch(error => {
+      if (!cancelled) {
+        const detail = error instanceof Error ? error.message : 'Please use Refresh to retry.';
+        setUploadMessage('Automatic organisation needs attention: ' + detail);
+        autoOrganizedUserRef.current = null;
+      }
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
 
   // Load real assignment and lecture-library records for the current student.
   useEffect(() => {
