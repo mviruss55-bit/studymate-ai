@@ -108,7 +108,7 @@ function looksLikeTeachingMaterial(title = '', text = ''): boolean {
   const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const sample = String(text || '').slice(0, 16000);
   const content = sample.toLowerCase();
-  const explicitAssessmentTitle = /\b(assignment|assessment|coursework|submission|quiz|test paper|exam)\b/.test(name);
+  const explicitAssessmentTitle = /\b(assignments?|assessments?|course\s*work|coursework|submission|quiz|test paper|exam)\b/.test(name);
   if (!explicitAssessmentTitle && /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?)\b/.test(name)) return true;
   if (/degree level course notes|detailed lecture notes|how to use these notes|notes\s+by:|lecture objectives|learning outcomes/.test(content.slice(0, 7000))) return true;
   const questionAnswerPairs = (sample.match(/(?:^|\n)\s*q\s*:/gi) || []).length;
@@ -127,7 +127,7 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
   const rawText = String(text || '');
   const content = rawText.slice(0, 16000).toLowerCase();
   // Explicit assessment names always win; generic assessment language inside teaching notes does not.
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|quiz|test paper|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form/.test(name)) return true;
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|quiz|test paper|assignment(s)?|assessment(s)?|course\s*work|coursework|submission form/.test(name)) return true;
   if (looksLikeTeachingMaterial(title, rawText)) return false;
   if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
   const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
@@ -141,7 +141,7 @@ function detectMaterialType(fileName: string, text = ''): string {
   const content = text.slice(0, 30000).toLowerCase();
   // Explicit assignment names are reliable, but notes and teaching resources must not be
   // misclassified merely because they contain sample questions or an answer guide.
-  if (/past.?paper|exam(ination)? paper|question paper|assignment brief|assessment brief|coursework brief|assignment task|submission form/.test(name)) {
+  if (/past.?paper|exam(ination)? paper|question paper|assignment(s)?|assessment(s)?|course\s*work|coursework|submission form/.test(name)) {
     return /past.?paper|practice exam|question paper|examination paper/.test(name) ? 'Past paper' : 'Assignment brief';
   }
   if (looksLikeTeachingMaterial(fileName, text)) {
@@ -217,8 +217,13 @@ function isMasterNotesMaterialType(materialType: string, title = '', text = ''):
   return notesByType || looksLikeTeachingMaterial(title, text);
 }
 
+function cleanDocumentTitle(value: string): string {
+  return String(value || '').replace(/\.[^.]+$/, '').replace(/_[a-f0-9]{20,}$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function detectWeekLabel(fileName: string, text = ''): string | null {
-  return (fileName + '\n' + text.slice(0, 12000)).match(/\b(?:week|topic|module)\s*\d+\b/i)?.[0] || null;
+  const match = (fileName + '\n' + text.slice(0, 16000)).match(/\b(?:week|topic|module|unit|lecture)\s*\d+\b/i);
+  return match ? match[0].replace(/\s+/g, ' ').replace(/^(week|topic|module|unit|lecture)/i, value => value[0].toUpperCase() + value.slice(1).toLowerCase()) : null;
 }
 
 
@@ -507,6 +512,29 @@ export default function App() {
     // Re-check course and document classification from reliable title/header evidence.
     for (const material of materials) {
       const text = String(material.content_text || '');
+      const originalTitle = String(material.title || '');
+      const cleanedTitle = cleanDocumentTitle(originalTitle);
+      if (cleanedTitle && cleanedTitle !== originalTitle) {
+        const { error } = await supabase.from('course_materials').update({ title: cleanedTitle }).eq('id', material.id);
+        if (error) throw error;
+        material.title = cleanedTitle;
+        for (const linkedRow of assignmentRows.filter(row => row.source_material_id === material.id)) {
+          if (String(linkedRow.title || '') === originalTitle || String(linkedRow.title || '').startsWith(originalTitle + ' —')) {
+            const suffix = String(linkedRow.title || '').slice(originalTitle.length);
+            const { error: titleError } = await supabase.from('assignments').update({ title: cleanedTitle + suffix }).eq('id', linkedRow.id);
+            if (titleError) throw titleError;
+            linkedRow.title = cleanedTitle + suffix;
+          }
+        }
+      }
+
+      const detectedWeek = material.week_label || detectWeekLabel(material.title || '', text);
+      if (detectedWeek && detectedWeek !== material.week_label) {
+        const { error } = await supabase.from('course_materials').update({ week_label: detectedWeek }).eq('id', material.id);
+        if (error) throw error;
+        material.week_label = detectedWeek;
+      }
+
       const courseMatch = detectCourseMatch(material.title || '', text, courses);
       if (courseMatch.course && courseMatch.course.id !== material.course_id) {
         const { error } = await supabase.from('course_materials').update({ course_id: courseMatch.course.id })
@@ -1120,7 +1148,7 @@ export default function App() {
         return false;
       }
       const course = matchedCourse;
-      const documentTitle = file.name.replace(/\.[^.]+$/, '');
+      const documentTitle = cleanDocumentTitle(file.name);
       const detectedMaterialType = detectMaterialType(file.name, extractedText);
       const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
       const detectedWeekLabel = detectWeekLabel(file.name, extractedText);
