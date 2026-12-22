@@ -1175,7 +1175,11 @@ export default function App() {
         const source = materialById.get(String(section.sourceMaterialId || ''));
         // Backfill the extracted teaching content into older Master Notes sections
         // so the reader becomes a real consolidated study document, not just summaries.
-        if (source && source.content_text && (section.structureVersion !== 3 || section.content !== source.content_text)) {
+        if (source && source.content_text && (
+          section.structureVersion !== 3 ||
+          section.content !== source.content_text ||
+          (Array.isArray(section.topicBlocks) && section.topicBlocks.some((block: any) => isExcludedMasterNotesActivity(String(block.title || ''))))
+        )) {
           notesRebuilt++;
           return buildStudyNotes(String(source.content_text), cleanDocumentTitle(source.title || section.sourceTitle || section.title), source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
         }
