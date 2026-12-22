@@ -111,39 +111,106 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
-  const controller = new AbortController();
-  const requestTimeout = setTimeout(() => controller.abort(), 55000);
-  try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(requestBody),
-      signal: controller.signal,
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const providerMessage = result?.error?.message || "Gemini could not complete this request.";
-      const status = response.status === 429 ? 429 : response.status === 400 ? 400 : 502;
-      return json({
-        error: response.status === 429
-          ? "Gemini's free usage limit has been reached or is unavailable for this project. Check your Google AI Studio rate limits and try again later."
-          : providerMessage,
-      }, status);
+  const models = ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+  const overallDeadline = Date.now() + 80000;
+  let lastStatus = 503;
+  let lastMessage = "Gemini is temporarily unavailable. Please try again shortly.";
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = overallDeadline - Date.now();
+      if (remaining < 5000) break;
+      const controller = new AbortController();
+      const timeoutMs = Math.min(20000, remaining - 1000);
+      const requestTimeout = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          const output = extractText(result);
+          if (!output) {
+            console.error("Gemini returned an empty response", { model });
+            lastStatus = 502;
+            lastMessage = "Gemini returned an empty response. Please try again.";
+            break;
+          }
+          if (action === "chat") return json({ answer: output, model });
+          try {
+            const guide = JSON.parse(output);
+            return json({ guide, model });
+          } catch {
+            console.error("Gemini returned invalid study-guide JSON", { model });
+            lastStatus = 502;
+            lastMessage = "Gemini returned an incomplete study guide. Please try generating it again.";
+            break;
+          }
+        }
+
+        const providerMessage = String(result?.error?.message || "Gemini could not complete this request.").slice(0, 500);
+        lastStatus = response.status === 429 ? 429 : response.status >= 500 ? 502 : response.status;
+        lastMessage = response.status === 429
+          ? "Gemini is currently rate-limited. Please wait a little and try again."
+          : response.status === 401 || response.status === 403
+            ? "Gemini rejected the API key or its permissions. Check the GEMINI_API_KEY secret in Supabase."
+            : providerMessage;
+
+        console.error("Gemini provider request failed", {
+          model,
+          status: response.status,
+          attempt: attempt + 1,
+          message: providerMessage,
+        });
+
+        if (response.status === 401 || response.status === 403) {
+          return json({ error: lastMessage }, response.status);
+        }
+        if (response.status === 400) {
+          return json({ error: lastMessage }, 400);
+        }
+        // A missing model may be unavailable for this API key; try the next model.
+        if (response.status === 404) break;
+
+        const retryable = response.status === 408 || response.status === 429 || response.status >= 500;
+        if (!retryable || attempt === 1) break;
+
+        const retryAfter = response.headers.get("retry-after");
+        const retryAfterMs = retryAfter
+          ? Math.max(0, Math.min(5000, Number.isFinite(Number(retryAfter))
+              ? Number(retryAfter) * 1000
+              : Date.parse(retryAfter) - Date.now()))
+          : 600 * (attempt + 1);
+        await new Promise((resolve) => setTimeout(resolve, Math.max(250, retryAfterMs)));
+      } catch (error) {
+        lastStatus = controller.signal.aborted ? 504 : 502;
+        lastMessage = controller.signal.aborted
+          ? "Gemini took too long to respond. Trying another available model may help."
+          : "Unable to reach Gemini right now. Please try again.";
+        console.error("Gemini network request failed", {
+          model,
+          attempt: attempt + 1,
+          reason: controller.signal.aborted ? "timeout" : String(error).slice(0, 300),
+        });
+        if (attempt === 0 && Date.now() + 1000 < overallDeadline) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+      } finally {
+        clearTimeout(requestTimeout);
+      }
     }
-    const output = extractText(result);
-    if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
-    if (action === "chat") return json({ answer: output, model: "gemini-3.5-flash-lite" });
-    try {
-      const guide = JSON.parse(output);
-      return json({ guide, model: "gemini-3.5-flash-lite" });
-    } catch {
-      return json({ error: "Gemini returned an incomplete study guide. Please try generating it again." }, 502);
-    }
-  } catch {
-    return controller.signal.aborted
-      ? json({ error: "Gemini took too long to respond. Please try again in a moment." }, 504)
-      : json({ error: "Unable to reach Gemini right now. Check your connection and try again." }, 502);
-  } finally {
-    clearTimeout(requestTimeout);
   }
+
+  return json({
+    error: lastStatus === 429
+      ? "Gemini is temporarily rate-limited across the available models. Please try again shortly."
+      : lastStatus === 504
+        ? "Gemini is taking too long to respond across the available models. Please try again shortly."
+        : "Gemini is temporarily unavailable across the available models. Please try again shortly.",
+  }, lastStatus === 429 ? 429 : lastStatus === 504 ? 504 : 502);
 });
