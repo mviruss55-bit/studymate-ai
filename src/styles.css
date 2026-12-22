@@ -7154,3 +7154,16 @@ body.dark {
 .dark .master-notes-window.is-expanded{background:#000!important}
 .dark .master-notes-window.is-expanded>.master-notes-window-toolbar{background:rgba(18,18,18,.97)!important}
 @media(max-width:700px){.master-notes-window.is-expanded{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-left:max(8px,env(safe-area-inset-left,8px))!important;padding-right:max(8px,env(safe-area-inset-right,8px))!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)!important}}
+
+
+/* Compact Lecture Library rows: short synopsis with small square actions. */
+.library-material-card-compact{display:flex!important;align-items:center!important;gap:14px!important;min-width:0!important;padding:14px 15px!important;border-radius:15px!important;min-height:0!important}
+.library-material-copy{flex:1 1 auto;min-width:0}
+.library-material-card-compact .library-file-meta{display:flex;gap:8px;align-items:center;margin:0 0 6px;font-size:10px;letter-spacing:.04em}
+.library-material-card-compact h3{margin:0 0 5px!important;font-size:14px!important;line-height:1.35!important;font-weight:650}
+.library-material-summary{margin:0!important;color:var(--muted,#738095)!important;font-size:11px!important;line-height:1.45!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.library-material-actions{display:flex;flex:0 0 auto;gap:6px;align-items:center}
+.library-square-action{display:grid;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:1px solid rgba(110,135,170,.24);border-radius:10px;background:rgba(255,255,255,.68);color:#345579;cursor:pointer;box-shadow:0 2px 8px rgba(30,50,80,.05)}
+.library-square-action:active{transform:scale(.96)}
+.dark .library-square-action{background:rgba(255,255,255,.08);color:#d7e6fb;border-color:rgba(160,180,210,.22)}
+@media(max-width:600px){.library-material-card-compact{padding:11px 12px!important;gap:9px!important}.library-material-card-compact h3{font-size:13px!important}.library-material-summary{font-size:10.5px!important}.library-square-action{width:31px;height:31px;min-width:31px}}
