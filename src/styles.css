@@ -7205,3 +7205,37 @@ body.dark {
     bottom: calc(108px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* Refined first-run course picker: clear hierarchy, generous touch targets and no text collisions. */
+.course-selection-backdrop{z-index:1405!important;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))!important}
+.course-selection-card{width:min(100%,500px)!important;max-height:min(88dvh,760px)!important;padding:clamp(22px,5vw,34px)!important;border-radius:30px!important;overflow-y:auto;scrollbar-width:thin}
+.course-selection-card .manager-auth-icon{width:54px;height:54px;margin:18px 0 16px;border-radius:18px;box-shadow:inset 0 1px rgba(255,255,255,.9),0 8px 22px rgba(71,112,190,.10)}
+.course-selection-card h2{margin:0 0 8px;font-size:clamp(25px,6vw,31px);line-height:1.12;letter-spacing:-.045em}
+.course-selection-card .course-selection-description{margin:0 0 20px;max-width:38ch;font-size:14px;line-height:1.55}
+.course-selection-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 11px;padding:12px 14px;border:1px solid rgba(111,143,195,.16);border-radius:15px;background:rgba(226,236,252,.48)}
+.course-selection-progress>span{color:#647b9e;font-size:10px;font-weight:850;letter-spacing:.13em}
+.course-selection-progress strong{color:#315fbd;font-size:14px;font-weight:850;white-space:nowrap}
+.course-selection-progress i{color:#71809a;font-size:11px;font-style:normal;font-weight:650}
+.course-selection-list{display:grid;gap:9px;margin:0 0 17px}
+.course-selection-option{display:grid;grid-template-columns:22px minmax(0,1fr) 22px;align-items:center;gap:12px;min-width:0;min-height:68px;padding:12px 14px;border:1px solid rgba(117,140,178,.22);border-radius:17px;background:rgba(255,255,255,.58);cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease}
+.course-selection-option:active{transform:scale(.99)}
+.course-selection-option.is-selected{border-color:rgba(71,115,194,.62);background:linear-gradient(110deg,rgba(224,236,255,.88),rgba(255,255,255,.82));box-shadow:inset 0 1px rgba(255,255,255,.9),0 5px 16px rgba(69,105,184,.08)}
+.course-selection-option input{appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:21px;height:21px;margin:0;border:1.6px solid #9aaac1;border-radius:7px;background:rgba(255,255,255,.85);cursor:pointer}
+.course-selection-option input:checked{border-color:#3868c5;background:#4779d2}
+.course-selection-option input:checked::after{content:'';width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.course-selection-option input:focus-visible{outline:3px solid rgba(71,121,210,.22);outline-offset:3px}
+.course-selection-option-copy{display:grid;gap:4px;min-width:0}
+.course-selection-option-copy strong{color:#1b2940;font-size:14px;line-height:1.25;font-weight:760;overflow-wrap:anywhere}
+.course-selection-option-copy small{color:#71819a;font-size:11px;line-height:1.25;font-weight:650;letter-spacing:.025em}
+.course-selection-check{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:white;background:transparent;font-size:13px;font-weight:900}
+.course-selection-option.is-selected .course-selection-check{background:#4779d2}
+.course-selection-save{display:flex!important;width:100%;min-height:49px!important;justify-content:center;border-radius:15px!important;font-size:13px!important}
+.course-selection-save:disabled{opacity:.48;filter:saturate(.65);cursor:not-allowed}
+.course-selection-footnote{display:block;margin:11px 0 0!important;text-align:center;color:#8290a5!important;font-size:10px!important}
+.course-selection-error{margin:0 0 12px!important;color:#b34444!important;font-size:12px!important}
+.dark .course-selection-progress{background:rgba(72,99,145,.18);border-color:rgba(255,255,255,.1)}
+.dark .course-selection-option{background:rgba(14,25,43,.62);border-color:rgba(255,255,255,.12)}
+.dark .course-selection-option.is-selected{background:linear-gradient(110deg,rgba(48,76,125,.62),rgba(23,37,60,.86));border-color:rgba(121,163,238,.62)}
+.dark .course-selection-option-copy strong{color:#f1f5fd}
+.dark .course-selection-option-copy small{color:#a5b4cb}
+@media(max-width:520px){.course-selection-backdrop{align-items:center!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important}.course-selection-card{width:100%!important;max-height:min(84dvh,720px)!important;padding:22px 18px calc(20px + env(safe-area-inset-bottom))!important;border-radius:26px!important}.course-selection-card .manager-auth-icon{margin:14px 0 13px}.course-selection-option{min-height:65px;padding:11px 12px;gap:10px}}
