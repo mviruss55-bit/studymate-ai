@@ -856,40 +856,58 @@ export default function App() {
     };
   }, []);
 
-  // Instagram-style dock response: a short downward gesture tucks the dock
-  // into an icon-only pill; reversing direction brings labels back. The
-  // outer wrapper never moves, and RAF keeps scroll work off the hot path.
+  // Instagram-style dock response. Listen at document capture as well as
+  // window and .main: on iOS the page may scroll a nested element, and a
+  // listener attached only to .main silently misses that gesture.
   useEffect(() => {
     const scroller = document.querySelector<HTMLElement>('.main');
-    const target: HTMLElement | Window = scroller || window;
-    const getY = () => scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
-    let lastY = getY();
-    let anchorY = lastY;
+    let lastY = 0;
+    let anchorY = 0;
     let direction = 0;
     let frame = 0;
-    const onScroll = () => {
+    let pendingY = 0;
+
+    const readWindowY = () => Math.max(
+      window.scrollY || 0,
+      document.documentElement.scrollTop || 0,
+      document.body?.scrollTop || 0,
+      scroller?.scrollTop || 0
+    );
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      const targetY = target instanceof HTMLElement && target !== document.documentElement && target !== document.body
+        ? target.scrollTop
+        : readWindowY();
+      pendingY = Math.max(0, targetY, readWindowY());
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        const y = Math.max(0, getY());
+        const y = pendingY;
         const diff = y - lastY;
         if (y <= 10) {
           direction = 0;
           anchorY = y;
           setDockCollapsed(false);
-        } else if (diff > 0.6) {
+        } else if (diff > 0.35) {
           if (direction !== 1) { direction = 1; anchorY = y; }
-          if (y - anchorY >= 12) setDockCollapsed(true);
-        } else if (diff < -0.6) {
+          if (y - anchorY >= 8) setDockCollapsed(true);
+        } else if (diff < -0.35) {
           if (direction !== -1) { direction = -1; anchorY = y; }
-          if (anchorY - y >= 9) setDockCollapsed(false);
+          if (anchorY - y >= 7) setDockCollapsed(false);
         }
         lastY = y;
       });
     };
-    target.addEventListener('scroll', onScroll, { passive: true });
+
+    lastY = readWindowY();
+    pendingY = lastY;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if (scroller) scroller.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     return () => {
-      target.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onScroll);
+      if (scroller) scroller.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
