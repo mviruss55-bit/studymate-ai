@@ -10,6 +10,11 @@ const corsHeaders = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: corsHeaders });
 
+// The Worker key is read from Supabase Vault with the service-role client.
+// Cache only inside this Edge Runtime isolate; it is never sent to the browser.
+let cachedCloudflareInternalKey: string | null = null;
+
+
 const studyGuideSchema = {
   type: "OBJECT",
   properties: {
@@ -138,7 +143,6 @@ Deno.serve(async (req: Request) => {
   const geminiApiKeyValid = /^[A-Za-z0-9._-]{20,}$/.test(apiKey);
   const geminiApiKeySource = geminiCurlHeader ? "extracted_from_curl_header" : "direct_value";
   const cloudflareWorkerUrl = (Deno.env.get("CLOUDFLARE_AI_WORKER_URL") || "https://studymate-ai.mviruss55.workers.dev/api/ai").trim();
-  const cloudflareInternalKey = (Deno.env.get("CLOUDFLARE_AI_INTERNAL_KEY") || "").trim();
   if (!supabaseUrl || !anonKey) return json({ error: "StudyMate public service is not configured." }, 500);
   const length = Number(req.headers.get("content-length") || "0");
   if (length > 40000) return json({ error: "Request is too large." }, 413);
@@ -267,6 +271,18 @@ ${source}`;
     };
   } else {
     return json({ error: "Unsupported AI action." }, 400);
+  }
+
+  // Retrieve the private Worker key from Vault; never bake it into source code or expose it to clients.
+  let cloudflareInternalKey = cachedCloudflareInternalKey || "";
+  if (!cloudflareInternalKey) {
+    const { data: storedWorkerKey, error: workerKeyError } = await quotaClient.rpc("studymate_read_cloudflare_worker_key");
+    if (!workerKeyError && typeof storedWorkerKey === "string" && storedWorkerKey.trim().length >= 32) {
+      cloudflareInternalKey = storedWorkerKey.trim();
+      cachedCloudflareInternalKey = cloudflareInternalKey;
+    } else {
+      console.warn("[studymate-ai] Cloudflare Worker authentication key is unavailable in Vault; using Gemini fallback.");
+    }
   }
 
   // Cloudflare Workers AI is primary; this call occurs after the Supabase quota guard.
