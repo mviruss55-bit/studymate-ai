@@ -3112,10 +3112,15 @@ export default function App() {
 
   function requestedAiExportFormats(question: string): AiChatExportFormat[] {
     const q = question.toLowerCase();
-    if (/\b(presentation|powerpoint|pptx|slide deck|slides)\b/.test(q)) return ['pptx', 'pdf', 'docx'];
-    if (/\b(word|docx|written report|report|essay|assignment|coursework|document|write|draft|proposal|memo)\b/.test(q)) return ['docx', 'pdf'];
-    if (/\b(pdf)\b/.test(q)) return ['pdf'];
-    return [];
+    // A request for assignment help is not automatically a request for a file.
+    // Only create the specific file formats the student explicitly asks for.
+    const asksForFile = /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into)\b/.test(q);
+    if (!asksForFile) return [];
+    const formats: AiChatExportFormat[] = [];
+    if (/\b(word|docx|word document|word file)\b/.test(q)) formats.push('docx');
+    if (/\b(pdf|portable document format)\b/.test(q)) formats.push('pdf');
+    if (/\b(pptx?|powerpoint|slide deck|presentation file)\b/.test(q)) formats.push('pptx');
+    return Array.from(new Set(formats));
   }
 
   function aiFileName(content: string, extension: string): string {
