@@ -29,6 +29,37 @@ jobs:
         run: deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
       - name: Type-check and build
         run: npm run build
+      - name: Smoke-test Word, PDF and PowerPoint file creation
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { Document, Paragraph, Packer } from 'docx';
+          import { jsPDF } from 'jspdf';
+          import PptxGenJS from 'pptxgenjs';
+
+          const word = new Document({
+            creator: 'StudyMate AI',
+            sections: [{ children: [new Paragraph('StudyMate export smoke test')] }],
+          });
+          const wordBytes = await Packer.toBuffer(word);
+          if (!wordBytes?.byteLength) throw new Error('Word DOCX generation returned an empty file.');
+
+          const pdf = new jsPDF({ format: 'a4' });
+          pdf.text('StudyMate export smoke test', 18, 20);
+          const pdfBytes = pdf.output('arraybuffer');
+          if (!pdfBytes?.byteLength) throw new Error('PDF generation returned an empty file.');
+
+          const pptx = new PptxGenJS();
+          pptx.layout = 'LAYOUT_WIDE';
+          const slide = pptx.addSlide();
+          slide.addText('StudyMate export smoke test', { x: 1, y: 1, w: 8, h: 1 });
+          const pptxPath = '/tmp/studymate-export-smoke.pptx';
+          await pptx.writeFile({ fileName: pptxPath });
+          const pptxBytes = fs.statSync(pptxPath).size;
+          if (!pptxBytes) throw new Error('PowerPoint generation returned an empty file.');
+
+          console.log(`DOCX ${wordBytes.byteLength} bytes; PDF ${pdfBytes.byteLength} bytes; PPTX ${pptxBytes} bytes.`);
+          NODE
       - name: Smoke-test live Supabase AI streaming endpoint
         run: |
           node --input-type=module <<'NODE'
