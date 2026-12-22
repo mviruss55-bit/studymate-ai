@@ -3502,7 +3502,7 @@ select:focus-visible {
   gap: 12px;
 }
 .course-assignment-card-heading h3 { margin: 0; }
-.course-assignment-card-heading > span { color: #5578bd; font-size: 20px; }
+.course-assignment-card-heading > svg { color: #5578bd; flex: 0 0 auto; margin-top: 2px; }
 .reminder-open-button {
   width: 100%;
   color: inherit;
@@ -4958,4 +4958,30 @@ body.dark {
 .dark .mobile-nav button.selected { color:#f1f6ff; }
 @media (prefers-reduced-motion:reduce) {
   .mobile-nav .nav-glider,.mobile-nav button { transition:none !important; }
+}
+
+
+/* Use each selected navigation button as its own glass lens.
+   This avoids fragile percentage arithmetic in the old moving glider. */
+@media (max-width:700px) {
+  .mobile-nav .nav-glider { display:none !important; }
+  .mobile-nav button.selected {
+    background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(211,228,251,.72)) !important;
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 4px 13px rgba(61,93,151,.12),inset 0 1px 1px rgba(255,255,255,.98);
+  }
+  .mobile-nav button.selected svg { filter:drop-shadow(0 1px 1px rgba(48,83,145,.12)); }
+  .mobile-nav button.selected small { font-weight:800; }
+  .home-actions-stack .card-action-label svg,
+  .course-picker-stack .card-action-label svg {
+    flex:0 0 auto;
+    width:14px;
+    height:14px;
+    stroke-width:2;
+  }
+}
+.dark .mobile-nav button.selected {
+  background:linear-gradient(145deg,rgba(104,135,184,.42),rgba(64,88,129,.32)) !important;
+  border-color:rgba(255,255,255,.2);
+  box-shadow:0 4px 13px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.16);
 }
