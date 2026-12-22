@@ -2545,7 +2545,7 @@ export default function App() {
     const reminderToday = new Date();
     reminderToday.setHours(0, 0, 0, 0);
     const reminderWindowEnd = new Date(reminderToday);
-    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 5);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 30);
     const eligible = allAssignments.filter(item =>
       !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
     );
@@ -2560,7 +2560,7 @@ export default function App() {
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
       const overdueWindowStart = new Date(reminderToday);
-      overdueWindowStart.setDate(overdueWindowStart.getDate() - 15);
+      overdueWindowStart.setDate(overdueWindowStart.getDate() - 10);
       return Number.isFinite(due.getTime()) && due < reminderToday && due >= overdueWindowStart;
     }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
     const toSubmit = eligible.filter(item => {
@@ -2722,7 +2722,7 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>Upcoming deadlines, recently overdue work and assignments still to be submitted</small>
+                      <small>30-day advance alerts, overdue work and assessments awaiting submission</small>
                       <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications} disabled={deadlineNotificationPermission === 'granted'}>{deadlineNotificationPermission === 'granted' ? 'Notifications enabled' : 'Enable 30-day alerts'}</button>
                     </span>
                   </div>
@@ -2736,14 +2736,14 @@ export default function App() {
                       <span>Overdue</span><b>{overdueReminders.length}</b>
                     </button>
                     <button type="button" className={`reminders-category-button${reminderView === 'to-submit' ? ' active' : ''}`} aria-expanded={reminderView === 'to-submit'} onClick={() => setReminderView(current => current === 'to-submit' ? null : 'to-submit')}>
-                      <span>To be submitted</span><b>{toSubmitReminders.length}</b>
+                      <span>Pending submission</span><b>{toSubmitReminders.length}</b>
                     </button>
                   </div>
                   {reminderView && (
                     <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 5 days' : reminderView === 'overdue' ? 'Overdue within the last 15 days' : 'To be submitted · due later, no date set or overdue for more than 15 days'}</div>
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 30 days' : reminderView === 'overdue' ? 'Overdue within the last 10 days' : 'Pending submission · due later, no date set or overdue for more than 10 days'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due in the next 5 days.' : reminderView === 'overdue' ? 'No assessments became overdue in the last 15 days.' : 'There are no outstanding assignments waiting to be submitted.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 30 days.' : reminderView === 'overdue' ? 'No assessments became overdue within the last 10 days.' : 'There are no outstanding assessments awaiting submission.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
