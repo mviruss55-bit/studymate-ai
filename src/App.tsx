@@ -310,10 +310,10 @@ export default function App() {
       if (existingSourceIds.has(material.id)) continue;
       const kind = detectAssignmentKind(material.title, material.content_text || '');
       const detectedDueAt = detectExplicitDueDate(material.content_text || '');
-      const description = 'Automatically recovered from an uploaded assessment document. Type: ' + kind + '. ' +
+      const description = 'Uploaded assignment brief saved. Type: ' + kind + '. ' +
         (detectedDueAt
-          ? 'A deadline was detected from the document; please verify it against the original.'
-          : 'No single unambiguous deadline was detected; please check the original and add the correct deadline.');
+          ? 'A possible deadline was found in the document. Please verify it against the official brief.'
+          : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
       const { error } = await supabase.from('assignments').insert({
         user_id: targetUserId,
         course_id: material.course_id,
@@ -645,8 +645,8 @@ export default function App() {
 
       if (isAssessmentDocument(documentTitle, detectedMaterialType, extractedText)) {
         const assignmentDescription = 'Type: ' + (detectedAssignmentKind || 'Assignment') + '. ' + (detectedDueAt
-          ? 'Imported from an uploaded assessment document. A deadline was detected; please verify it against the original.'
-          : 'Imported from an uploaded assessment document. No single unambiguous deadline was saved; please check the original and add the correct deadline.');
+          ? 'A possible deadline was found in the uploaded brief. Please verify it against the official document.'
+          : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
         const { data: existingAssignment, error: assignmentReadError } = await supabase.from('assignments')
           .select('id').eq('user_id', userId).eq('source_material_id', material.id).maybeSingle();
         if (assignmentReadError) throw assignmentReadError;
@@ -1604,8 +1604,11 @@ export default function App() {
 
                 {!sectionLoading && courseSection === 'notes' && (
                   <div className="master-notes-view">
-                    <div className="sectionhead">
-                      <div><h2>{masterNotes?.title || 'Master Notes'}</h2><p>Automatically organised notes from your uploaded course materials. Review each draft against its original source.</p></div>
+                    <div className="master-notes-reader-header">
+                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Close Master Notes">← Back to course</button>
+                      <span className="assignment-modal-eyebrow">Course learning notes</span>
+                      <h2>{masterNotes?.title || 'Master Notes'}</h2>
+                      <p>Lecturer notes and presentations, organised into one readable study document.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
