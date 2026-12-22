@@ -2983,13 +2983,9 @@ export default function App() {
                             {masterNotesSearch && <button type="button" onClick={() => setMasterNotesSearch('')} aria-label="Clear Master Notes search">Clear</button>}
                           </label>
                           <ol>
-                            {masterNotes.body.aiStudyGuide?.chapters?.length
-                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
-                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`} onClick={event => { event.preventDefault(); const target = document.getElementById(`master-notes-ai-chapter-${index}`); target?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{chapter.title}</a><span>AI study topic</span></li>
-                                ))
-                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
-                                  <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`} onClick={event => { event.preventDefault(); const target = document.getElementById(`master-note-chapter-${index}`); target?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
-                                ))}
+                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
+                              <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`} onClick={event => { event.preventDefault(); const target = document.getElementById(`master-note-chapter-${index}`); target?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
+                            ))}
                           </ol>
                           {masterNotesSearch.trim() && <p className="master-notes-search-hint">Showing matching chapter links. Clear the search to restore the full contents.</p>}
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
@@ -3021,26 +3017,6 @@ export default function App() {
                               <button type="button" className="primary-button" onClick={() => setMasterSlideIndex(index => Math.min(masterSlideChapters.length, index + 1))} disabled={masterSlideIndex >= masterSlideChapters.length}>Next</button>
                             </div>
                             <p className="master-slide-footnote">Study slides are generated from the course Master Notes. Verify important details with the original lecturer material.</p>
-                          </section>
-                        )}
-                        {masterNotes.body.aiStudyGuide && (
-                          <section className="master-notes-ai-document">
-                            <div className="master-notes-section-kicker">STUDYMATE AI · EXPLAINED STUDY NOTES</div>
-                            <h2>Course study guide</h2>
-                            <p className="master-notes-ai-generated-note">{masterNotes.body.aiStudyGuideStale ? 'New lecturer material has been added since this guide was generated. Regenerate it to include the latest sources.' : 'Prepared from the uploaded lecturer materials. Check the original sources for full detail.'}</p>
-                            {masterNotes.body.aiStudyGuide.sourceCoverage && <p className="master-notes-source-coverage" role="status">Coverage: {masterNotes.body.aiStudyGuide.sourceCoverage.sourceCount} lecturer source(s) processed across {masterNotes.body.aiStudyGuide.sourceCoverage.generatedBatchCount} generation batch(es).</p>}
-                            <div className="master-notes-ai-overview"><h3>Course overview</h3><p>{masterNotes.body.aiStudyGuide.courseOverview}</p></div>
-                            {masterNotes.body.aiStudyGuide.learningObjectives?.length > 0 && <section><h3>Learning objectives</h3><ul>{masterNotes.body.aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
-                            {(masterNotes.body.aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
-                              <section className="master-notes-ai-chapter" id={`master-notes-ai-chapter-${index}`} key={index}>
-                                <div className="master-notes-chapter-number">STUDY TOPIC {String(index + 1).padStart(2, '0')}</div>
-                                <h3>{cleanMasterNoteText(chapter.title)}</h3><p>{cleanMasterNoteText(chapter.explanation)}</p>
-                                {chapter.keyConcepts?.length > 0 && <><h4>Key concepts</h4><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
-                                {chapter.workedExample && <div className="master-notes-worked-example"><h4>Example / application</h4><p>{chapter.workedExample}</p></div>}
-                                {chapter.examFocus?.length > 0 && <><h4>Remember these points</h4><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
-                              </section>
-                            ))}
-                            {masterNotes.body.aiStudyGuide.studyTips?.length > 0 && <section><h3>Study tips</h3><ul>{masterNotes.body.aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
                           </section>
                         )}
                         <section className="master-notes-learning-overview">
@@ -3464,62 +3440,6 @@ export default function App() {
                         </select>
                       </label>
                     </div>
-                  </section>
-                  <section className="ai-study-panel">
-                    <div className="ai-study-panel-heading">
-                      <div><span className="study-flashcard-kicker">POWERED BY GEMINI</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
-                      <span className="ai-study-mark"><Sparkles size={19} /></span>
-                    </div>
-                    <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes?.body?.sections?.length)}>
-                      {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
-                    </button>
-                    {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
-                    {aiStudyGuide && (
-                      <div className="ai-study-guide" aria-live="polite">
-                        <div className="ai-study-overview"><h4>Course overview</h4><p>{aiStudyGuide.courseOverview}</p></div>
-                        {aiStudyGuide.learningObjectives?.length > 0 && <section><h4>What you should understand</h4><ul>{aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
-                        {(aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
-                          <article className="ai-study-chapter" key={index}>
-                            <span className="study-flashcard-kicker">CHAPTER {index + 1}</span><h4>{chapter.title}</h4><p>{chapter.explanation}</p>
-                            {chapter.keyConcepts?.length > 0 && <><h5>Key concepts</h5><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
-                            {chapter.workedExample && <div className="ai-study-example"><b>Worked example</b><p>{chapter.workedExample}</p></div>}
-                            {chapter.examFocus?.length > 0 && <><h5>Revision focus</h5><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
-                          </article>
-                        ))}
-                        {aiQuizQuestions.length > 0 && (
-                          <section className="ai-study-questions ai-study-quiz">
-                            <div className="ai-tutor-chat-heading"><h4>Quick quiz</h4><span>{quizComplete ? 'Completed' : 'Question ' + (quizQuestionIndex + 1) + ' of ' + aiQuizQuestions.length}</span></div>
-                            {quizComplete ? (
-                              <div className="ai-quiz-result">
-                                <p>You finished this course quiz.</p>
-                                <strong>{quizScore} / {aiQuizQuestions.length} marked as understood</strong>
-                                <button type="button" className="secondary-button" onClick={resetAiQuiz}>Try again</button>
-                              </div>
-                            ) : activeAiQuizQuestion ? (
-                              <article className="ai-quiz-card">
-                                <small>{activeAiQuizQuestion.difficulty || 'Revision question'}</small>
-                                <p>{activeAiQuizQuestion.question}</p>
-                                {quizAnswerRevealed ? (
-                                  <>
-                                    <div className="ai-quiz-answer"><strong>Model answer</strong><p>{activeAiQuizQuestion.answer}</p></div>
-                                    <div className="ai-quiz-actions">
-                                      <button type="button" className="secondary-button" onClick={() => advanceAiQuiz(false)}>Need more practice</button>
-                                      <button type="button" className="primary-button" onClick={() => advanceAiQuiz(true)}>I got it</button>
-                                    </div>
-                                  </>
-                                ) : (
-                                  <button type="button" className="primary-button" onClick={() => setQuizAnswerRevealed(true)}>Reveal model answer</button>
-                                )}
-                              </article>
-                            ) : null}
-                          </section>
-                        )}
-                        {aiStudyGuide.revisionQuestions?.length > 0 && <section className="ai-study-questions"><h4>All revision questions</h4>{aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
-                        {aiStudyGuide.flashcards?.length > 0 && <section className="ai-study-flashcards"><h4>AI revision flashcards</h4>{aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
-                        {aiStudyGuide.studyTips?.length > 0 && <section><h4>Study tips</h4><ul>{aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
-                        <p className="ai-study-disclaimer">Generated from the selected course Master Notes. Check important details against your lecturer's original materials.</p>
-                      </div>
-                    )}
                   </section>
                   </>
                 )}
