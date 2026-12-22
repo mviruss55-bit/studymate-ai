@@ -60,6 +60,39 @@ jobs:
 
           console.log(`DOCX ${wordBytes.byteLength} bytes; PDF ${pdfBytes.byteLength} bytes; PPTX ${pptxBytes} bytes.`);
           NODE
+      - name: Smoke-test persistent chat memory load and save
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('src/supabase.ts', 'utf8');
+          const url = source.match(/'https:\/\/[^']+\\.supabase\\.co'/)?.[0]?.slice(1, -1);
+          const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
+          if (!url || !key) throw new Error('Supabase public client configuration was not found.');
+          const clientId = crypto.randomUUID();
+          const call = async (action, extra = {}) => {
+            const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
+              method: 'POST',
+              headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action, clientId, ...extra }),
+              signal: AbortSignal.timeout(15000),
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(`Chat memory ${action} failed (HTTP ${response.status}): ${body.error || 'unknown error'}`);
+            return body;
+          };
+          await call('save_chat_memory', {
+            messages: [
+              { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.' },
+              { role: 'assistant', content: 'Understood. We will continue with Topic 1 and use the report brief.' },
+            ],
+            memorySummary: 'ENG101 written report; Topic 1 selected; continue with the lecturer brief.',
+          });
+          const restored = await call('load_chat_memory');
+          if (restored.messages?.length !== 2 || !restored.memorySummary?.includes('Topic 1')) {
+            throw new Error('Persistent chat memory did not restore the saved messages and summary.');
+          }
+          console.log('Persistent StudyMate chat memory save/load passed.');
+          NODE
       - name: Smoke-test live Supabase AI streaming endpoint
         run: |
           node --input-type=module <<'NODE'
