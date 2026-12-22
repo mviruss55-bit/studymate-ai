@@ -44,7 +44,7 @@ jobs:
             ['AI receives active screen and course context', app.includes('appContext: {') && edge.includes('CURRENT STUDYMATE SCREEN')],
             ['AI memory preserves user turns before the provider responds', app.includes('Save the student\'s request before waiting for the AI')],
             ['Memory saves are serialized to avoid older writes overwriting newer turns', app.includes('aiChatMemorySaveQueueRef.current')],
-            ['AI bubble and chat are layered above expanded Master Notes', styles.includes('.global-ai-chat-bubble { z-index: 2147483646 !important; }') && styles.includes('.floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index: 2147483647 !important; }')],
+            ['AI bubble and chat are layered above expanded Master Notes', styles.includes('.global-ai-chat-bubble { z-index:2147483646 !important; }') && styles.includes('.floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index:2147483647 !important; }')],
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
