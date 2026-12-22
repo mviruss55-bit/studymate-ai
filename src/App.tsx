@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import * as mammoth from 'mammoth';
@@ -2697,7 +2698,7 @@ export default function App() {
             )}
 
             {/* COURSE WORKSPACE */}
-            {page === 'Course Workspace' && selectedCourse && (
+            {page === 'Course Workspace' && selectedCourse && createPortal(
               <div className="course-workspace-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCourseWorkspace(); }}>
                 <section ref={courseWorkspaceRef} className="course-workspace-window" role="dialog" aria-modal="true" aria-labelledby="course-workspace-title">
                   <header className="course-workspace-window-header">
@@ -2979,7 +2980,8 @@ export default function App() {
                   </>
                   </div>
                 </section>
-              </div>
+              </div>,
+              document.body
             )}
 
             {page === 'Course Workspace' && !selectedCourse && (
