@@ -3454,9 +3454,10 @@ export default function App() {
     previousSummary: string,
     previouslyArchivedCount: number
   ): string {
-    // Persist the newest 16 turns verbatim. Archive only messages that have
-    // newly rolled out of that window, avoiding duplicate summary entries.
-    const archiveEnd = Math.max(0, messages.length - 16);
+    // Keep the newest 120 messages in full. Archive only messages that
+    // have newly rolled out of the persisted window, without duplicating
+    // context already present in the summary.
+    const archiveEnd = Math.max(0, messages.length - 120);
     if (archiveEnd <= previouslyArchivedCount) return previousSummary.slice(-10000);
     const newlyArchived = messages.slice(previouslyArchivedCount, archiveEnd)
       .map(item => {
@@ -3480,10 +3481,9 @@ export default function App() {
     const alreadyQueued = pendingFiles.length === 0
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
-    // The saved summary already contains turns before this window. Keep
-    // the working context to the latest 16 messages to prevent re-archiving
-    // old turns after a page reload.
-    const previousMessages = (alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages).slice(-16);
+    // Keep up to 120 full messages in local working memory. Only the
+    // model prompt below is narrowed to its latest 16 conversational turns.
+    const previousMessages = (alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages).slice(-120);
     const recentConversationText = previousMessages.slice(-8).map(message => message.content || '').join(' ');
     const explicitQuestionContext = question.toUpperCase();
     const recentCourseContext = (question + ' ' + recentConversationText).toUpperCase();
@@ -3517,7 +3517,7 @@ export default function App() {
       { role: 'user', content: question, attachments: attachmentPreviews },
     ];
     const pendingMemorySummary = buildPersistentChatSummary(userConversation, aiChatMemorySummary, 0);
-    const pendingArchivedCount = Math.max(0, userConversation.length - 16);
+    const pendingArchivedCount = Math.max(0, userConversation.length - 120);
     setAiChatMemorySummary(pendingMemorySummary);
     setAiChatMemoryArchivedCount(pendingArchivedCount);
     // Save the student's request before waiting for the AI. If the page is
@@ -3531,11 +3531,11 @@ export default function App() {
         role: 'user',
         content: question,
         attachments: attachmentPreviews
-      }]);
+      }].slice(-120));
     }
     setAiChatLoading(true);
     try {
-      setAiChatMessages(current => [...current, { role: 'assistant', content: '', exportFormats }]);
+      setAiChatMessages(current => [...current, { role: 'assistant', content: '', exportFormats }].slice(-120));
       const data = await streamAiChatReply({
         action: 'chat',
         courseTitle: isQuickGreeting ? '' : (chatCourse?.title || ''),
@@ -3570,7 +3570,7 @@ export default function App() {
           const next = [...current];
           const target = next.length - 1;
           if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: streamedText };
-          return next;
+          return next.slice(-120);
         });
       });
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
@@ -3578,7 +3578,7 @@ export default function App() {
         const next = [...current];
         const target = next.length - 1;
         if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: data.answer };
-        return next;
+        return next.slice(-120);
       });
       const completedConversation: AiChatMessage[] = [
         ...userConversation,
@@ -3590,8 +3590,8 @@ export default function App() {
       ];
       const nextMemorySummary = buildPersistentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
       setAiChatMemorySummary(nextMemorySummary);
-      // The UI and next request will start from a new 16-message window;
-      // the saved summary already includes everything trimmed from it.
+      // The UI and next request now start from the newly persisted
+      // 120-message window; the summary covers messages older than it.
       setAiChatMemoryArchivedCount(0);
       queueAiChatMemorySave(memoryCourse, completedConversation.slice(-120), nextMemorySummary);
     } catch (error) {
