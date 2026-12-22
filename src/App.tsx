@@ -984,7 +984,6 @@ export default function App() {
   const [courseSelectionInitialized, setCourseSelectionInitialized] = useState(false);
   const visibleCourses = useMemo(() => courses.filter(course => selectedCourseIds.includes(course.id)), [courses, selectedCourseIds]);
   const visibleCourseIds = useMemo(() => new Set(visibleCourses.map(course => course.id)), [visibleCourses]);
-  const visibleAssignments = useMemo(() => allAssignments.filter(item => visibleCourseIds.has(item.course_id)), [allAssignments, visibleCourseIds]);
 
   useEffect(() => {
     if (!courses.length || courseSelectionInitialized) return;
@@ -1034,6 +1033,7 @@ export default function App() {
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
+  const visibleAssignments = useMemo(() => allAssignments.filter(item => visibleCourseIds.has(item.course_id)), [allAssignments, visibleCourseIds]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
