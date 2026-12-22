@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
@@ -1017,9 +1017,14 @@ export default function App() {
 
   const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
 
-  const selectedCourse =
-    courses.find(course => course.id === selectedCourseId) ?? null;
-  const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+  const selectedCourse = useMemo(
+    () => courses.find(course => course.id === selectedCourseId) ?? null,
+    [courses, selectedCourseId]
+  );
+  const selectedAssignment = useMemo(
+    () => allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null,
+    [allAssignments, assignments, selectedAssignmentId]
+  );
   const autoOrganizedUserRef = useRef<string | null>(null);
 
   // Keep the course window keyboard-accessible and prevent background scrolling.
@@ -1319,6 +1324,7 @@ export default function App() {
     }
     if (currentGroup.length) archiveGroups.push(currentGroup);
 
+    const { default: JSZip } = await import('jszip');
     try {
       for (let groupIndex = 0; groupIndex < archiveGroups.length; groupIndex += 1) {
         const group = archiveGroups[groupIndex];
@@ -1623,6 +1629,7 @@ export default function App() {
       const { data, error } = await supabase.functions.invoke('studymate-public-file', { body: { materialId } });
       if (error || !data?.signedUrl) throw new Error(data?.error || error?.message || 'Could not open this course document.');
       if (data.archiveEntry) {
+        const { default: JSZip } = await import('jszip');
         const response = await fetch(data.signedUrl);
         if (!response.ok) throw new Error('The document archive could not be downloaded for preview.');
         const archive = await JSZip.loadAsync(await response.blob());
@@ -1898,42 +1905,67 @@ export default function App() {
   }, [authReady, userId, page, syncRevision]);
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
-  const filteredLibraryMaterials = libraryMaterials.filter((item: any) => {
-    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
-    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
-    return libraryFolderFilter === 'all' ||
-      (libraryFolderFilter === 'notes' && isNotes) ||
-      (libraryFolderFilter === 'assessments' && isAssessment) ||
-      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
-  }).filter((item: any) => {
+  const filteredLibraryMaterials = useMemo(() => {
     const term = librarySearch.trim().toLowerCase();
-    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
-  });
-  const libraryCourseGroups = Array.from(filteredLibraryMaterials.reduce((groups: Map<string, any[]>, item: any) => {
-    const courseName = item.courses?.title ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '') : 'Unassigned course';
-    const group = groups.get(courseName) || [];
-    group.push(item);
-    groups.set(courseName, group);
-    return groups;
-  }, new Map<string, any[]>()).entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
-  const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
-  const masterSlideChapters = Array.isArray(masterNotes?.body?.aiStudyGuide?.chapters) && masterNotes.body.aiStudyGuide.chapters.length
-    ? masterNotes.body.aiStudyGuide.chapters
-    : (Array.isArray(masterNotes?.body?.sections) ? masterNotes.body.sections.map((section: GeneratedNoteSection) => ({
-        title: section.title || section.sourceTitle || 'Course topic',
-        explanation: section.summary || 'Review the key ideas from this lecturer topic.',
-        keyConcepts: section.keyPoints || [],
-        workedExample: '',
-        examFocus: []
-      })) : []);
-  const selectedStudyNotes = studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null;
-  const studyRoomCards = (Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [])
-    .flatMap((section: GeneratedNoteSection) => [
+    return libraryMaterials.filter((item: any) => {
+      const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
+      const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
+      const matchesFolder = libraryFolderFilter === 'all' ||
+        (libraryFolderFilter === 'notes' && isNotes) ||
+        (libraryFolderFilter === 'assessments' && isAssessment) ||
+        (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
+      if (!matchesFolder) return false;
+      return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text]
+        .some(value => String(value || '').toLowerCase().includes(term));
+    });
+  }, [libraryMaterials, libraryFolderFilter, librarySearch]);
+
+  const libraryCourseGroups = useMemo(() => {
+    const groups = new Map<string, any[]>();
+    for (const item of filteredLibraryMaterials) {
+      const courseName = item.courses?.title
+        ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '')
+        : 'Unassigned course';
+      const group = groups.get(courseName) || [];
+      group.push(item);
+      groups.set(courseName, group);
+    }
+    return Array.from(groups.entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
+  }, [filteredLibraryMaterials]);
+
+  const selectedStudyCourse = useMemo(
+    () => courses.find(course => course.id === selectedStudyCourseId) || null,
+    [courses, selectedStudyCourseId]
+  );
+  const masterSlideChapters = useMemo(() => {
+    const chapters = masterNotes?.body?.aiStudyGuide?.chapters;
+    if (Array.isArray(chapters) && chapters.length) return chapters;
+    const sections = masterNotes?.body?.sections;
+    return Array.isArray(sections) ? sections.map((section: GeneratedNoteSection) => ({
+      title: section.title || section.sourceTitle || 'Course topic',
+      explanation: section.summary || 'Review the key ideas from this lecturer topic.',
+      keyConcepts: section.keyPoints || [],
+      workedExample: '',
+      examFocus: []
+    })) : [];
+  }, [masterNotes?.body?.aiStudyGuide?.chapters, masterNotes?.body?.sections]);
+
+  const selectedStudyNotes = useMemo(
+    () => studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null,
+    [studyRoomNotes, selectedStudyCourseId]
+  );
+  const studyRoomCards = useMemo(() => {
+    const sections = Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [];
+    return sections.flatMap((section: GeneratedNoteSection) => [
       ...(section.glossary || []).map(item => ({ front: item.term, back: item.definition, chapter: section.title || section.sourceTitle })),
       ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
     ]);
+  }, [selectedStudyNotes?.body?.sections]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
-  const aiQuizQuestions = Array.isArray(aiStudyGuide?.revisionQuestions) ? aiStudyGuide.revisionQuestions : [];
+  const aiQuizQuestions = useMemo(
+    () => Array.isArray(aiStudyGuide?.revisionQuestions) ? aiStudyGuide.revisionQuestions : [],
+    [aiStudyGuide?.revisionQuestions]
+  );
   const activeAiQuizQuestion = aiQuizQuestions[quizQuestionIndex] || null;
   function resetAiQuiz() {
     setQuizQuestionIndex(0);
@@ -1967,15 +1999,15 @@ export default function App() {
           const ranked = (Array.isArray(body.sections) ? body.sections : []).map((section: any) => {
             const title = String(section?.title || section?.sourceTitle || 'Course topic');
             const source = String(section?.content || '');
-            const paragraphs = source.split(/\\n{1,2}/).map((part: string) => part.trim()).filter((part: string) => part.length > 45);
+            const paragraphs = source.split(/\n{1,2}/).map((part: string) => part.trim()).filter((part: string) => part.length > 45);
             const scored = paragraphs.map((paragraph: string, index: number) => {
               const terms = words(paragraph);
               const overlap = terms.reduce((score: number, term: string) => score + (questionTerms.has(term) ? 1 : 0), 0);
               const titleBoost = words(title).reduce((score: number, term: string) => score + (questionTerms.has(term) ? 5 : 0), 0);
               return { paragraph, index, score: overlap + titleBoost };
             }).sort((a: any, b: any) => b.score - a.score || a.index - b.index);
-            const excerpt = scored.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\\n\\n');
-            const fallback = String(section?.summary || section?.keyPoints?.slice?.(0, 3)?.join('\\n') || source.slice(0, 900));
+            const excerpt = scored.slice(0, 5).sort((a: any, b: any) => a.index - b.index).map((item: any) => item.paragraph).join('\n\n');
+            const fallback = String(section?.summary || section?.keyPoints?.slice?.(0, 3)?.join('\n') || source.slice(0, 900));
             const score = scored.reduce((total: number, item: any) => total + item.score, 0) + titleBoostFor(title, questionTerms);
             return { section, title, content: (excerpt || fallback).slice(0, 2100), score };
           }).sort((a: any, b: any) => b.score - a.score);
@@ -2003,11 +2035,11 @@ export default function App() {
                 return sourceContent.slice(start, start + 650);
               }),
               sourceContent.slice(-1200)
-            ].join('\\n\\n');
+            ].join('\n\n');
         const topicText = Array.isArray(section?.topicBlocks)
           ? section.topicBlocks.slice(0, 8).map((block: any) =>
-              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 3).map((paragraph: string) => String(paragraph).slice(0, 260)) : [])].filter(Boolean).join('\\n')
-            ).join('\\n\\n').slice(0, 1900)
+              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs.slice(0, 3).map((paragraph: string) => String(paragraph).slice(0, 260)) : [])].filter(Boolean).join('\n')
+            ).join('\n\n').slice(0, 1900)
           : '';
         const supportingText = [
           sampledSource,
@@ -2015,7 +2047,7 @@ export default function App() {
           section?.summary,
           ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 8) : []),
           ...(Array.isArray(section?.glossary) ? section.glossary.slice(0, 8).map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : [])
-        ].filter(value => typeof value === 'string' && value.trim()).join('\\n\\n');
+        ].filter(value => typeof value === 'string' && value.trim()).join('\n\n');
         return {
           title: String(section?.title || section?.sourceTitle || 'Course topic').slice(0, 140),
           sourceTitle: String(section?.sourceTitle || section?.title || 'Course material').slice(0, 140),
@@ -2419,25 +2451,27 @@ export default function App() {
     });
   }
 
-  const reminderToday = new Date();
-  reminderToday.setHours(0, 0, 0, 0);
-  const reminderWindowEnd = new Date(reminderToday);
-  reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
-  const reminderEligible = allAssignments.filter(item => {
-    if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
-    const kind = detectAssignmentKind(item.title || '', item.description || '');
-    return ['Written report', 'Presentation', 'Exam', 'Coursework', 'Assignment', 'In-class essay', 'Test'].includes(kind);
-  });
-  const upcomingReminders = reminderEligible.filter(item => {
-    const due = new Date(item.due_at as string);
-    due.setHours(0, 0, 0, 0);
-    return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
-  }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
-  const overdueReminders = reminderEligible.filter(item => {
-    const due = new Date(item.due_at as string);
-    due.setHours(0, 0, 0, 0);
-    return Number.isFinite(due.getTime()) && due < reminderToday;
-  }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+  const reminderDateKey = new Date().toLocaleDateString();
+  const { upcomingReminders, overdueReminders } = useMemo(() => {
+    const reminderToday = new Date();
+    reminderToday.setHours(0, 0, 0, 0);
+    const reminderWindowEnd = new Date(reminderToday);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+    const eligible = allAssignments.filter(item =>
+      Boolean(item.due_at) && !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
+    );
+    const upcoming = eligible.filter(item => {
+      const due = new Date(item.due_at as string);
+      due.setHours(0, 0, 0, 0);
+      return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+    }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
+    const overdue = eligible.filter(item => {
+      const due = new Date(item.due_at as string);
+      due.setHours(0, 0, 0, 0);
+      return Number.isFinite(due.getTime()) && due < reminderToday;
+    }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+    return { upcomingReminders: upcoming, overdueReminders: overdue };
+  }, [allAssignments, reminderDateKey]);
   const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : [];
 
   if (!authReady) {
