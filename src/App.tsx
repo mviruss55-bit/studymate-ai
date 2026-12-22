@@ -333,7 +333,7 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
   const compactFile = fileHaystack.replace(/[^a-z0-9]+/g, '');
   const knownSubjects = [
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
-    { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing'] },
+    { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing', 'referencing', 'academic referencing', 'apa referencing', 'citation', 'citations'] },
     { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
     { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] },
     { code: 'MKT101', title: 'Marketing', aliases: ['marketing'] }
@@ -1271,14 +1271,15 @@ export default function App() {
         if (result === 'uploaded') completed += 1;
         else if (result === 'duplicate') duplicateFiles.push(file.name);
         else {
-          failedFiles.push(file.name);
+          const reason = result.startsWith('failed:') ? result.slice(7) : 'The upload did not complete.';
+          failedFiles.push(file.name + ' — ' + reason);
           try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Keep the file in the visible retry queue. */ }
         }
       }
       const messages: string[] = [];
       if (completed) messages.push(`Successfully uploaded ${completed} document${completed === 1 ? '' : 's'}.`);
       if (duplicateFiles.length) messages.push(`Already uploaded — not uploaded again: ${duplicateFiles.join(', ')}. Choose a different file.`);
-      if (failedFiles.length) messages.push(`Needs attention; still queued for retry: ${failedFiles.join(', ')}.`);
+      if (failedFiles.length) messages.push(`Could not upload: ${failedFiles.join('; ')}. The original file is saved in the retry queue; fix the issue and retry.`);
       if (!messages.length) messages.push('No new documents were uploaded.');
       setUploadMessage(messages.join(' '));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
@@ -1288,10 +1289,10 @@ export default function App() {
     }
   }
 
-  async function uploadSingleLibraryFile(file: File): Promise<'uploaded' | 'duplicate' | 'failed'> {
-    if (!supabase || !isManager || !userId) return 'failed';
+  async function uploadSingleLibraryFile(file: File): Promise<'uploaded' | 'duplicate' | `failed:${string}`> {
+    if (!supabase || !isManager || !userId) return 'failed:Please sign in with an authorised uploader account.';
     const extension = file.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return 'failed'; }
+    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) return 'failed:Please choose a PDF, DOCX, PPTX or TXT document.';
     const supportedMimeTypes: Record<string, string> = {
       pdf: 'application/pdf',
       docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -1299,7 +1300,7 @@ export default function App() {
       txt: 'text/plain'
     };
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
-    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return 'failed'; }
+    if (file.size > 25 * 1024 * 1024) return 'failed:This file is larger than 25 MB.';
 
     setProcessingStep('Reading the document to identify its course, type and important dates…');
     setUploadMessage('');
@@ -1315,10 +1316,9 @@ export default function App() {
       // A manual course choice resolves an ambiguous match; a confident automatic match always wins.
       const matchedCourse = courseMatch.course || courses.find(item => item.id === uploadCourseId) || null;
       if (!matchedCourse) {
-        setUploadMessage(courseMatch.ambiguous
-          ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
-          : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
-        return 'failed';
+        return courseMatch.ambiguous
+          ? 'failed:I found more than one possible course. Choose the correct course and retry.'
+          : 'failed:I could not identify the course from the filename or first pages. Choose the course manually and retry.';
       }
       const course = matchedCourse;
       const documentTitle = cleanDocumentTitle(file.name);
@@ -1486,9 +1486,8 @@ export default function App() {
       }
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
       if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
-      setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
-      return 'failed';
+      return 'failed:' + errorMessage;
     } finally {
       setProcessingStep('');
     }
