@@ -9,7 +9,7 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut,
-  UploadCloud, FolderPlus, Download
+  UploadCloud, FolderPlus, Download, ChevronRight, Send
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -1990,7 +1990,7 @@ export default function App() {
                     : authMode === 'in'
                     ? 'Sign in'
                     : 'Create account'}
-                  {!loading && <span>→</span>}
+                  {!loading && <LogIn size={15} aria-hidden="true" />}
                 </button>
               </form>
 
@@ -2812,7 +2812,7 @@ export default function App() {
                       {aiChatError && <p className="ai-study-error" role="alert">{aiChatError}</p>}
                       <div className="ai-tutor-composer">
                         <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
-                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <span aria-hidden="true">→</span></button>
+                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <Send size={14} aria-hidden="true" /></button>
                       </div>
                     </section>
                     {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
@@ -2852,7 +2852,7 @@ export default function App() {
                         {studyRoomCardRevealed ? <p>{activeStudyCard.back}</p> : <p className="study-flashcard-hidden">Think through your answer, then reveal the explanation.</p>}
                         <div className="study-flashcard-actions">
                           <button type="button" className="secondary-button" onClick={() => setStudyRoomCardRevealed(value => !value)}>{studyRoomCardRevealed ? 'Hide answer' : 'Reveal answer'}</button>
-                          <button type="button" className="primary-button" onClick={() => { setStudyRoomCardIndex(value => (value + 1) % studyRoomCards.length); setStudyRoomCardRevealed(false); }}>Next card <span aria-hidden="true">→</span></button>
+                          <button type="button" className="primary-button" onClick={() => { setStudyRoomCardIndex(value => (value + 1) % studyRoomCards.length); setStudyRoomCardRevealed(false); }}>Next card <ChevronRight size={14} aria-hidden="true" /></button>
                         </div>
                       </section>
                     ) : (
