@@ -1194,7 +1194,7 @@ export default function App() {
     };
   }, [userId, selectedCourseId, syncRevision]);
 
-  // Automatically re-check saved uploads after sign-in so older notes and assessments
+  // Automatically re-check saved uploads after sign-in so older notes and assessments. This is a one-time per-user pass.
   // are classified and placed into their correct course folders without a manual refresh.
   useEffect(() => {
     if (!supabase || !userId || autoOrganizedUserRef.current === userId) return;
