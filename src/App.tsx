@@ -915,7 +915,7 @@ export default function App() {
         await Promise.all([
           supabase
             .from('assignments')
-            .select('id, title, description, due_at, status')
+            .select('id, title, description, due_at, status, source_material_id, course_materials(title, storage_path)')
             .eq('course_id', selectedCourseId)
             .order('due_at', { ascending: true }),
 
@@ -975,7 +975,7 @@ export default function App() {
       if (page === 'Assignments' || page === 'Home') {
         const { data, error } = await supabase
           .from('assignments')
-          .select('id, title, description, due_at, status, personal_notes, course_id, courses(title)')
+          .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
           .order('due_at', { ascending: true, nullsFirst: false });
         if (cancelled) return;
         if (error) setWorkspaceError(error.message);
@@ -2039,6 +2039,43 @@ export default function App() {
         </section>
       </main>
 
+      {page !== 'Assignments' && selectedAssignment && (
+        <div className="assignment-modal-backdrop" role="presentation" onMouseDown={event => {
+          if (event.target === event.currentTarget) setSelectedAssignmentId(null);
+        }}>
+          <section className="assignment-modal" role="dialog" aria-modal="true" aria-labelledby="global-assignment-modal-title">
+            <div className="assignment-modal-header">
+              <div>
+                <span className="assignment-modal-eyebrow">Assignment details</span>
+                <h2 id="global-assignment-modal-title">{selectedAssignment.title}</h2>
+              </div>
+              <button type="button" className="assignment-modal-close" onClick={() => setSelectedAssignmentId(null)} aria-label="Close assignment details">×</button>
+            </div>
+            <div className="assignment-modal-body">
+              <div className="assignment-detail-row"><span>Course</span><b>{selectedAssignment.courses?.title || selectedCourse?.title || 'Course'}</b></div>
+              <div className="assignment-detail-row"><span>Type</span><b>{detectAssignmentKind(selectedAssignment.title, selectedAssignment.description)}</b></div>
+              <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(selectedAssignment.due_at)}</b></div>
+              <div className="assignment-detail-row"><span>Deadline status</span><b>{assignmentDeadlineState(selectedAssignment.due_at, selectedAssignment.status)}</b></div>
+              {selectedAssignment.description && <p className="assignment-modal-description">{selectedAssignment.description}</p>}
+              {selectedAssignment.course_materials?.storage_path && (
+                <button type="button" className="secondary-button" onClick={() => openLibraryFile(selectedAssignment.course_materials.storage_path)}>
+                  <Download size={16} /> Open original assignment brief
+                </button>
+              )}
+              <label className="settings-label">Correct deadline
+                <input className="settings-input" type="date" value={selectedAssignment.due_at ? new Date(selectedAssignment.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(selectedAssignment.id, event.target.value)} />
+              </label>
+              <label className="settings-label" htmlFor={'global-assignment-' + selectedAssignment.id}>Progress</label>
+              <select id={'global-assignment-' + selectedAssignment.id} className="settings-input assignment-status" value={selectedAssignment.status || 'not_started'} onChange={event => updateAssignmentStatus(selectedAssignment.id, event.target.value)}>
+                <option value="not_started">Not started</option>
+                <option value="in_progress">In progress</option>
+                <option value="submitted">Submitted</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          </section>
+        </div>
+      )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav
         className="mobile-nav liquid-nav"
