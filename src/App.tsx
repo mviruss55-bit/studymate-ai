@@ -2349,9 +2349,7 @@ export default function App() {
                         <section className="master-notes-contents">
                           <h3>Contents</h3>
                           <ol>
-                            <details className="master-notes-original-chapters" open={!masterNotes.body.aiStudyGuide}>
-                          <summary>View source-by-source lecturer notes</summary>
-                        {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                               <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                             ))}
                           </ol>
@@ -2383,6 +2381,8 @@ export default function App() {
                           <h3>Study in connected topics</h3>
                           <p>Read each chapter in order, use the key ideas to revise the main concepts, and check the key terms to strengthen your understanding. Return to the original lecturer material whenever you need the full explanation or an example.</p>
                         </section>
+                        <details className="master-notes-original-chapters" open={!masterNotes.body.aiStudyGuide}>
+                          <summary>View source-by-source lecturer notes</summary>
                         {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                           <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
                             <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
