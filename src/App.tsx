@@ -129,7 +129,7 @@ function detectAssignmentKind(title = '', description = ''): string {
   if (/in[\s-]?class\s+essay|essay/.test(titleValue)) return 'In-class essay';
   if (/presentation|presenting|powerpoint|\bpptx?\b|slides/.test(titleValue)) return 'Presentation';
   if (/written\s+report|report writing|research report|individual report|group report|\breport\b/.test(titleValue)) return 'Written report';
-  if (/coursework/.test(titleValue)) return 'Coursework';
+  if (/course[\s_-]*work/.test(titleValue)) return 'Coursework';
   if (/test|quiz|mid.?term|final exam|examination/.test(titleValue)) return 'Test';
 
   const value = (title + ' ' + description).toLowerCase();
@@ -141,7 +141,7 @@ function detectAssignmentKind(title = '', description = ''): string {
   if (hasPresentation) return 'Presentation';
   if (hasReport) return 'Written report';
   if (hasTest) return 'Test';
-  if (/coursework/.test(value)) return 'Coursework';
+  if (/course[\s_-]*work/.test(value)) return 'Coursework';
   return 'Assignment';
 }
 function assignmentDeadlineState(dueAt: string | null, status: string) {
@@ -381,7 +381,12 @@ export default function App() {
 
       if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
 
-      const deadlines = detectAssignmentDeadlines(text);
+      const detectedKind = detectAssignmentKind(material.title || '', text);
+      const deadlines = detectAssignmentDeadlines(text).map(item =>
+        item.label === 'Assignment' && detectedKind !== 'Assignment'
+          ? { ...item, label: detectedKind === 'Written report' ? 'Written Report' : detectedKind }
+          : item
+      );
       const linkedAssignment = assignmentRows.find(row => row.source_material_id === material.id);
       const oldDescription = String(linkedAssignment?.description || '');
       const staleDescription = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
@@ -765,7 +770,11 @@ export default function App() {
       const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
       const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
       const detectedDeadlines = detectedMaterialType === 'Assignment brief'
-        ? detectAssignmentDeadlines(extractedText).sort((a, b) => {
+        ? detectAssignmentDeadlines(extractedText).map(item =>
+            item.label === 'Assignment' && detectedAssignmentKind !== 'Assignment'
+              ? { ...item, label: detectedAssignmentKind === 'Written report' ? 'Written Report' : detectedAssignmentKind }
+              : item
+          ).sort((a, b) => {
             const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : 3;
             return rank(a) - rank(b);
           })
