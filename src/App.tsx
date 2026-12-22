@@ -1548,7 +1548,7 @@ export default function App() {
     setAiChatMessages(current => [...current, { role: 'user', content: question }]);
     setAiChatLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
         body: {
           action: 'chat',
           courseTitle: selectedStudyCourse.title,
@@ -1581,7 +1581,7 @@ export default function App() {
     setMasterGuideLoading(true);
     setMasterGuideError('');
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
         body: { action: 'study_guide', courseTitle: selectedCourse.title, courseCode: selectedCourse.course_code || '', sections: masterNotes.body.sections },
       });
       if (error) {
@@ -1608,7 +1608,7 @@ export default function App() {
     setAiStudyError('');
     setAiStudyGuide(null);
     try {
-      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+      const { data, error } = await supabase.functions.invoke('studymate-public-ai', {
         body: {
           courseTitle: selectedStudyCourse.title,
           courseCode: selectedStudyCourse.course_code || '',
@@ -2636,16 +2636,16 @@ export default function App() {
                   ).map(item => {
                     return (
                       <article className="tile glass-hover library-material-card" key={item.id}
-                        role={item.storage_path ? 'button' : undefined}
-                        tabIndex={item.storage_path ? 0 : undefined}
-                        aria-label={item.storage_path ? 'Open or download ' + item.title : undefined}
-                        onClick={item.storage_path ? () => openLibraryFile(item.storage_path) : undefined}
-                        onKeyDown={item.storage_path ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.storage_path); } } : undefined}>
+                        role="button"
+                        tabIndex={0}
+                        aria-label={'Open or download ' + item.title}
+                        onClick={() => openLibraryFile(item.id)}
+                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.id); } }}>
                         <div className="tileicon"><FileText /></div>
                         <h3>{item.title}</h3>
                         <p>{item.courses?.title || 'Course'} · {item.week_label || item.material_type || 'Learning material'}</p>
                         {item.content_text && <small className="muted">{item.content_text.slice(0, 220)}{item.content_text.length > 220 ? '…' : ''}</small>}
-                        {item.storage_path && <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>}
+                        <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>
                         <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
                       </article>
                     );
