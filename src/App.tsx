@@ -3406,7 +3406,7 @@ export default function App() {
   async function sendAiChatMessage() {
     const typedQuestion = aiChatInput.trim();
     const pendingFiles = [...aiChatAttachments];
-    if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing) return;
+    if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing || aiChatMemoryLoading) return;
     const question = typedQuestion || 'Please analyse the attached file(s), explain what they contain and help me with them.';
     const alreadyQueued = pendingFiles.length === 0
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
@@ -5090,6 +5090,7 @@ export default function App() {
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
                   <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
+                  <span className="sm-ai-header-memory">{aiChatMemoryLoading ? 'Restoring memory…' : 'Saved on this device'}</span>
                 </header>
                 <div
                   ref={aiChatMessagesRef}
@@ -5198,7 +5199,7 @@ export default function App() {
                   <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading || aiVoiceTranscribing} aria-label={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceSupported ? 'Voice typing' : 'Voice typing is unavailable in this browser'}>
                     <span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}
                   </button>
-                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
+                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || aiChatMemoryLoading || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
                 </form>
               </section>
               </>
