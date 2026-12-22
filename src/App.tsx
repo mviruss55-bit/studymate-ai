@@ -1075,6 +1075,32 @@ export default function App() {
   const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
   const suppressAiBubbleClick = useRef(false);
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
+  const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Track the actually visible viewport so the chat composer stays above
+  // the iOS/Android on-screen keyboard, including browser chrome changes.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const updateVisibleViewport = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      const top = viewport?.offsetTop ?? 0;
+      document.documentElement.style.setProperty('--studymate-visual-height', height + 'px');
+      document.documentElement.style.setProperty('--studymate-visual-top', top + 'px');
+      document.documentElement.classList.toggle('studymate-keyboard-open', !!aiChatBubbleOpen && height < window.innerHeight - 120);
+    };
+    updateVisibleViewport();
+    viewport?.addEventListener('resize', updateVisibleViewport);
+    viewport?.addEventListener('scroll', updateVisibleViewport);
+    window.addEventListener('resize', updateVisibleViewport);
+    return () => {
+      viewport?.removeEventListener('resize', updateVisibleViewport);
+      viewport?.removeEventListener('scroll', updateVisibleViewport);
+      window.removeEventListener('resize', updateVisibleViewport);
+      document.documentElement.classList.remove('studymate-keyboard-open');
+      document.documentElement.style.removeProperty('--studymate-visual-height');
+      document.documentElement.style.removeProperty('--studymate-visual-top');
+    };
+  }, [aiChatBubbleOpen]);
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
   }, [aiBubblePosition]);
@@ -3651,14 +3677,23 @@ export default function App() {
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
-                  <input
+                  <textarea
+                    ref={aiChatInputRef}
+                    rows={1}
                     value={aiChatInput}
-                    onChange={event => setAiChatInput(event.target.value)}
+                    onChange={event => {
+                      setAiChatInput(event.target.value);
+                      event.currentTarget.style.height = 'auto';
+                      event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 120) + 'px';
+                    }}
                     placeholder="Message StudyMate AI…"
                     aria-label="Message StudyMate AI"
+                    autoComplete="off"
+                    autoCapitalize="sentences"
+                    enterKeyHint="enter"
                     disabled={aiChatLoading}
                   />
-                  <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message"><Send size={17} /></button>
+                  <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
                 </form>
               </section>
             )}
