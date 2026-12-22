@@ -143,7 +143,7 @@ Deno.serve(
             description: 'Returns the identity of the currently authenticated StudyMate account. Never accepts an account ID.',
             inputSchema: z.object({}),
             outputSchema: z.object({
-              id: z.string().min(1).regex(/\\S/),
+              id: z.string().min(1).regex(/\S/),
               name: z.string().optional(),
               email: z.string().optional(),
               nickname: z.string().optional(),
