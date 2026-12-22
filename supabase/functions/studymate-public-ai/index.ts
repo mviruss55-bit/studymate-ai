@@ -49,8 +49,9 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const apiKey = Deno.env.get("GEMINI_API_KEY");
+  const openAIKey = Deno.env.get("OPENAI_API_KEY");
   if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
-  if (!apiKey) return json({ error: "Gemini is not configured yet. Add GEMINI_API_KEY to your Supabase Edge Function secrets." }, 503);
+  if (!apiKey && !openAIKey) return json({ error: "No AI provider is configured. Add GEMINI_API_KEY or OPENAI_API_KEY to Supabase Edge Function secrets." }, 503);
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-ai:" + forwarded));
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
@@ -177,7 +178,7 @@ ${source}`;
     return json({ error: "Unsupported AI action." }, 400);
   }
 
-  const modelCandidates = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  const modelCandidates = apiKey ? ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash"] : [];
   let lastProviderMessage = "Gemini is temporarily unavailable.";
   let lastProviderStatus = 503;
   let lastWasTimeout = false;
@@ -242,8 +243,91 @@ ${source}`;
     }
   }
 
+  // Independent provider fallback: OpenAI Responses API (not another Gemini model).
+  if (openAIKey) {
+    const openAIInput: Array<{ role: string; content: string }> = [];
+    const systemText = (requestBody as any)?.systemInstruction?.parts
+      ?.map((part: any) => String(part?.text || "")).join("\\n") || "";
+    if (systemText) openAIInput.push({ role: "developer", content: systemText });
+    for (const item of ((requestBody as any)?.contents || [])) {
+      const role = item?.role === "model" ? "assistant" : "user";
+      const content = (item?.parts || []).map((part: any) => String(part?.text || "")).join("\\n");
+      if (content) openAIInput.push({ role, content });
+    }
+    try {
+      const controller = new AbortController();
+      const requestTimeout = setTimeout(() => controller.abort(), 25000);
+      let response: Response;
+      let result: any;
+      try {
+        response = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${openAIKey}`,
+          },
+          body: JSON.stringify({
+            model: Deno.env.get("OPENAI_MODEL") || "gpt-6.2-sol",
+            input: openAIInput,
+            max_output_tokens: isChat ? 2600 : 6000,
+            ...(isChat ? {} : { text: { format: { type: "json_object" } } }),
+          }),
+          signal: controller.signal,
+        });
+        result = await response.json().catch(() => ({}));
+      } finally {
+        clearTimeout(requestTimeout);
+      }
+      if (response.ok) {
+        const output = typeof result?.output_text === "string"
+          ? result.output_text
+          : (result?.output || []).flatMap((item: any) => item?.content || [])
+              .filter((part: any) => part?.type === "output_text" && typeof part?.text === "string")
+              .map((part: any) => part.text).join("\\n");
+        if (!output.trim()) {
+          return json({ error: "OpenAI backup returned an empty response. Please try again.", provider: "openai" }, 502);
+        }
+        const model = result?.model || Deno.env.get("OPENAI_MODEL") || "gpt-6.2-sol";
+        if (isChat) return json({ answer: output, model, provider: "openai", fallback: true });
+        try {
+          return json({ guide: JSON.parse(output), model, provider: "openai", fallback: true });
+        } catch {
+          return json({ error: "OpenAI backup returned an incomplete study guide. Please try again.", provider: "openai" }, 502);
+        }
+      }
+      const openAIMessage = result?.error?.message || "OpenAI backup could not complete the request.";
+      console.error("StudyMate OpenAI fallback failed", { status: response.status, message: openAIMessage });
+      return json({
+        error: response.status === 401
+          ? "OpenAI backup credentials are invalid. Please check the OPENAI_API_KEY secret."
+          : "Gemini and the independent OpenAI backup are currently unavailable. Please try again shortly.",
+        provider: "openai",
+        detail: openAIMessage.slice(0, 400),
+        retryable: [408, 429, 500, 502, 503, 504].includes(response.status),
+      }, [401, 403].includes(response.status) ? 503 : 503);
+    } catch (error) {
+      const timedOut = error instanceof Error && error.name === "AbortError";
+      console.error("StudyMate OpenAI fallback request failed", error);
+      return json({
+        error: timedOut
+          ? "Gemini was unavailable and the OpenAI backup timed out. Please try again."
+          : "Gemini and the independent OpenAI backup could not be reached. Please try again.",
+        provider: "openai",
+        retryable: true,
+        timedOut,
+      }, 503);
+    }
+  }
+
   return json({
-    error: "Gemini is temporarily busy. StudyMate automatically tried its backup model, but both are unavailable right now. Please wait about a minute and try again.",
+    error: "Gemini is temporarily unavailable and the independent OpenAI backup is not configured yet. Add OPENAI_API_KEY to Supabase Edge Function secrets to enable automatic fallback.",
+    provider: "gemini",
+    detail: lastProviderMessage,
+    retryable: true,
+    timedOut: lastWasTimeout,
+  }, 503);
+});
+
     detail: lastProviderMessage,
     retryable: true,
     timedOut: lastWasTimeout,
