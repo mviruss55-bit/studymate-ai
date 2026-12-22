@@ -148,7 +148,17 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
 }
 
 function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
-  return !isAssessmentDocument(title, materialType, text);
+  // Master Notes are reserved for lecturer-provided learning notes and
+  // lecture presentations/slides. Assignments, assessments, general readings,
+  // and unclassified uploads belong in their own areas, not Master Notes.
+  if (isAssessmentDocument(title, materialType, text)) return false;
+  const type = String(materialType || '').trim().toLowerCase();
+  const name = String(title || '').trim().toLowerCase();
+  const isLectureNotes = /^(lecture\s*)?notes?$/.test(type) ||
+    /lecture.?notes?|class.?notes?/.test(name);
+  const isLecturePresentation = /^(lecture\s*)?(slides?|presentation|pptx?)$/.test(type) ||
+    /lecture.?slides?|lecture.?presentation|presentation.?slides?/.test(name);
+  return isLectureNotes || isLecturePresentation;
 }
 
 function detectWeekLabel(fileName: string, text = ''): string | null {
