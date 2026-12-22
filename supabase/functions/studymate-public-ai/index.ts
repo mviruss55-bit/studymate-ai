@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
     const audio = body?.audio && typeof body.audio === "object" ? body.audio : {};
     const dataUrl = String(audio.dataUrl || "");
     const match = dataUrl.match(/^data:(audio\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i);
-    if (!match || match[2].length > 10 * 1024 * 1024) {
+    if (!match || match[2].length > 11.5 * 1024 * 1024) {
       return json({ error: "The audio recording is invalid or too large. Please record a shorter message." }, 400);
     }
 
