@@ -37,7 +37,7 @@ jobs:
           const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const send = async (message) => {
+          const send = async (message, courseId = null) => {
             const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
               method: 'POST',
               headers: {
@@ -46,21 +46,44 @@ jobs:
                 'Content-Type': 'application/json',
                 Accept: 'text/event-stream',
               },
-              body: JSON.stringify({ action: 'chat', message, stream: true }),
-              signal: AbortSignal.timeout(30000),
+              body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), stream: true }),
+              signal: AbortSignal.timeout(45000),
             });
             const contentType = response.headers.get('content-type') || '';
-            const body = await response.text();
-            if (!response.ok) throw new Error(`AI function returned HTTP ${response.status}: ${body.slice(0, 300)}`);
+            if (!response.ok) {
+              const errorBody = await response.text();
+              throw new Error(`AI function returned HTTP ${response.status}: ${errorBody.slice(0, 300)}`);
+            }
             if (!contentType.includes('text/event-stream')) throw new Error(`Expected SSE, received ${contentType || 'no content type'}.`);
+            const libraryDocuments = Number(response.headers.get('x-studymate-library-documents') || 0);
+            const libraryChunks = Number(response.headers.get('x-studymate-library-chunks') || 0);
+            const body = await response.text();
             if (!body.includes('[DONE]')) throw new Error('AI function returned an incomplete stream.');
-            return body;
+            return { body, libraryDocuments, libraryChunks };
           };
           const greeting = await send('Ssp');
-          if (!greeting.includes('instant-greeting')) throw new Error('Instant greeting path did not respond.');
-          const academic = await send('Help me plan a short academic written report for ENG101 in clear British English.');
-          if (academic.length < 100 || !academic.includes('data:')) throw new Error('Academic AI response was empty or not streamed.');
-          console.log('Supabase instant greeting and live academic AI stream passed.');
+          if (!greeting.body.includes('instant-greeting')) throw new Error('Instant greeting path did not respond.');
+          const courseQuery = new URLSearchParams({
+            select: 'id,course_code,title',
+            course_code: 'ilike.ENG101%',
+            limit: '1',
+          });
+          const courseResponse = await fetch(`${url}/rest/v1/courses?${courseQuery}`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}` },
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!courseResponse.ok) throw new Error(`Could not find the public ENG101 course for the library test: HTTP ${courseResponse.status}`);
+          const courses = await courseResponse.json();
+          if (!Array.isArray(courses) || !courses[0]?.id) throw new Error('The public ENG101 course was not found.');
+          const academic = await send(
+            'Help me plan my ENG101 written report. Retrieve the exact assignment brief, chosen topics, word range, required report sections, minimum references, APA rules and report deadline from the StudyMate Library. Do not answer with a generic report template.',
+            courses[0].id
+          );
+          if (academic.body.length < 100 || !academic.body.includes('data:')) throw new Error('Academic AI response was empty or not streamed.');
+          if (academic.libraryDocuments < 3 || academic.libraryChunks < 25) {
+            throw new Error(`Full-library retrieval failed: expected the ENG101 brief, report-writing and referencing documents; got ${academic.libraryDocuments} documents and ${academic.libraryChunks} chunks.`);
+          }
+          console.log(`Supabase greeting and full ENG101 library retrieval passed (${academic.libraryDocuments} docs, ${academic.libraryChunks} chunks).`);
           NODE
       - name: Validate Cloudflare Workers configuration
         run: npx wrangler deploy --dry-run
