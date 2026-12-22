@@ -2300,8 +2300,10 @@ export default function App() {
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
       setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
     } catch (error) {
-      setAiChatInput(question);
-      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still here—tap Ask to retry.');
+      // Keep the failed question in the conversation, but leave the composer
+      // empty so the student can immediately type a new message.
+      setAiChatInput('');
+      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
       setAiChatLoading(false);
     }
