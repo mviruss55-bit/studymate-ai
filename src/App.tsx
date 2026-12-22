@@ -1387,7 +1387,9 @@ export default function App() {
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
+  const [aiChatMemoryStatus, setAiChatMemoryStatus] = useState<'ready' | 'loading' | 'saving' | 'saved' | 'error'>('ready');
   const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
+  const aiChatMemorySaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [aiChatMemoryArchivedCount, setAiChatMemoryArchivedCount] = useState(0);
   const aiChatMemoryClientId = useMemo(() => {
     if (typeof window === 'undefined') return '';
@@ -2625,6 +2627,27 @@ export default function App() {
     return result;
   }
 
+  function queueAiChatMemorySave(course: Course | null, messages: AiChatMessage[], memorySummary: string) {
+    if (!aiChatMemoryClientId) return;
+    setAiChatMemoryStatus('saving');
+    const queued = aiChatMemorySaveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        await requestAiChatMemory('save_chat_memory', course, {
+          messages: messages.slice(-16),
+          memorySummary,
+        });
+      });
+    aiChatMemorySaveQueueRef.current = queued.then(() => undefined, () => undefined);
+    void queued.then(() => {
+      setAiChatMemoryStatus('saved');
+    }).catch(memoryError => {
+      console.warn('[StudyMate AI] Persistent chat save failed.', memoryError);
+      setAiChatMemoryStatus('error');
+      setAiChatError('Your conversation is visible, but the latest messages could not be saved. Please keep this page open and try again.');
+    });
+  }
+
   useEffect(() => {
     if (!aiChatBubbleOpen || !aiChatMemoryClientId) return;
     const course = activeAiChatCourse;
@@ -2633,6 +2656,7 @@ export default function App() {
     if (aiChatMemoryLoadedKeyRef.current === scopedKey) return;
     let cancelled = false;
     setAiChatMemoryLoading(true);
+    setAiChatMemoryStatus('loading');
     setAiChatError('');
     requestAiChatMemory('load_chat_memory', course)
       .then(result => {
@@ -2650,11 +2674,13 @@ export default function App() {
         setAiChatMessages(restored);
         setAiChatMemorySummary(String(result?.memorySummary || '').slice(0, 10000));
         setAiChatMemoryArchivedCount(0);
+        setAiChatMemoryStatus(restored.length || result?.memorySummary ? 'saved' : 'ready');
         aiChatMemoryLoadedKeyRef.current = scopedKey;
       })
       .catch(error => {
         if (!cancelled) {
           aiChatMemoryLoadedKeyRef.current = '';
+          setAiChatMemoryStatus('error');
           setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation. Please close and reopen the chat to retry.');
         }
       })
@@ -3457,6 +3483,17 @@ export default function App() {
     const history = isQuickGreeting ? [] : previousMessages.slice(-16);
     const exportFormats = requestedAiExportFormats(question);
     const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl }) => ({ id, name, mimeType, kind, previewUrl }));
+    const userConversation: AiChatMessage[] = [
+      ...previousMessages,
+      { role: 'user', content: question, attachments: attachmentPreviews },
+    ];
+    const pendingMemorySummary = buildPersistentChatSummary(userConversation, aiChatMemorySummary, aiChatMemoryArchivedCount);
+    const pendingArchivedCount = Math.max(0, userConversation.length - 16);
+    setAiChatMemorySummary(pendingMemorySummary);
+    setAiChatMemoryArchivedCount(pendingArchivedCount);
+    // Save the student's request before waiting for the AI. If the page is
+    // closed during a long response, the next session can still follow it up.
+    queueAiChatMemorySave(memoryCourse, userConversation.slice(-16), pendingMemorySummary);
     setAiChatInput('');
     setAiChatAttachments([]);
     setAiChatError('');
@@ -3506,29 +3543,17 @@ export default function App() {
         return next;
       });
       const completedConversation: AiChatMessage[] = [
-        ...previousMessages,
-        {
-          role: 'user',
-          content: question,
-          attachments: attachmentPreviews,
-        },
+        ...userConversation,
         {
           role: 'assistant',
           content: data.answer,
           exportFormats,
         },
       ];
-      const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary, aiChatMemoryArchivedCount);
-      const messagesToPersist = completedConversation.slice(-16);
+      const nextMemorySummary = buildPersistentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
       setAiChatMemorySummary(nextMemorySummary);
       setAiChatMemoryArchivedCount(Math.max(0, completedConversation.length - 16));
-      void requestAiChatMemory('save_chat_memory', memoryCourse, {
-        messages: messagesToPersist,
-        memorySummary: nextMemorySummary,
-      }).catch(memoryError => {
-        console.warn('[StudyMate AI] Chat response completed but persistent memory could not be saved.', memoryError);
-        setAiChatError('Your answer is ready, but this chat could not be saved. Please keep this page open and try again.');
-      });
+      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-16), nextMemorySummary);
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
@@ -5179,7 +5204,7 @@ export default function App() {
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
                   <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                   <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
-                  <span className="sm-ai-header-memory">{aiChatMemoryLoading ? 'Restoring memory…' : 'Saved on this device'}</span>
+                  <span className={`sm-ai-header-memory is-${aiChatMemoryStatus}`}>{aiChatMemoryStatus === 'loading' ? 'Restoring memory…' : aiChatMemoryStatus === 'saving' ? 'Saving chat…' : aiChatMemoryStatus === 'error' ? 'Memory needs attention' : aiChatMemoryStatus === 'ready' ? 'Memory ready' : 'Memory saved'}</span>
                 </header>
                 <div
                   ref={aiChatMessagesRef}
