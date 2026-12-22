@@ -3500,6 +3500,150 @@ export default function App() {
     }
   }
 
+  async function downloadMasterNotesPdf() {
+    const sections = Array.isArray(masterNotes?.body?.sections) ? masterNotes.body.sections : [];
+    if (!sections.length) {
+      setAiChatError('There are no Master Notes chapters to export yet.');
+      return;
+    }
+    try {
+      const { jsPDF } = await import('jspdf');
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const left = 18;
+      const right = 18;
+      const width = 210 - left - right;
+      let y = 22;
+      const safe = (value: unknown) => String(value ?? '')
+        .replace(/[’‘]/g, "'")
+        .replace(/[“”]/g, '"')
+        .replace(/[–—]/g, '-')
+        .replace(/…/g, '...')
+        .replace(/[•▪◦]/g, '-')
+        .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '')
+        .trim();
+      const addPageIfNeeded = (height: number) => {
+        if (y + height > 277) {
+          pdf.addPage();
+          y = 20;
+        }
+      };
+      const writeText = (value: unknown, options: { size?: number; bold?: boolean; gap?: number; indent?: number } = {}) => {
+        const text = safe(value);
+        if (!text) return;
+        const size = options.size ?? 10.5;
+        const gap = options.gap ?? 4;
+        pdf.setFont('helvetica', options.bold ? 'bold' : 'normal');
+        pdf.setFontSize(size);
+        const wrapped = pdf.splitTextToSize(text, width - (options.indent ?? 0));
+        const lineHeight = size * 0.42;
+        addPageIfNeeded(wrapped.length * lineHeight + gap);
+        pdf.text(wrapped, left + (options.indent ?? 0), y);
+        y += wrapped.length * lineHeight + gap;
+      };
+      const addSectionHeading = (value: unknown, level: 1 | 2 | 3 = 2) => {
+        const size = level === 1 ? 17 : level === 2 ? 13 : 11.5;
+        addPageIfNeeded(size * 0.6 + 10);
+        y += 3;
+        writeText(value, { size, bold: true, gap: 5 });
+      };
+
+      pdf.setFillColor(239, 245, 253);
+      pdf.rect(0, 0, 210, 297, 'F');
+      pdf.setTextColor(36, 67, 110);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(11);
+      pdf.text('STUDYMATE AI  /  COURSE COMPANION', left, 35);
+      pdf.setFontSize(26);
+      const coverTitle = safe(selectedCourse?.title || masterNotes.title || 'Master Notes');
+      const titleLines = pdf.splitTextToSize(coverTitle, width);
+      pdf.text(titleLines, left, 82);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(14);
+      pdf.text(safe(selectedCourse?.course_code || 'Consolidated learning document'), left, 102);
+      pdf.setFontSize(11);
+      pdf.setTextColor(83, 104, 132);
+      pdf.text(sections.length + ' learning chapters', left, 119);
+      const keyIdeaCount = sections.reduce((total: number, section: GeneratedNoteSection) => total + (section.keyPoints?.length || 0), 0);
+      pdf.text(keyIdeaCount + ' key ideas', left, 127);
+      pdf.text('Revision ' + String(masterNotes.revision || 1), left, 135);
+      pdf.text('Generated ' + new Date().toLocaleDateString('en-GB'), left, 143);
+
+      pdf.addPage();
+      y = 20;
+      pdf.setTextColor(36, 67, 110);
+      addSectionHeading('Contents', 1);
+      sections.forEach((section: GeneratedNoteSection, index: number) => {
+        writeText((index + 1) + '. ' + safe(section.title || section.sourceTitle), { size: 10.5, gap: 3 });
+      });
+      if (Array.isArray(masterNotes.body?.aiStudyGuide?.learningObjectives) && masterNotes.body.aiStudyGuide.learningObjectives.length) {
+        addSectionHeading('Learning objectives', 2);
+        masterNotes.body.aiStudyGuide.learningObjectives.forEach((item: string) => writeText('• ' + item, { indent: 2 }));
+      }
+
+      sections.forEach((section: GeneratedNoteSection, index: number) => {
+        pdf.addPage();
+        y = 20;
+        pdf.setTextColor(36, 67, 110);
+        addSectionHeading('CHAPTER ' + String(index + 1).padStart(2, '0'), 3);
+        addSectionHeading(section.title || section.sourceTitle || 'Course topic', 1);
+        writeText('Based on ' + String(section.sourceTitle || 'lecturer material') + (section.weekLabel ? ' · ' + section.weekLabel : ''), { size: 9, gap: 8 });
+        pdf.setTextColor(42, 52, 68);
+
+        if (Array.isArray(section.topicBlocks) && section.topicBlocks.length) {
+          section.topicBlocks.forEach((topic: StudyTopicBlock) => {
+            addSectionHeading(topic.title, 2);
+            (Array.isArray(topic.paragraphs) ? topic.paragraphs : []).forEach(paragraph => writeText(paragraph));
+          });
+        } else if (section.content) {
+          addSectionHeading('Lecturer content', 2);
+          String(section.content).split(/\n{2,}/).forEach(paragraph => writeText(paragraph));
+        }
+
+        if (section.summary) {
+          addSectionHeading('Chapter summary', 2);
+          writeText(section.summary);
+        }
+        if (section.keyPoints?.length) {
+          addSectionHeading('Key ideas', 2);
+          section.keyPoints.forEach((point: string) => writeText('• ' + point, { indent: 2 }));
+        }
+        if (section.glossary?.length) {
+          addSectionHeading('Terms and definitions', 2);
+          section.glossary.forEach((item: { term: string; definition: string }) => {
+            writeText(item.term, { bold: true, gap: 1 });
+            writeText(item.definition, { indent: 3, gap: 4 });
+          });
+        }
+      });
+
+      const pageCount = pdf.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page += 1) {
+        pdf.setPage(page);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+        pdf.setTextColor(118, 132, 153);
+        pdf.text('StudyMate AI · ' + safe(selectedCourse?.course_code || 'Master Notes'), left, 288);
+        pdf.text(page + ' / ' + pageCount, 192, 288, { align: 'right' });
+      }
+
+      const fileBase = safe((selectedCourse?.course_code || selectedCourse?.title || 'Master-Notes').replace(/[^a-z0-9-]/gi, '-')).replace(/\s+/g, '-').toLowerCase();
+      pdf.save((fileBase || 'studymate-master-notes') + '-master-notes.pdf');
+    } catch (error) {
+      setAiChatError(error instanceof Error ? error.message : 'Master Notes PDF could not be created. Please try again.');
+    }
+  }
+
+  function askAiAboutMasterNotes(topic?: string) {
+    if (selectedCourse?.id) setStudyRoomCourseId(selectedCourse.id);
+    const courseLabel = [selectedCourse?.course_code, selectedCourse?.title].filter(Boolean).join(' — ');
+    const prompt = topic
+      ? 'I am studying the "' + topic + '" chapter in my ' + (courseLabel || 'course') + ' Master Notes. Explain it clearly, test my understanding with a few questions, and use my lecturer documents as the source.'
+      : 'I am studying my ' + (courseLabel || 'course') + ' Master Notes. Help me revise the material, explain difficult ideas, and ask me questions based on the lecturer content.';
+    setAiChatInput(prompt);
+    setAiChatError('');
+    setAiChatBubbleOpen(true);
+  }
+
   async function generateMasterNotesDocument() {
     if (!supabase || !isManager || !selectedCourse || !masterNotes || !(masterNotes.body?.sections?.length)) return;
     setMasterGuideLoading(true);
@@ -4373,6 +4517,12 @@ export default function App() {
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       <div className="master-notes-reader-actions">
                         {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
+                        <button type="button" className="master-notes-ai-action" onClick={() => void downloadMasterNotesPdf()} disabled={!masterNotes?.body?.sections?.length} title="Download all Master Notes chapters as a PDF">
+                          <Download size={15} /> Download PDF
+                        </button>
+                        <button type="button" className="master-notes-ai-action primary" onClick={() => askAiAboutMasterNotes()} title="Open StudyMate AI with this course's Master Notes context">
+                          <MessageCircle size={15} /> Study with AI
+                        </button>
                       </div>
 
                     </div>
@@ -4401,8 +4551,15 @@ export default function App() {
                         </section>
                         {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                           <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
-                            <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
-                            <h2>{cleanMasterNoteText(section.title || section.sourceTitle)}</h2>
+                            <div className="master-notes-chapter-heading">
+                              <div>
+                                <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
+                                <h2>{cleanMasterNoteText(section.title || section.sourceTitle)}</h2>
+                              </div>
+                              <button type="button" className="master-notes-chapter-ai" onClick={() => askAiAboutMasterNotes(section.title || section.sourceTitle)} title="Ask StudyMate AI about this chapter">
+                                <MessageCircle size={14} /> Ask AI
+                              </button>
+                            </div>
                             <p className="master-notes-source-line">Based on {section.sourceTitle}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
                             <div className="master-notes-chapter-body">
                               {Array.isArray(section.topicBlocks) && section.topicBlocks.length > 0 ? (
