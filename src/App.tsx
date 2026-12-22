@@ -429,10 +429,26 @@ export default function App() {
 
       const detectedType = detectMaterialType(material.title || '', text);
       if (material.material_type !== detectedType) {
-        const { error } = await supabase.from('course_materials').update({ material_type: detectedType })
-          .eq('id', material.id).eq('user_id', targetUserId);
+        const detectedMetadata = material.detected_metadata && typeof material.detected_metadata === 'object'
+          ? material.detected_metadata as Record<string, unknown>
+          : {};
+        const { error } = await supabase.from('course_materials').update({
+          material_type: detectedType,
+          detected_metadata: {
+            ...detectedMetadata,
+            classification: detectedType === 'Assignment brief' ? 'assignment_brief'
+              : detectedType === 'Past paper' ? 'past_paper'
+              : 'learning_material'
+          }
+        }).eq('id', material.id).eq('user_id', targetUserId);
         if (error) throw error;
         material.material_type = detectedType;
+        material.detected_metadata = {
+          ...detectedMetadata,
+          classification: detectedType === 'Assignment brief' ? 'assignment_brief'
+            : detectedType === 'Past paper' ? 'past_paper'
+            : 'learning_material'
+        };
       }
 
       if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
