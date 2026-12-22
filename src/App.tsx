@@ -28,6 +28,24 @@ type Course = {
   source: string;
 };
 
+type AiChatExportFormat = 'docx' | 'pdf' | 'pptx';
+type AiChatAttachment = {
+  id: string;
+  name: string;
+  mimeType: string;
+  kind: 'image' | 'document';
+  dataUrl?: string;
+  extractedText?: string;
+  previewUrl?: string;
+};
+type AiChatAttachmentPreview = Pick<AiChatAttachment, 'id' | 'name' | 'mimeType' | 'kind' | 'previewUrl'>;
+type AiChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  attachments?: AiChatAttachmentPreview[];
+  exportFormats?: AiChatExportFormat[];
+};
+
 type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
 
 const nav = [
@@ -1365,15 +1383,23 @@ export default function App() {
   const [quizAnswerRevealed, setQuizAnswerRevealed] = useState(false);
   const [quizScore, setQuizScore] = useState(0);
   const [quizComplete, setQuizComplete] = useState(false);
-  const [aiChatMessages, setAiChatMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
+  const [aiChatFilesProcessing, setAiChatFilesProcessing] = useState(false);
   const [aiChatLoading, setAiChatLoading] = useState(false);
   const [aiChatError, setAiChatError] = useState('');
   const [aiVoiceListening, setAiVoiceListening] = useState(false);
+  const [aiVoiceRecording, setAiVoiceRecording] = useState(false);
+  const [aiVoiceTranscribing, setAiVoiceTranscribing] = useState(false);
   const [aiVoiceSupported, setAiVoiceSupported] = useState(false);
   const speechRecognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const voiceChunksRef = useRef<BlobPart[]>([]);
   const voiceBaseTextRef = useRef('');
   const voiceFinalTextRef = useRef('');
+  const aiChatFileInputRef = useRef<HTMLInputElement | null>(null);
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
@@ -2683,7 +2709,9 @@ export default function App() {
   }
 
   async function streamAiChatReply(payload: Record<string, unknown>, onText: (text: string) => void): Promise<{ answer: string; model?: string }> {
-    const messageText = String(payload.message || '').trim();
+    const pendingAttachments = (Array.isArray(payload.attachments) ? payload.attachments : []).slice(0, 5) as AiChatAttachment[];
+    const messageText = String(payload.message || '').trim() || (pendingAttachments.length ? 'Please analyse the attached file(s) and help me understand them.' : '');
+    if (!messageText) throw new Error('Type a message or attach a file first.');
     const stopWords = new Set(['the','and','for','with','that','this','from','what','when','where','which','have','your','you','can','could','would','should','about','into','onto','how','why','who','are','was','were','does','did','not','but','our','their','they','them','then','than','also','please','help','explain','tell','give','make','show','need','want']);
     const words = (value: string) => (String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(word => !stopWords.has(word));
     const questionTerms = new Set(words(messageText));
@@ -2714,7 +2742,20 @@ export default function App() {
       role: item?.role === 'assistant' ? 'assistant' : 'user',
       content: String(item?.content || '').slice(0, 700)
     })).filter(item => item.content.trim());
-    const safePayload: Record<string, unknown> = { ...payload, message: messageText.slice(0, 4000), sections: compactSections, history: compactHistory, stream: true };
+    const safePayload: Record<string, unknown> = {
+      ...payload,
+      message: messageText.slice(0, 4000),
+      sections: compactSections,
+      history: compactHistory,
+      attachments: pendingAttachments.map(item => ({
+        name: String(item.name || 'Attached file').slice(0, 180),
+        mimeType: String(item.mimeType || 'application/octet-stream').slice(0, 100),
+        kind: item.kind === 'image' ? 'image' : 'document',
+        dataUrl: item.dataUrl || '',
+        extractedText: String(item.extractedText || '').slice(0, 30000),
+      })),
+      stream: true
+    };
     // Verify course-library ownership server-side. The current Supabase session
     // is read from the client's auth store; greetings keep the zero-session fast path.
     let bearerToken = supabaseAnonKey;
