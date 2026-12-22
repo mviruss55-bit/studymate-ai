@@ -929,6 +929,7 @@ export default function App() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [masterGuideLoading, setMasterGuideLoading] = useState(false);
   const [masterGuideError, setMasterGuideError] = useState('');
+  const [masterGuideProgress, setMasterGuideProgress] = useState('');
   const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
@@ -2038,10 +2039,12 @@ export default function App() {
         .filter((section: GeneratedNoteSection) => Boolean(section && (section.content || section.summary || section.topicBlocks?.length)))
         .sort(compareNoteSections);
       const batches: GeneratedNoteSection[][] = [];
-      for (let index = 0; index < allSections.length; index += 3) batches.push(allSections.slice(index, index + 3));
+      for (let index = 0; index < allSections.length; index += 2) batches.push(allSections.slice(index, index + 2));
       const generatedGuides: any[] = [];
+      setMasterGuideProgress('Preparing ' + allSections.length + ' lecturer sources…');
       for (let index = 0; index < batches.length; index += 1) {
         setMasterGuideError('');
+        setMasterGuideProgress('Creating topic group ' + (index + 1) + ' of ' + batches.length + '…');
         const data = await invokeStudyMateAI({
           action: 'study_guide',
           courseTitle: selectedCourse.title,
@@ -2053,6 +2056,7 @@ export default function App() {
           throw new Error('StudyMate could not finish batch ' + (index + 1) + ' of ' + batches.length + '. Your previous saved study guide is still available. Please retry.');
         }
         generatedGuides.push(data.guide);
+        setMasterGuideProgress('Completed ' + Math.min((index + 1) * 2, allSections.length) + ' of ' + allSections.length + ' lecturer sources…');
       }
       const uniqueStrings = (items: unknown[]) => [...new Set(items.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map(item => item.trim()))];
       const mergedGuide = {
@@ -2747,7 +2751,7 @@ export default function App() {
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
                         <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
-                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> Creating clear study notes…</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'Update study notes with Gemini' : 'Regenerate study notes with Gemini') : 'Create proper study notes with Gemini'}</>}
+                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> {masterGuideProgress || 'Creating clear study notes…'}</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'Update study notes with Gemini' : 'Regenerate study notes with Gemini') : 'Create proper study notes with Gemini'}</>}
                         </button>
                         <p>Turns lecturer materials into connected explanations, examples, key concepts and revision questions. Original sources stay available below.</p>
                         {masterGuideError && <div className="notice error">{masterGuideError}</div>}
