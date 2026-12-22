@@ -191,12 +191,13 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
 function detectExplicitDueDate(text: string): string | null {
   const monthNames = 'january|february|march|april|may|june|july|august|september|october|november|december';
   const keyword = '(?:due dates?|assignment due|submission date|submission deadline|deadline|submit by|due on|due)';
+  const normalizedText = text.replace(/(\\d{1,2})\\s+(st|nd|rd|th)\\b/gi, '$1$2');
   const dateValue = '(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:' + monthNames + ')\\s+\\d{4}|(?:' + monthNames + ')\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4})';
   const datePattern = new RegExp(keyword + '\\s*[:\\-]?\\s*' + dateValue, 'ig');
-  const matches = Array.from(text.matchAll(datePattern));
+  const matches = Array.from(normalizedText.matchAll(datePattern));
   if (matches.length !== 1) return null;
-  const keywordIndex = text.search(new RegExp(keyword, 'i'));
-  const dueContext = keywordIndex >= 0 ? text.slice(keywordIndex, keywordIndex + 350) : '';
+  const keywordIndex = normalizedText.search(new RegExp(keyword, 'i'));
+  const dueContext = keywordIndex >= 0 ? normalizedText.slice(keywordIndex, keywordIndex + 350) : '';
   const datesNearDeadline = dueContext.match(new RegExp(dateValue, 'ig')) || [];
   if (datesNearDeadline.length > 1) return null;
   const match = matches[0];
@@ -298,14 +299,18 @@ export default function App() {
       if (!isAssessmentDocument(material.title, material.material_type || '', material.content_text || '')) continue;
       if (existingSourceIds.has(material.id)) continue;
       const kind = detectAssignmentKind(material.title, material.content_text || '');
-      const description = 'Automatically recovered from an uploaded assessment document. Type: ' + kind + '. Please check the original document and enter the official deadline.';
+      const detectedDueAt = detectExplicitDueDate(material.content_text || '');
+      const description = 'Automatically recovered from an uploaded assessment document. Type: ' + kind + '. ' +
+        (detectedDueAt
+          ? 'A deadline was detected from the document; please verify it against the original.'
+          : 'No single unambiguous deadline was detected; please check the original and add the correct deadline.');
       const { error } = await supabase.from('assignments').insert({
         user_id: targetUserId,
         course_id: material.course_id,
         source_material_id: material.id,
         title: material.title,
         description,
-        due_at: null,
+        due_at: detectedDueAt,
         status: 'not_started'
       });
       if (error) throw error;
