@@ -1368,35 +1368,73 @@ export default function App() {
     return () => { cancelled = true; };
   }, [userId]);
 
-  // Load real assignment and lecture-library records for the current student.
+  // Load current records and keep deadline reminders live while Home/Assignments is open.
   useEffect(() => {
     if (!supabase || !userId || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
     let cancelled = false;
-    async function loadWorkspacePage() {
+    let assignmentFetchInProgress = false;
+
+    async function loadAssignments(showLoading = false) {
+      if (!supabase || assignmentFetchInProgress) return;
+      assignmentFetchInProgress = true;
+      if (showLoading) setWorkspaceLoading(true);
+      setWorkspaceError('');
+      const { data, error } = await supabase
+        .from('assignments')
+        .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
+        .eq('user_id', userId)
+        .order('due_at', { ascending: true, nullsFirst: false });
+      if (!cancelled) {
+        if (error) setWorkspaceError('Could not refresh saved deadlines: ' + error.message);
+        else setAllAssignments(data ?? []);
+        if (showLoading) setWorkspaceLoading(false);
+      }
+      assignmentFetchInProgress = false;
+    }
+
+    async function loadLibrary() {
       if (!supabase) return;
       setWorkspaceLoading(true);
       setWorkspaceError('');
-      if (page === 'Assignments' || page === 'Home') {
-        const { data, error } = await supabase
-          .from('assignments')
-          .select('id, title, description, due_at, status, personal_notes, course_id, source_material_id, courses(title), course_materials(title, storage_path)')
-          .eq('user_id', userId)
-          .order('due_at', { ascending: true, nullsFirst: false });
-        if (cancelled) return;
-        if (error) setWorkspaceError(error.message);
-        setAllAssignments(data ?? []);
-      } else {
-        const { data, error } = await supabase
-          .from('course_materials')
-          .select('id, title, material_type, week_label, source_url, storage_path, content_text, processing_status, processing_error, course_id, courses(title)')
-          .order('created_at', { ascending: false });
-        if (cancelled) return;
-        if (error) setWorkspaceError(error.message);
-        setLibraryMaterials(data ?? []);
-      }
+      const { data, error } = await supabase
+        .from('course_materials')
+        .select('id, title, material_type, week_label, source_url, storage_path, content_text, processing_status, processing_error, course_id, courses(title)')
+        .order('created_at', { ascending: false });
+      if (cancelled) return;
+      if (error) setWorkspaceError(error.message);
+      else setLibraryMaterials(data ?? []);
       setWorkspaceLoading(false);
     }
-    loadWorkspacePage();
+
+    if (page === 'Home' || page === 'Assignments') {
+      loadAssignments(true);
+      const channel = supabase
+        .channel('studymate-deadline-sync-' + userId)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'assignments',
+          filter: 'user_id=eq.' + userId
+        }, () => { void loadAssignments(false); })
+        .subscribe();
+
+      const refreshWhenVisible = () => {
+        if (document.visibilityState === 'visible') void loadAssignments(false);
+      };
+      window.addEventListener('focus', refreshWhenVisible);
+      document.addEventListener('visibilitychange', refreshWhenVisible);
+      window.addEventListener('pageshow', refreshWhenVisible);
+
+      return () => {
+        cancelled = true;
+        window.removeEventListener('focus', refreshWhenVisible);
+        document.removeEventListener('visibilitychange', refreshWhenVisible);
+        window.removeEventListener('pageshow', refreshWhenVisible);
+        void supabase?.removeChannel(channel);
+      };
+    }
+
+    loadLibrary();
     return () => { cancelled = true; };
   }, [userId, page, syncRevision]);
 
