@@ -943,6 +943,8 @@ export default function App() {
 
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [courseSection, setCourseSection] = useState<CourseSection>('overview');
+  const [masterNotesMinimized, setMasterNotesMinimized] = useState(false);
+  const [masterNotesExpanded, setMasterNotesExpanded] = useState(true);
 
   const [assignments, setAssignments] = useState<any[]>([]);
   const [tutorials, setTutorials] = useState<any[]>([]);
@@ -2828,7 +2830,17 @@ export default function App() {
                 )}
 
                 {!sectionLoading && courseSection === 'notes' && (
-                  <div className="master-notes-view">
+                  masterNotesMinimized ? (
+                    <button type="button" className="master-notes-restore" onClick={() => setMasterNotesMinimized(false)}><NotebookPen size={18} /> Continue Master Notes <span>{selectedCourse?.course_code || selectedCourse?.title}</span></button>
+                  ) : <div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
+                    <div className="master-notes-window-toolbar">
+                      <div><strong>Master Notes</strong><small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small></div>
+                      <div className="master-notes-window-controls">
+                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><span>—</span></button>
+                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? '↙' : '⛶'}</button>
+                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close">×</button>
+                      </div>
+                    </div>
                     <div className="master-notes-reader-header">
                       <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
                       <span className="assignment-modal-eyebrow">Your course study document</span>
@@ -2850,7 +2862,6 @@ export default function App() {
                           </button>
                         </div>
                         {masterGuideLoading && <div className="master-notes-ai-progress" role="status"><span className="master-notes-ai-typing"><i></i><i></i><i></i></span>{masterGuideProgress || 'Preparing your course notes…'}</div>}
-                        {masterGuideError && <div className="master-notes-ai-error" role="alert"><MessageCircle size={17} /><span>{masterGuideError}</span></div>}
                       </div>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
