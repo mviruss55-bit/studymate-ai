@@ -1951,8 +1951,21 @@ export default function App() {
     // timestamps, etc.). Send only compact learning text to the Edge Function;
     // otherwise a normal course can exceed the function's 40 KB request limit.
     const action = String(body.action || 'study_guide');
-    const compactSections = (Array.isArray(body.sections) ? body.sections : [])
-      .slice(0, 12)
+    const questionText = String(body.message || '').trim();
+    const isSimpleGreeting = action === 'chat' && /^(hi|hello|hey|heya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum)[!.?\s]*$/i.test(questionText);
+    // A greeting does not need course content. For other chat questions, send
+    // only a small context window rather than the entire Master Notes library.
+    const chatSections = action === 'chat'
+      ? (isSimpleGreeting ? [] : (Array.isArray(body.sections) ? body.sections : []).slice(0, 2).map((section: any) => ({
+          ...section,
+          content: String(section?.content || '').slice(0, 2200),
+          topicBlocks: Array.isArray(section?.topicBlocks) ? section.topicBlocks.slice(0, 3) : [],
+          keyPoints: Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 4) : [],
+          glossary: Array.isArray(section?.glossary) ? section.glossary.slice(0, 4) : [],
+        })))
+      : (Array.isArray(body.sections) ? body.sections : []);
+    const compactSections = chatSections
+      .slice(0, action === 'chat' ? 2 : 12)
       .map((section: any) => {
         const sourceContent = String(section?.content || '');
         // Keep the opening context, sample the middle at even intervals, and
@@ -2001,7 +2014,7 @@ export default function App() {
     };
 
     const encodedSize = new TextEncoder().encode(JSON.stringify(safeBody)).length;
-    if (encodedSize > 36000) {
+    if (encodedSize > (action === 'chat' ? 12000 : 36000)) {
       throw new Error('This course contains too much material for one AI request. Please try again after selecting fewer or shorter topics.');
     }
 
