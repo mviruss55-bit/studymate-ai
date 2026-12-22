@@ -3962,7 +3962,7 @@ button:disabled { cursor: not-allowed; }
   gap: 3px; padding: 7px; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .mobile-nav .nav-glider {
-  width: calc((100% - 14px - 12px) / 5); height: calc(100% - 14px); top: 7px; left: 7px !important;
+  width: calc((100% - 14px - 12px) / 5); height: calc(100% - 14px); top: 7px; left: 7px;
   transform: translateX(calc(var(--nav-index, 0) * 100%)); transition: transform .32s cubic-bezier(.2,.85,.25,1);
   border: 1px solid rgba(255,255,255,.9); border-radius: 17px; pointer-events: none;
 }
@@ -3991,7 +3991,7 @@ button:disabled { cursor: not-allowed; }
 }
 @media (max-width: 360px) {
   .mobile-nav { padding: 6px; gap: 1px; }
-  .mobile-nav .nav-glider { width: calc((100% - 12px - 4px) / 5); top: 6px; height: calc(100% - 12px); }
+  .mobile-nav .nav-glider { width: calc((100% - 12px - 4px) / 5); top: 6px; left: 6px; height: calc(100% - 12px); }
   .mobile-nav button small { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
