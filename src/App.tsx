@@ -2819,20 +2819,6 @@ export default function App() {
                         {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
                       </div>
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
-                      {isManager && <div className="master-notes-ai-actions">
-                        <div className="master-notes-ai-prompt">
-                          <span className="master-notes-ai-prompt-icon"><Sparkles size={19} /></span>
-                          <div className="master-notes-ai-prompt-copy">
-                            <strong>StudyMate AI</strong>
-                            <small>{masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'New lecturer material is ready to be included' : 'Your AI study notes are ready') : 'Turn your lecturer materials into clear study notes'}</small>
-                          </div>
-                          <button type="button" className="master-notes-ai-prompt-send" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length} aria-label={masterGuideLoading ? 'Creating study notes' : 'Create or update AI study notes'}>
-                            {masterGuideLoading ? <RefreshCw size={19} className="spin" /> : <MessageCircle size={20} />}
-                          </button>
-                        </div>
-                        {masterGuideLoading && <div className="master-notes-ai-progress" role="status"><span className="master-notes-ai-typing"><i></i><i></i><i></i></span>{masterGuideProgress || 'Preparing your course notes…'}</div>}
-                        {masterGuideError && <div className="master-notes-ai-error" role="alert"><MessageCircle size={17} /><span>{masterGuideError}</span></div>}
-                      </div>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
@@ -2970,16 +2956,6 @@ export default function App() {
                     ) : (
                       <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
-                    <button
-                      type="button"
-                      className="master-notes-ai-bubble"
-                      onClick={() => { setStudyRoomCourseId(selectedCourse?.id || ''); navigate('Study Room'); }}
-                      aria-label="Open StudyMate AI chat for this course"
-                    >
-                      <span className="master-notes-ai-bubble-icon"><MessageCircle size={21} /></span>
-                      <span className="master-notes-ai-bubble-copy"><strong>Ask StudyMate AI</strong><small>Chat about these notes</small></span>
-                      <Sparkles size={17} className="master-notes-ai-bubble-sparkle" />
-                    </button>
                   </div>
                 )}
 
