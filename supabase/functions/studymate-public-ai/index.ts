@@ -57,7 +57,49 @@ Deno.serve(async (req: Request) => {
   const geminiApiKeySource = geminiCurlHeader ? "extracted_from_curl_header" : "direct_value";
   const cloudflareWorkerUrl = (Deno.env.get("CLOUDFLARE_AI_WORKER_URL") || "https://studymate-ai.mviruss55.workers.dev/api/ai").trim();
   const cloudflareInternalKey = (Deno.env.get("CLOUDFLARE_AI_INTERNAL_KEY") || "").trim();
-  if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
+  if (!supabaseUrl || !anonKey) return json({ error: "StudyMate public service is not configured." }, 500);
+  const length = Number(req.headers.get("content-length") || "0");
+  if (length > 40000) return json({ error: "Request is too large." }, 413);
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
+
+  // Simple greetings are deterministic, cost no model tokens, and should never
+  // wait for the academic prompt, lecturer context, or a provider cold start.
+  // Return the same SSE shape as model streaming so the chat UI remains unchanged.
+  const action = String(body?.action || "study_guide");
+  const question = String(body?.message || "").trim();
+  const isQuickGreeting = action === "chat"
+    && /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
+  if (isQuickGreeting) {
+    const normalized = question.toLowerCase();
+    const answer = /good morning/.test(normalized)
+      ? "Good morning! 😊 What’s on your mind today?"
+      : /good afternoon/.test(normalized)
+        ? "Good afternoon! 😊 What’s on your mind?"
+        : /good evening/.test(normalized)
+          ? "Good evening! 😊 What’s on your mind?"
+          : /salaam|assalaamu alaikum/.test(normalized)
+            ? "Wa alaikum assalaam! 😊 How can I help?"
+            : /how are you/.test(normalized)
+              ? "I’m doing well, thanks for asking! 😊 How are you?"
+              : "Hey! 😊 How’s it going? What’s on your mind?";
+    if (body?.stream === true) {
+      const streamBody = `data: ${JSON.stringify({ response: answer, model: "instant-greeting" })}\\n\\ndata: [DONE]\\n\\n`;
+      return new Response(streamBody, {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
+    return json({ answer, model: "instant-greeting", fastPath: true });
+  }
+
+  // Only requests that invoke an AI model consume the public model quota.
+  if (!serviceKey) return json({ error: "StudyMate public service is not configured." }, 500);
   if (!geminiApiKeyValid && !cloudflareInternalKey) return json({ error: "No valid AI provider is configured. Configure Cloudflare AI or a valid Gemini API key." }, 503);
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("studymate-ai:" + forwarded));
@@ -66,10 +108,6 @@ Deno.serve(async (req: Request) => {
   const { data: allowed, error: quotaError } = await quotaClient.rpc("consume_studymate_public_quota", { p_fingerprint: fingerprint, p_limit: 40, p_window_seconds: 3600 });
   if (quotaError) return json({ error: "The public AI usage guard is temporarily unavailable. Please try again later." }, 503);
   if (allowed !== true) return json({ error: "This network has reached its StudyMate AI limit for this hour. Please try again later." }, 429);
-  const length = Number(req.headers.get("content-length") || "0");
-  if (length > 40000) return json({ error: "Request is too large." }, 413);
-  let body: any;
-  try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const courseTitle = String(body?.courseTitle || "").trim().slice(0, 160);
   const courseCode = String(body?.courseCode || "").trim().slice(0, 80);
   const action = String(body?.action || "study_guide");

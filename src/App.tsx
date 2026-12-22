@@ -2675,12 +2675,18 @@ export default function App() {
   }
 
   async function streamAiChatReply(payload: Record<string, unknown>, onText: (text: string) => void): Promise<{ answer: string; model?: string }> {
+    const messageText = String(payload.message || '').trim();
+    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(messageText);
+    // Avoid reading or refreshing the Supabase session for a no-model greeting.
+    const accessToken = isQuickGreeting
+      ? supabaseAnonKey
+      : (await supabase.auth.getSession()).data.session?.access_token || supabaseAnonKey;
     const response = await fetch(`${supabaseUrl}/functions/v1/studymate-public-ai`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         apikey: supabaseAnonKey,
-        Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || supabaseAnonKey}`,
+        Authorization: `Bearer ${accessToken}`,
         Accept: 'text/event-stream, application/json'
       },
       body: JSON.stringify({ ...payload, stream: true })
@@ -2807,7 +2813,8 @@ export default function App() {
     const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
-    const history = previousMessages.slice(-10);
+    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
+    const history = isQuickGreeting ? [] : previousMessages.slice(-10);
     setAiChatInput('');
     setAiChatError('');
     if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
@@ -2816,10 +2823,10 @@ export default function App() {
       setAiChatMessages(current => [...current, { role: 'assistant', content: '' }]);
       const data = await streamAiChatReply({
         action: 'chat',
-        courseTitle: selectedStudyCourse?.title || selectedCourse?.title || '',
-        courseCode: selectedStudyCourse?.course_code || selectedCourse?.course_code || '',
-        sections: selectedStudyNotes?.body?.sections || [],
-        studentPreferences: studyPreferences,
+        courseTitle: isQuickGreeting ? '' : (selectedStudyCourse?.title || selectedCourse?.title || ''),
+        courseCode: isQuickGreeting ? '' : (selectedStudyCourse?.course_code || selectedCourse?.course_code || ''),
+        sections: isQuickGreeting ? [] : (selectedStudyNotes?.body?.sections || []),
+        studentPreferences: isQuickGreeting ? {} : studyPreferences,
         message: question,
         history,
       }, streamedText => {
