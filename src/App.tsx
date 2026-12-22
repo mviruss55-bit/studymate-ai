@@ -3092,20 +3092,222 @@ export default function App() {
     }
   }
 
+  function requestedAiExportFormats(question: string): AiChatExportFormat[] {
+    const q = question.toLowerCase();
+    if (/\b(presentation|powerpoint|pptx|slide deck|slides)\b/.test(q)) return ['pptx', 'pdf', 'docx'];
+    if (/\b(word|docx|written report|report|essay|assignment|coursework|document|write|draft|proposal|memo)\b/.test(q)) return ['docx', 'pdf'];
+    if (/\b(pdf)\b/.test(q)) return ['pdf'];
+    return [];
+  }
+
+  function aiFileName(content: string, extension: string): string {
+    const firstHeading = content.split('\n').find(line => /^\s{0,3}#{1,2}\s+/.test(line));
+    const title = String(firstHeading || 'StudyMate AI document')
+      .replace(/^\s{0,3}#{1,6}\s*/, '')
+      .replace(/[^a-z0-9 -]/gi, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .slice(0, 64) || 'studymate-ai-document';
+    return title.toLowerCase() + '.' + extension;
+  }
+
+  function cleanExportLine(value: string): string {
+    return String(value || '')
+      .replace(/^\s{0,3}#{1,6}\s*/, '')
+      .replace(/^\s*[-*+]\s+/, '')
+      .replace(/^\s*\d+[.)]\s+/, '')
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/\*(.*?)\*/g, '$1')
+      .replace(/__(.*?)__/g, '$1')
+      .replace(/_(.*?)_/g, '$1')
+      .replace(/\x60(.*?)\x60/g, '$1')
+      .trim();
+  }
+
+  async function exportAiChatMessage(message: AiChatMessage, format: AiChatExportFormat) {
+    if (!message.content.trim()) return;
+    setAiChatError('');
+    try {
+      const title = aiFileName(message.content, format);
+      if (format === 'docx') {
+        const { Document, Packer, Paragraph, HeadingLevel } = await import('docx');
+        const children: any[] = [];
+        const rows = message.content.replace(/\r/g, '').split('\n');
+        for (const row of rows) {
+          const raw = row.trim();
+          if (!raw) { children.push(new Paragraph({ text: '' })); continue; }
+          if (/^#{1}\s+/.test(raw)) {
+            children.push(new Paragraph({ text: cleanExportLine(raw), heading: HeadingLevel.HEADING_1, spacing: { before: 260, after: 120 } }));
+          } else if (/^#{2}\s+/.test(raw)) {
+            children.push(new Paragraph({ text: cleanExportLine(raw), heading: HeadingLevel.HEADING_2, spacing: { before: 210, after: 90 } }));
+          } else if (/^#{3,6}\s+/.test(raw)) {
+            children.push(new Paragraph({ text: cleanExportLine(raw), heading: HeadingLevel.HEADING_3, spacing: { before: 160, after: 70 } }));
+          } else if (/^\s*[-*+]\s+/.test(raw)) {
+            children.push(new Paragraph({ text: cleanExportLine(raw), bullet: { level: 0 }, spacing: { after: 70 } }));
+          } else if (/^\s*\d+[.)]\s+/.test(raw)) {
+            children.push(new Paragraph({ text: cleanExportLine(raw), numbering: { reference: 'studymate-numbered', level: 0 }, spacing: { after: 70 } }));
+          } else if (/^>\s?/.test(raw)) {
+            children.push(new Paragraph({ text: raw.replace(/^>\s?/, ''), italics: true, indent: { left: 360 }, spacing: { after: 90 } }));
+          } else {
+            children.push(new Paragraph({ text: cleanExportLine(raw), spacing: { after: 100, line: 340 } }));
+          }
+        }
+        const doc = new Document({
+          creator: 'StudyMate AI',
+          title: title.replace(/\.docx$/i, ''),
+          description: 'StudyMate AI generated academic document',
+          sections: [{
+            properties: { page: { margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } } },
+            children
+          }]
+        });
+        const blob = await Packer.toBlob(doc);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = title; link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+        return;
+      }
+      if (format === 'pdf') {
+        const { jsPDF } = await import('jspdf');
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const left = 18, right = 18, maxWidth = 210 - left - right;
+        let y = 20;
+        const rows = message.content.replace(/\r/g, '').split('\n');
+        const safe = (value: string) => cleanExportLine(value)
+          .replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
+          .replace(/…/g, '...').replace(/[•▪◦]/g, '-').replace(/[^\x09\x0A\x0D\x20-\xFF]/g, '');
+        for (const row of rows) {
+          const raw = row.trim();
+          if (!raw) { y += 3; continue; }
+          const heading = /^#{1,6}\s+/.test(raw);
+          const boldLead = /^\*\*[^*]+\*\*/.test(raw);
+          pdf.setFont('helvetica', heading || boldLead ? 'bold' : 'normal');
+          pdf.setFontSize(heading ? (/^#{1}\s/.test(raw) ? 17 : 13) : 10.5);
+          const text = safe(raw.replace(/^\s*[-*+]\s+/, '- ').replace(/^>\s?/, ''));
+          const wrapped = pdf.splitTextToSize(text, maxWidth);
+          const lineHeight = heading ? 8 : 5.2;
+          if (y + wrapped.length * lineHeight > 278) { pdf.addPage(); y = 18; }
+          pdf.text(wrapped, left, y);
+          y += wrapped.length * lineHeight + (heading ? 2 : 1.5);
+        }
+        pdf.save(title);
+        return;
+      }
+      if (format === 'pptx') {
+        const PptxGenJS = (await import('pptxgenjs')).default;
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE';
+        pptx.author = 'StudyMate AI';
+        pptx.subject = 'Academic presentation';
+        pptx.title = title.replace(/\.pptx$/i, '');
+        pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos', lang: 'en-GB' };
+        const lines = message.content.replace(/\r/g, '').split('\n');
+        const slides: { title: string; body: string[]; notes: string[] }[] = [];
+        let current: { title: string; body: string[]; notes: string[] } | null = null;
+        let inNotes = false;
+        for (const row of lines) {
+          const slideMatch = row.trim().match(/^(?:#{1,3}\s*)?(?:slide\s*)?(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
+          if (slideMatch) {
+            current = { title: cleanExportLine(slideMatch[2]), body: [], notes: [] };
+            slides.push(current); inNotes = false; continue;
+          }
+          if (!current) {
+            const heading = row.trim().match(/^#{1,3}\s+(.+)$/);
+            if (heading) {
+              current = { title: cleanExportLine(heading[1]), body: [], notes: [] };
+              slides.push(current); inNotes = false; continue;
+            }
+            if (row.trim()) {
+              current = { title: 'Presentation overview', body: [], notes: [] };
+              slides.push(current);
+            }
+          }
+          if (!current) continue;
+          if (/^\s*(?:\*\*)?speaker notes?(?:\*\*)?\s*:/i.test(row.trim())) {
+            inNotes = true;
+            const note = row.replace(/^\s*(?:\*\*)?speaker notes?(?:\*\*)?\s*:/i, '').trim();
+            if (note) current.notes.push(note);
+            continue;
+          }
+          if (inNotes) {
+            if (row.trim()) current.notes.push(cleanExportLine(row));
+          } else if (row.trim()) {
+            current.body.push(cleanExportLine(row));
+          }
+        }
+        if (!slides.length) {
+          const paragraphs = message.content.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
+          for (let index = 0; index < paragraphs.length; index += 1) {
+            slides.push({
+              title: index === 0 ? 'Overview' : 'Key point ' + index,
+              body: paragraphs[index].split('\n').map(cleanExportLine).filter(Boolean),
+              notes: []
+            });
+          }
+        }
+        if (!slides.length) throw new Error('There was no slide content to export.');
+        for (let index = 0; index < slides.length; index += 1) {
+          const item = slides[index];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'F4F7FC' };
+          slide.addText(item.title || 'Key points', {
+            x: 0.72, y: 0.48, w: 11.85, h: 0.72,
+            fontFace: 'Aptos Display', fontSize: 28, bold: true,
+            color: '24436E', margin: 0, breakLine: false
+          });
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0.73, y: 1.35, w: 1.08, h: 0.055,
+            line: { color: '4A7CC9', transparency: 100 },
+            fill: { color: '4A7CC9' }
+          });
+          const bulletLines = item.body.filter(line => line && !/^speaker notes?/i.test(line));
+          slide.addText(bulletLines.join('\n'), {
+            x: 0.9, y: 1.68, w: 11.35, h: 4.75,
+            fontFace: 'Aptos', fontSize: 19, color: '25364F',
+            breakLine: false, valign: 'mid', paraSpaceAfterPt: 15,
+            bullet: { indent: 16 }, hanging: 4, margin: 0.12,
+          });
+          slide.addText('STUDYMATE AI  •  ' + (index + 1).toString().padStart(2, '0'), {
+            x: 0.72, y: 7.08, w: 11.85, h: 0.18,
+            fontFace: 'Aptos', fontSize: 8, color: '71809A',
+            margin: 0, align: 'right'
+          });
+          slide.addNotes(item.notes.join('\n') || item.body.join('\n'));
+        }
+        await pptx.writeFile({ fileName: title });
+      }
+    } catch (error) {
+      setAiChatError(error instanceof Error ? error.message : 'The document could not be created. Please try again.');
+    }
+  }
+
   async function sendAiChatMessage() {
-    const question = aiChatInput.trim();
-    if (!question || !supabase || aiChatLoading) return;
-    const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
+    const typedQuestion = aiChatInput.trim();
+    const pendingFiles = [...aiChatAttachments];
+    if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing) return;
+    const question = typedQuestion || 'Please analyse the attached file(s), explain what they contain and help me with them.';
+    const alreadyQueued = pendingFiles.length === 0
+      && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
-    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\s]*$/i.test(question);
+    const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-10);
+    const exportFormats = requestedAiExportFormats(question);
+    const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl }) => ({ id, name, mimeType, kind, previewUrl }));
     setAiChatInput('');
+    setAiChatAttachments([]);
     setAiChatError('');
-    if (!alreadyQueued) setAiChatMessages(current => [...current, { role: 'user', content: question }]);
+    if (!alreadyQueued) {
+      setAiChatMessages(current => [...current, {
+        role: 'user',
+        content: question,
+        attachments: attachmentPreviews
+      }]);
+    }
     setAiChatLoading(true);
     try {
-      setAiChatMessages(current => [...current, { role: 'assistant', content: '' }]);
+      setAiChatMessages(current => [...current, { role: 'assistant', content: '', exportFormats }]);
       const data = await streamAiChatReply({
         action: 'chat',
         courseTitle: isQuickGreeting ? '' : (selectedStudyCourse?.title || selectedCourse?.title || ''),
@@ -3115,12 +3317,13 @@ export default function App() {
         sections: isQuickGreeting ? [] : (selectedStudyNotes?.body?.sections || []),
         studentPreferences: isQuickGreeting ? {} : studyPreferences,
         message: question,
+        attachments: pendingFiles,
         history,
       }, streamedText => {
         setAiChatMessages(current => {
           const next = [...current];
           const target = next.length - 1;
-          if (target >= 0 && next[target]?.role === 'assistant') next[target] = { role: 'assistant', content: streamedText };
+          if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: streamedText };
           return next;
         });
       });
@@ -3128,13 +3331,10 @@ export default function App() {
       setAiChatMessages(current => {
         const next = [...current];
         const target = next.length - 1;
-        if (target >= 0 && next[target]?.role === 'assistant') next[target] = { role: 'assistant', content: data.answer };
+        if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: data.answer };
         return next;
       });
     } catch (error) {
-      // Keep the failed question in the conversation, but leave the composer
-      // empty so the student can immediately type a new message.
-      setAiChatInput('');
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
       setAiChatLoading(false);
