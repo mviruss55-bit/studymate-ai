@@ -1297,7 +1297,7 @@ export default function App() {
         setUploadMessage(courseMatch.ambiguous
           ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
           : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
-        return false;
+        return 'failed';
       }
       const course = matchedCourse;
       const documentTitle = cleanDocumentTitle(file.name);
