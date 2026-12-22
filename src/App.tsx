@@ -2639,7 +2639,7 @@ export default function App() {
       .then(async () => {
         setAiChatMemoryStatus('saving');
         await requestAiChatMemory('save_chat_memory', course, {
-          messages: messages.slice(-16),
+          messages: messages.slice(-120),
           memorySummary,
         });
       });
@@ -3522,7 +3522,7 @@ export default function App() {
     setAiChatMemoryArchivedCount(pendingArchivedCount);
     // Save the student's request before waiting for the AI. If the page is
     // closed during a long response, the next session can still follow it up.
-    queueAiChatMemorySave(memoryCourse, userConversation.slice(-16), pendingMemorySummary);
+    queueAiChatMemorySave(memoryCourse, userConversation.slice(-120), pendingMemorySummary);
     setAiChatInput('');
     setAiChatAttachments([]);
     setAiChatError('');
@@ -3593,7 +3593,7 @@ export default function App() {
       // The UI and next request will start from a new 16-message window;
       // the saved summary already includes everything trimmed from it.
       setAiChatMemoryArchivedCount(0);
-      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-16), nextMemorySummary);
+      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-120), nextMemorySummary);
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
