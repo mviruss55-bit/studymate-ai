@@ -123,7 +123,7 @@ jobs:
           const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const send = async (message, courseId = null, history = []) => {
+          const send = async (message, courseId = null, history = [], context = {}) => {
             const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
               method: 'POST',
               headers: {
@@ -132,7 +132,7 @@ jobs:
                 'Content-Type': 'application/json',
                 Accept: 'text/event-stream',
               },
-              body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), history, stream: true }),
+              body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), history, ...context, stream: true }),
               signal: AbortSignal.timeout(45000),
             });
             const contentType = response.headers.get('content-type') || '';
@@ -180,7 +180,29 @@ jobs:
           if (followUp.libraryDocuments < 3 || followUp.libraryChunks < 25) {
             throw new Error(`Follow-up lost the active assignment context: retrieved ${followUp.libraryDocuments} documents and ${followUp.libraryChunks} chunks.`);
           }
-          console.log(`Supabase greeting, full ENG101 retrieval and follow-up continuity passed (${followUp.libraryDocuments} docs, ${followUp.libraryChunks} chunks).`);
+          const chapterHelp = await send(
+            'Teach me the topic I am currently reading in Master Notes. Explain the key ideas, then ask two quick questions to check my understanding.',
+            courses[0].id,
+            [{ role: 'user', content: 'I am revising the chapter shown in the notes reader.' }],
+            {
+              appContext: {
+                page: 'Course Workspace',
+                courseSection: 'notes',
+                courseTitle: 'ENG101 Academic Writing Skills',
+                courseCode: 'ENG101',
+                masterNotesTitle: 'ENG101 Master Notes',
+              },
+              studyContext: {
+                title: 'Report structure and academic referencing',
+                content: 'A written report follows the lecturer-prescribed structure. Academic referencing identifies the sources used to support claims. Use the assignment brief and lecturer material as the authority; do not invent reference details.',
+              },
+            }
+          );
+          if (!chapterHelp.body.includes('[DONE]') || chapterHelp.libraryDocuments < 3) {
+            throw new Error('Master Notes selected-chapter context failed to reach the live AI response.');
+          }
+          console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
+
           NODE
       - name: Validate Cloudflare Workers configuration
         run: npx wrangler deploy --dry-run
