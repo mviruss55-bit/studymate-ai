@@ -2820,11 +2820,18 @@ export default function App() {
                       </div>
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
-                        <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
-                          {masterGuideLoading ? <><RefreshCw size={15} className="spin" /> {masterGuideProgress || 'Creating clear study notes…'}</> : <><Sparkles size={15} /> {masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'Update study notes with Gemini' : 'Regenerate study notes with Gemini') : 'Create proper study notes with Gemini'}</>}
-                        </button>
-                        <p>Turns lecturer materials into connected explanations, examples, key concepts and revision questions. Original sources stay available below.</p>
-                        {masterGuideError && <div className="notice error">{masterGuideError}</div>}
+                        <div className="master-notes-ai-prompt">
+                          <span className="master-notes-ai-prompt-icon"><Sparkles size={19} /></span>
+                          <div className="master-notes-ai-prompt-copy">
+                            <strong>StudyMate AI</strong>
+                            <small>{masterNotes?.body?.aiStudyGuide ? (masterNotes.body.aiStudyGuideStale ? 'New lecturer material is ready to be included' : 'Your AI study notes are ready') : 'Turn your lecturer materials into clear study notes'}</small>
+                          </div>
+                          <button type="button" className="master-notes-ai-prompt-send" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length} aria-label={masterGuideLoading ? 'Creating study notes' : 'Create or update AI study notes'}>
+                            {masterGuideLoading ? <RefreshCw size={19} className="spin" /> : <MessageCircle size={20} />}
+                          </button>
+                        </div>
+                        {masterGuideLoading && <div className="master-notes-ai-progress" role="status"><span className="master-notes-ai-typing"><i></i><i></i><i></i></span>{masterGuideProgress || 'Preparing your course notes…'}</div>}
+                        {masterGuideError && <div className="master-notes-ai-error" role="alert"><MessageCircle size={17} /><span>{masterGuideError}</span></div>}
                       </div>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
