@@ -3484,15 +3484,13 @@ export default function App() {
       const nextMemorySummary = buildPersistentChatSummary(completedConversation, aiChatMemorySummary);
       const messagesToPersist = completedConversation.slice(-120);
       setAiChatMemorySummary(nextMemorySummary);
-      try {
-        await requestAiChatMemory('save_chat_memory', chatCourse, {
-          messages: messagesToPersist,
-          memorySummary: nextMemorySummary,
-        });
-      } catch (memoryError) {
+      void requestAiChatMemory('save_chat_memory', chatCourse, {
+        messages: messagesToPersist,
+        memorySummary: nextMemorySummary,
+      }).catch(memoryError => {
         console.warn('[StudyMate AI] Chat response completed but persistent memory could not be saved.', memoryError);
         setAiChatError('Your answer is ready, but this chat could not be saved. Please keep this page open and try again.');
-      }
+      });
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
