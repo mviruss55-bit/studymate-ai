@@ -4260,7 +4260,7 @@ export default function App() {
                   aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
                   title="Drag to move · tap to chat"
                   >
-                  <span className="sm-ai-launcher-core" aria-hidden="true"><Sparkles size={24} strokeWidth={1.7} /></span>
+                  <span className="sm-ai-launcher-core" aria-hidden="true"><MessageCircle size={25} strokeWidth={1.9} /></span>
                 </button>
 {aiChatBubbleOpen && (
               <>
@@ -4278,14 +4278,14 @@ export default function App() {
               >
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><Sparkles size={23} strokeWidth={1.8} /></div>
+                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><MessageCircle size={21} strokeWidth={1.9} /></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
-                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><Sparkles size={38} strokeWidth={1.5} /></span><i/><i/><i/></div>
-                      <p className="sm-ai-greeting">Hello, Moosa.</p>
+                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><MessageCircle size={34} strokeWidth={1.8} /></span></div>
+                      <p className="sm-ai-greeting">What can I help you with?</p>
                       <p className="floating-ai-chat-welcome">What would you like to explore today?</p>
                       <div className="floating-ai-chat-suggestions" aria-label="Conversation suggestions">
                         {[
@@ -4306,7 +4306,7 @@ export default function App() {
                       <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}
-                  {aiChatLoading && <div className="sm-siri-thinking" role="status" aria-label="StudyMate AI is thinking"><span className="sm-siri-orb" /> <span>Thinking</span><span className="sm-siri-thinking-wave"><i/><i/><i/><i/></span></div>}
+                  {aiChatLoading && <div className="sm-thinking-indicator" role="status" aria-label="StudyMate AI is thinking"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
