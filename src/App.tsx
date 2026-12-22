@@ -46,7 +46,8 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
-type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
+type StudyTopicBlock = { title: string; paragraphs: string[] };
+type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -103,26 +104,56 @@ async function extractStudyText(file: File): Promise<string> {
 }
 
 
+function looksLikeTeachingMaterial(title = '', text = ''): boolean {
+  const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
+  const sample = String(text || '').slice(0, 16000);
+  const content = sample.toLowerCase();
+  const explicitAssessmentTitle = /\b(assignment|assessment|coursework|submission|quiz|test paper|exam)\b/.test(name);
+  if (!explicitAssessmentTitle && /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?)\b/.test(name)) return true;
+  if (/degree level course notes|detailed lecture notes|how to use these notes|notes\s+by:|lecture objectives|learning outcomes/.test(content.slice(0, 7000))) return true;
+  const questionAnswerPairs = (sample.match(/(?:^|\n)\s*q\s*:/gi) || []).length;
+  const structuredHeadings = sample.split(/\n+/).filter(line => {
+    const value = line.trim();
+    return value.length >= 4 && value.length <= 85 && !/[.!?]$/.test(value) &&
+      /^[A-Z0-9][A-Za-z0-9 &'(),:/+-]+$/.test(value);
+  }).length;
+  return questionAnswerPairs >= 4 || (sample.length > 1800 && structuredHeadings >= 7 &&
+    !/assignment brief|coursework brief|submission deadline|marking rubric/.test(content.slice(0, 5000)));
+}
+
 function isAssessmentDocument(title = '', materialType = '', text = ''): boolean {
-  const name = String(title || '').toLowerCase();
+  const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const type = String(materialType || '').toLowerCase();
-  const content = String(text || '').slice(0, 12000).toLowerCase();
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule/.test(name) || /past.?paper|exam(ination)? paper|question paper|practice exam/.test(type)) return true;
-  if (/assignment|coursework|course[\s_-]*work|assessment|quiz|test|submission|answer.?guide|answer.?sheet/.test(name)) return true;
-  if (/assignment brief|assignment task|assignment question|assignment & presentation|assignment and presentation|assessment brief|assessment task|coursework brief|course[\s_-]*work|submission requirements|assignment bhrm\d+|assignment ict\d+|assignment eng\d+|assignment eco\d+|written report assignment|presentation assessment|test assessment|quiz assessment|answer guide|model answer|assessment criteria/.test(content.slice(0, 9000))) return true;
-  if (/assignment brief|past paper|assessment|coursework|submission|answer guide|exam/.test(type)) return true;
-  return false;
+  const rawText = String(text || '');
+  const content = rawText.slice(0, 16000).toLowerCase();
+  // Explicit assessment names always win; generic assessment language inside teaching notes does not.
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|quiz|test paper|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form/.test(name)) return true;
+  if (looksLikeTeachingMaterial(title, rawText)) return false;
+  if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
+  const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
+  const examHeading = /(?:^|\n)\s*(?:examination|exam|test|quiz)\s*(?:paper|questions|\d+)?\s*(?:\n|:)/i.test(content.slice(0, 7000));
+  const instructionCluster = /submission deadline|date of submission|word count.{0,40}(?:assignment|report)|you are required to (?:submit|prepare|write|develop)|assessment criteria|marking rubric/.test(content.slice(0, 9000));
+  return assessmentHeading || examHeading || (instructionCluster && /assignment|assessment|coursework|submission/.test(content.slice(0, 9000)));
 }
 
 function detectMaterialType(fileName: string, text = ''): string {
-  const name = fileName.toLowerCase();
+  const name = fileName.toLowerCase().replace(/[_-]+/g, ' ');
   const content = text.slice(0, 30000).toLowerCase();
-  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
+  // Explicit assignment names are reliable, but notes and teaching resources must not be
+  // misclassified merely because they contain sample questions or an answer guide.
+  if (/past.?paper|exam(ination)? paper|question paper|assignment brief|assessment brief|coursework brief|assignment task|submission form/.test(name)) {
+    return /past.?paper|practice exam|question paper|examination paper/.test(name) ? 'Past paper' : 'Assignment brief';
+  }
+  if (looksLikeTeachingMaterial(fileName, text)) {
+    return /slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name) ? 'Slides' : 'Lecture notes';
+  }
+  if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper|examination paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
+  if (/lecture|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
-  if (/lecture|notes|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   return 'Reading material';
 }
+
 function detectAssignmentKind(title = '', description = ''): string {
   const titleValue = title.toLowerCase();
   // A component's own title is more reliable than a brief description that may list several tasks.
@@ -180,17 +211,10 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
 }
 
 function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
-  // Master Notes are reserved for lecturer-provided learning notes and
-  // lecture presentations/slides. Assignments, assessments, general readings,
-  // and unclassified uploads belong in their own areas, not Master Notes.
   if (isAssessmentDocument(title, materialType, text)) return false;
   const type = String(materialType || '').trim().toLowerCase();
-  const name = String(title || '').trim().toLowerCase();
-  const isLectureNotes = /^(lecture\s*)?notes?$/.test(type) ||
-    /lecture.?notes?|class.?notes?/.test(name);
-  const isLecturePresentation = /^(lecture\s*)?(slides?|presentation|pptx?)$/.test(type) ||
-    /lecture.?slides?|lecture.?presentation|presentation.?slides?/.test(name);
-  return isLectureNotes || isLecturePresentation;
+  const notesByType = /^(lecture\s*)?(notes?|slides?|presentation|pptx?)$/.test(type);
+  return notesByType || looksLikeTeachingMaterial(title, text);
 }
 
 function detectWeekLabel(fileName: string, text = ''): string | null {
@@ -208,7 +232,8 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     { code: 'ICT101', title: 'ICT Skills for Business', aliases: ['ict skills for business', 'information and communication technology skills for business'] },
     { code: 'ENG101', title: 'Academic Writing Skills', aliases: ['academic writing skills', 'academic writing'] },
     { code: 'ECO102', title: 'Microeconomics', aliases: ['microeconomics', 'micro economics'] },
-    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] }
+    { code: 'HRM101', title: 'Human Resource Development', aliases: ['human resource development', 'hr development'] },
+    { code: 'MKT101', title: 'Marketing', aliases: ['marketing'] }
   ];
   const matches = availableCourses.map(course => {
     const title = normalize(course.title).trim();
@@ -223,8 +248,15 @@ function detectCourseMatch(fileName: string, text: string, availableCourses: Cou
     const headerCode = !!knownCode && headerHaystack.replace(/[^a-z0-9]+/g, '').includes(knownCode);
     const headerTitle = !!title && headerHaystack.includes(title);
     const knownHeaderTitle = !!known && known.aliases.some(alias => headerHaystack.includes(normalize(alias)));
+    // "Marketing" is a common word in other business-course briefs, so require
+    // a course-code match or an explicit course/subject label in the document header.
+    const labelledMarketingHeader = known?.code === 'MKT101' &&
+      /(?:course|subject|module|unit)(?:\s+(?:code|title|name))?\s*[:\-]\s*marketing\b/i.test(text.slice(0, 3000));
+    const headerTitleEvidence = known?.code === 'MKT101'
+      ? labelledMarketingHeader
+      : headerTitle || knownHeaderTitle;
     const fileScore = exactFileCode ? 500 : exactFileTitle || knownFileTitle ? 450 : 0;
-    const headerScore = headerCode ? 350 : headerTitle || knownHeaderTitle ? 300 : 0;
+    const headerScore = headerCode ? 350 : headerTitleEvidence ? 300 : 0;
     return { course, score: Math.max(fileScore, headerScore) };
   }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   if (!matches.length) return { course: null, ambiguous: false };
@@ -311,15 +343,82 @@ function detectExplicitDueDate(text: string): string | null {
 }
 
 function buildStudyNotes(text: string, title: string, materialType: string, weekLabel: string | null, sourceMaterialId: string): GeneratedNoteSection {
-  const cleaned = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+  const cleaned = String(text || '').replace(/\f/g, '\n').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const sentences = cleaned.match(/[^.!?\n]+[.!?]?/g)?.map(part => part.trim()).filter(part => part.length > 35) || [];
   const summary = sentences.slice(0, 4).join(' ').slice(0, 1100);
-  const keyPoints = [...sentences].sort((a,b) => b.length - a.length).slice(0, 8).map(point => point.slice(0, 320));
+
+  // Convert the lecturer's extracted text into readable topic blocks instead of
+  // presenting the upload as one long copied document.
+  const lines = cleaned.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const headingPattern = /^(?:(?:chapter|unit|topic|week|module)\s+\d+[\w.-]*|\d+(?:\.\d+)*[.)]?\s+[A-Z]).{0,100}$/i;
+  const isHeading = (line: string, index: number) => {
+    if (line.length < 4 || line.length > 88 || /[.!?]$/.test(line)) return false;
+    if (headingPattern.test(line)) return true;
+    if (/^[A-Z0-9 &'(),:/+-]{5,88}$/.test(line) && /[A-Z]/.test(line)) return true;
+    const words = line.split(/\s+/);
+    const titleCase = words.filter(word => /^[A-Z][a-z]/.test(word) || /^[A-Z]{2,}$/.test(word)).length;
+    const nextLine = lines[index + 1] || '';
+    return words.length >= 2 && words.length <= 9 && titleCase / words.length >= .72 &&
+      nextLine.length > 45 && !/^(figure|table|source|page)\s*\d*/i.test(line);
+  };
+
+  const topicBlocks: StudyTopicBlock[] = [];
+  let currentTitle = '';
+  let currentParagraphs: string[] = [];
+  const flushTopic = () => {
+    if (currentParagraphs.length) {
+      topicBlocks.push({ title: currentTitle || 'Study section ' + (topicBlocks.length + 1), paragraphs: currentParagraphs });
+      currentParagraphs = [];
+    }
+  };
+  lines.forEach((line, index) => {
+    if (isHeading(line, index)) {
+      flushTopic();
+      currentTitle = line.replace(/^\d+(?:\.\d+)*[.)]?\s*/, '').trim();
+    } else {
+      currentParagraphs.push(line);
+    }
+  });
+  flushTopic();
+
+  // If the source has no reliable headings, make short reading sections from its
+  // paragraphs/sentences. This preserves the source meaning without inventing topics.
+  if (topicBlocks.length < 2) {
+    const paragraphs = cleaned.split(/\n{2,}/).map(value => value.trim()).filter(value => value.length > 35);
+    const sourceUnits = paragraphs.length > 1 ? paragraphs : sentences.reduce((groups: string[][], sentence, index) => {
+      const groupIndex = Math.floor(index / 4);
+      if (!groups[groupIndex]) groups[groupIndex] = [];
+      groups[groupIndex].push(sentence);
+      return groups;
+    }, []).map(group => group.join(' '));
+    const labels = ['Main concepts', 'Further explanation', 'Applications and examples', 'Additional study points'];
+    topicBlocks.splice(0, topicBlocks.length, ...sourceUnits.slice(0, 8).map((value, index) => ({
+      title: labels[index] || 'Study section ' + (index + 1),
+      paragraphs: [value]
+    })));
+  }
+
+  const keyPoints = sentences
+    .filter(sentence => sentence.length >= 55 && !/^(figure|table|source|page)\s*\d*/i.test(sentence))
+    .filter((sentence, index, all) => all.findIndex(item => item.toLowerCase() === sentence.toLowerCase()) === index)
+    .slice(0, 8)
+    .map(point => point.slice(0, 360));
+
   const glossary: { term: string; definition: string }[] = [];
   const pattern = /(?:^|[\n.])\s*([A-Z][A-Za-z0-9 &'()/-]{2,55})\s+(?:is defined as|is|means|refers to|can be defined as)\s+([^.!?\n]{20,240})[.!?]?/g;
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(cleaned)) && glossary.length < 12) glossary.push({ term: match[1].trim(), definition: match[2].trim() });
-  return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
+  while ((match = pattern.exec(cleaned)) && glossary.length < 12) {
+    if (!glossary.some(item => item.term.toLowerCase() === match![1].trim().toLowerCase())) {
+      glossary.push({ term: match[1].trim(), definition: match[2].trim() });
+    }
+  }
+  return {
+    title, sourceTitle: title, materialType, weekLabel,
+    summary: summary || cleaned.slice(0, 900),
+    content: cleaned.slice(0, 120000),
+    topicBlocks: topicBlocks.slice(0, 10),
+    keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString()
+  };
 }
 function isValidPage(value: unknown): value is Page {
   return [
@@ -354,6 +453,7 @@ export default function App() {
   const [syncRevision, setSyncRevision] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
+  const [reminderView, setReminderView] = useState<'upcoming' | 'overdue' | null>(null);
 
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
@@ -384,6 +484,7 @@ export default function App() {
     let coursesCorrected = 0;
     let notesCleaned = 0;
     let notesAdded = 0;
+    let notesRebuilt = 0;
 
     // Re-check course and document classification from reliable title/header evidence.
     for (const material of materials) {
@@ -398,11 +499,27 @@ export default function App() {
       }
 
       const detectedType = detectMaterialType(material.title || '', text);
-      if (detectedType === 'Assignment brief' && material.material_type !== detectedType) {
-        const { error } = await supabase.from('course_materials').update({ material_type: detectedType })
-          .eq('id', material.id).eq('user_id', targetUserId);
+      if (material.material_type !== detectedType) {
+        const detectedMetadata = material.detected_metadata && typeof material.detected_metadata === 'object'
+          ? material.detected_metadata as Record<string, unknown>
+          : {};
+        const { error } = await supabase.from('course_materials').update({
+          material_type: detectedType,
+          detected_metadata: {
+            ...detectedMetadata,
+            classification: detectedType === 'Assignment brief' ? 'assignment_brief'
+              : detectedType === 'Past paper' ? 'past_paper'
+              : 'learning_material'
+          }
+        }).eq('id', material.id).eq('user_id', targetUserId);
         if (error) throw error;
         material.material_type = detectedType;
+        material.detected_metadata = {
+          ...detectedMetadata,
+          classification: detectedType === 'Assignment brief' ? 'assignment_brief'
+            : detectedType === 'Past paper' ? 'past_paper'
+            : 'learning_material'
+        };
       }
 
       if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
@@ -528,8 +645,19 @@ export default function App() {
             isMasterNotesMaterialType(source.material_type || '', source.title || '', source.content_text || '');
         }
         return isMasterNotesMaterialType(section.materialType || '', section.sourceTitle || section.title || '', '');
+      }).map((section: any) => {
+        const source = materialById.get(String(section.sourceMaterialId || ''));
+        // Backfill the extracted teaching content into older Master Notes sections
+        // so the reader becomes a real consolidated study document, not just summaries.
+        if (source && source.content_text && (!section.content || !Array.isArray(section.topicBlocks) || !section.topicBlocks.length)) {
+          notesRebuilt++;
+          return buildStudyNotes(String(source.content_text), source.title || section.sourceTitle || section.title, source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
+        }
+        return section;
       });
-      if (keptSections.length === sections.length) continue;
+      const sectionsChanged = keptSections.length !== sections.length ||
+        keptSections.some((section: any, index: number) => section !== sections[index]);
+      if (!sectionsChanged) continue;
       const cleanedBody = { ...body, generatedAt: new Date().toISOString(), sourceCount: keptSections.length, sections: keptSections };
       const { error } = await supabase.from('master_notes').update({
         body: cleanedBody,
@@ -574,7 +702,7 @@ export default function App() {
       notesAdded++;
     }
 
-    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded };
+    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded, notesRebuilt };
   }
   async function refreshWorkspace() {
     if (!userId || refreshing) return;
@@ -586,8 +714,8 @@ export default function App() {
       const result = await reconcileWorkspaceData(userId);
       setSyncRevision(value => value + 1);
       setRefreshMessage(
-        result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded
-          ? 'Refresh complete — added ' + result.assignmentsAdded + ' assignment(s), repaired ' + result.assignmentsRepaired + ', corrected ' + result.coursesCorrected + ' course match(es), restored ' + result.notesAdded + ' learning-note section(s), and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
+        result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded || result.notesRebuilt
+          ? 'Refresh complete — added ' + result.assignmentsAdded + ' assignment(s), repaired ' + result.assignmentsRepaired + ', corrected ' + result.coursesCorrected + ' course match(es), restored ' + result.notesAdded + ' learning-note section(s), rebuilt ' + result.notesRebuilt + ' chapter(s) into structured study notes, and removed ' + result.notesCleaned + ' assessment section(s) from Master Notes.'
           : 'Refresh complete — your workspace is up to date.'
       );
     } catch (error) {
@@ -611,8 +739,26 @@ export default function App() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
+  const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
+  const courseWorkspaceRef = useRef<HTMLElement | null>(null);
+  const courseWorkspaceCloseRef = useRef<HTMLButtonElement | null>(null);
+  const [studyRoomNotes, setStudyRoomNotes] = useState<any[]>([]);
+  const [studyRoomCourseId, setStudyRoomCourseId] = useState('');
+  const [studyRoomLoading, setStudyRoomLoading] = useState(false);
+  const [studyRoomError, setStudyRoomError] = useState('');
+  const [studyRoomCardIndex, setStudyRoomCardIndex] = useState(0);
+  const [studyRoomCardRevealed, setStudyRoomCardRevealed] = useState(false);
+  const [aiStudyGuide, setAiStudyGuide] = useState<any | null>(null);
+  const [aiStudyLoading, setAiStudyLoading] = useState(false);
+  const [aiStudyError, setAiStudyError] = useState('');
+  const [aiChatMessages, setAiChatMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatLoading, setAiChatLoading] = useState(false);
+  const [aiChatError, setAiChatError] = useState('');
+
+
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -622,20 +768,64 @@ export default function App() {
   const [showCreateCourse, setShowCreateCourse] = useState(false);
   const [uploadCourseId, setUploadCourseId] = useState('');
   const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
+  const [libraryFolderFilter, setLibraryFolderFilter] = useState<'all' | 'notes' | 'assessments' | 'readings'>('all');
   const [processingStep, setProcessingStep] = useState('');
 
-  const mobileIndex = Math.max(
-    0,
-    mobileNav.findIndex(item => item.name === page)
-  );
+  const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
+  const mobileIndex = mobileNav.findIndex(item => item.name === activeNavPage);
 
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
   const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+  const autoOrganizedUserRef = useRef<string | null>(null);
+
+  // Keep the course window keyboard-accessible and prevent background scrolling.
+  useEffect(() => {
+    if (page !== 'Course Workspace' || !selectedCourseId) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    courseWorkspaceCloseRef.current?.focus();
+
+    const handleCourseDialogKeyDown = (event: KeyboardEvent) => {
+      // The assignment dialog is layered above this one; let its own handler manage keys.
+      if (selectedAssignmentId) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCourseWorkspace();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = courseWorkspaceRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !courseWorkspaceRef.current?.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !courseWorkspaceRef.current?.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleCourseDialogKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleCourseDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [page, selectedCourseId, selectedAssignmentId]);
 
   // Keep assignment details keyboard-accessible: focus the dialog, trap Tab, and close on Escape.
   useEffect(() => {
@@ -804,9 +994,39 @@ export default function App() {
 
   async function uploadLibraryFile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !userId || !selectedFile) return;
-    const extension = selectedFile.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
+    const files = [...selectedFiles];
+    if (!files.length || uploadingFile) return;
+    setUploadingFile(true);
+    setUploadMessage('');
+    let completed = 0;
+    const failedFiles: string[] = [];
+    try {
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        setProcessingStep(files.length > 1
+          ? `Processing document ${index + 1} of ${files.length}: ${file.name}`
+          : 'Preparing your document…');
+        const succeeded = await uploadSingleLibraryFile(file);
+        if (succeeded) completed += 1;
+        else failedFiles.push(file.name);
+      }
+      // Successful files are removed individually; keep failures queued so they can be retried.
+      setUploadMessage(failedFiles.length
+        ? `Processed ${completed} of ${files.length} documents. Needs attention: ${failedFiles.join(', ')}. Check the messages and retry those files.`
+        : files.length > 1
+          ? `Successfully processed all ${completed} selected documents. Check the Lecture Library for the saved files.`
+          : 'Document processing finished. Check the Lecture Library for the saved file.');
+      if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
+    } finally {
+      setUploadingFile(false);
+      setProcessingStep('');
+    }
+  }
+
+  async function uploadSingleLibraryFile(file: File): Promise<boolean> {
+    if (!supabase || !userId) return false;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return false; }
     const supportedMimeTypes: Record<string, string> = {
       pdf: 'application/pdf',
       docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -814,18 +1034,17 @@ export default function App() {
       txt: 'text/plain'
     };
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
-    if (selectedFile.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
+    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return false; }
 
-    setUploadingFile(true);
     setProcessingStep('Reading the document to identify its course, type and important dates…');
     setUploadMessage('');
     let storagePath = '';
     let materialId: string | null = null;
     try {
-      const extractedText = await extractStudyText(selectedFile);
+      const extractedText = await extractStudyText(file);
       if (extractedText.length < 40) throw new Error('This document has too little selectable text. Scanned PDFs and images need OCR, which is not enabled yet.');
 
-      const courseMatch = detectCourseMatch(selectedFile.name, extractedText, courses);
+      const courseMatch = detectCourseMatch(file.name, extractedText, courses);
       // Exact filename course codes/titles outrank generic words inside the brief.
       // Only use the user's fallback selection when automatic matching found no evidence.
       // A manual course choice resolves an ambiguous match; a confident automatic match always wins.
@@ -834,13 +1053,13 @@ export default function App() {
         setUploadMessage(courseMatch.ambiguous
           ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
           : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
-        return;
+        return false;
       }
       const course = matchedCourse;
-      const documentTitle = selectedFile.name.replace(/\.[^.]+$/, '');
-      const detectedMaterialType = detectMaterialType(selectedFile.name, extractedText);
+      const documentTitle = file.name.replace(/\.[^.]+$/, '');
+      const detectedMaterialType = detectMaterialType(file.name, extractedText);
       const detectedAssignmentKind = detectedMaterialType === 'Assignment brief' ? detectAssignmentKind(documentTitle, extractedText) : null;
-      const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
+      const detectedWeekLabel = detectWeekLabel(file.name, extractedText);
       const detectedDeadlines = detectedMaterialType === 'Assignment brief'
         ? detectAssignmentDeadlines(extractedText).map(item =>
             item.label === 'Assignment' && detectedAssignmentKind && detectedAssignmentKind !== 'Assignment'
@@ -854,25 +1073,24 @@ export default function App() {
       const detectedDueAt = detectedDeadlines[0]?.dueAt || null;
 
       setProcessingStep('Checking for duplicate documents…');
-      const digest = await crypto.subtle.digest('SHA-256', await selectedFile.arrayBuffer());
+      const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
       const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
         .select('id').eq('user_id', userId).eq('course_id', course.id).eq('content_hash', contentHash).maybeSingle();
       if (duplicateError) throw duplicateError;
       if (duplicate) {
         await reconcileWorkspaceData(userId);
-        setSelectedFile(null);
+        setSelectedFiles(current => current.filter(item => item !== file));
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
-        setUploadCourseId('');
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
-        return;
+        return true;
       }
 
       setProcessingStep('Uploading your document securely…');
-      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
-      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, selectedFile, {
+      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, file, {
         cacheControl: '3600', upsert: false, contentType: uploadMimeType
       });
       if (storageError) throw storageError;
@@ -883,7 +1101,7 @@ export default function App() {
         content_text: extractedText.slice(0, 500000), content_hash: contentHash,
         processing_status: 'processing',
         detected_metadata: {
-          originalFileName: selectedFile.name, mimeType: uploadMimeType, source: 'manual_upload',
+          originalFileName: file.name, mimeType: uploadMimeType, source: 'manual_upload',
           classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
           courseCode: course.course_code, characterCount: extractedText.length,
           wordCount: extractedText.split(/\s+/).filter(Boolean).length
@@ -958,7 +1176,7 @@ export default function App() {
         for (const component of detectedDeadlines.slice(1)) {
           const componentTitle = documentTitle + ' — ' + component.label;
           const { data: componentExists, error: componentReadError } = await supabase.from('assignments')
-            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('title', componentTitle).maybeSingle();
+            .select('id').eq('user_id', userId).eq('course_id', course.id).eq('source_material_id', material.id).eq('title', componentTitle).maybeSingle();
           if (componentReadError) throw componentReadError;
           if (componentExists) continue;
           const { error: componentInsertError } = await supabase.from('assignments').insert({
@@ -976,21 +1194,21 @@ export default function App() {
       }).eq('id', material.id).eq('user_id', userId);
       if (completionError) throw completionError;
 
-      setSelectedFile(null);
+      setSelectedFiles(current => current.filter(item => item !== file));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
-      setUploadCourseId('');
       setUploadMessage('Automatically identified ' + course.title + ', categorised the document and updated its course materials' +
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
          (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
       setSyncRevision(value => value + 1);
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
       if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
       setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
+      return false;
     } finally {
-      setUploadingFile(false);
       setProcessingStep('');
     }
   }
@@ -1111,6 +1329,27 @@ export default function App() {
     };
   }, [userId, selectedCourseId, syncRevision]);
 
+  // Automatically re-check saved uploads after sign-in so older notes and assessments. This is a one-time per-user pass.
+  // are classified and placed into their correct course folders without a manual refresh.
+  useEffect(() => {
+    if (!supabase || !userId || autoOrganizedUserRef.current === userId) return;
+    autoOrganizedUserRef.current = userId;
+    let cancelled = false;
+    reconcileWorkspaceData(userId).then(result => {
+      if (cancelled) return;
+      if (result.assignmentsAdded || result.assignmentsRepaired || result.coursesCorrected || result.notesCleaned || result.notesAdded || result.notesRebuilt) {
+        setSyncRevision(value => value + 1);
+      }
+    }).catch(error => {
+      if (!cancelled) {
+        const detail = error instanceof Error ? error.message : 'Please use Refresh to retry.';
+        setUploadMessage('Automatic organisation needs attention: ' + detail);
+        autoOrganizedUserRef.current = null;
+      }
+    });
+    return () => { cancelled = true; };
+  }, [userId]);
+
   // Load real assignment and lecture-library records for the current student.
   useEffect(() => {
     if (!supabase || !userId || !['Home', 'Assignments', 'Lecture Library'].includes(page)) return;
@@ -1142,6 +1381,111 @@ export default function App() {
     loadWorkspacePage();
     return () => { cancelled = true; };
   }, [userId, page, syncRevision]);
+
+  // Load the student's saved Master Notes for the self-guided revision room.
+  useEffect(() => {
+    if (!supabase || !userId || page !== 'Study Room') return;
+    let cancelled = false;
+    async function loadStudyRoomNotes() {
+      if (!supabase) return;
+      setStudyRoomLoading(true);
+      setStudyRoomError('');
+      const { data, error } = await supabase
+        .from('master_notes')
+        .select('id, course_id, title, body, revision')
+        .eq('user_id', userId);
+      if (cancelled) return;
+      if (error) {
+        setStudyRoomError(error.message);
+        setStudyRoomNotes([]);
+      } else {
+        setStudyRoomNotes(data ?? []);
+        setStudyRoomCourseId(current => data?.some(note => note.course_id === current) ? current : data?.[0]?.course_id || '');
+      }
+      setStudyRoomLoading(false);
+    }
+    loadStudyRoomNotes();
+    return () => { cancelled = true; };
+  }, [userId, page, syncRevision]);
+
+  const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
+  const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
+  const selectedStudyNotes = studyRoomNotes.find(note => note.course_id === selectedStudyCourseId) || null;
+  const studyRoomCards = (Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [])
+    .flatMap((section: GeneratedNoteSection) => [
+      ...(section.glossary || []).map(item => ({ front: item.term, back: item.definition, chapter: section.title || section.sourceTitle })),
+      ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
+    ]);
+  const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
+
+  async function sendAiChatMessage() {
+    const question = aiChatInput.trim();
+    if (!question || !supabase || !selectedStudyNotes || !selectedStudyCourse || aiChatLoading) return;
+    const history = aiChatMessages.slice(-10);
+    setAiChatInput('');
+    setAiChatError('');
+    setAiChatMessages(current => [...current, { role: 'user', content: question }]);
+    setAiChatLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+        body: {
+          action: 'chat',
+          courseTitle: selectedStudyCourse.title,
+          courseCode: selectedStudyCourse.course_code || '',
+          sections: selectedStudyNotes.body?.sections || [],
+          message: question,
+          history,
+        },
+      });
+      if (error) {
+        let message = error.message || 'Could not contact StudyMate AI.';
+        try {
+          const detail = await (error as any).context?.json?.();
+          if (detail?.error) message = detail.error;
+        } catch { /* Use the SDK error when no JSON response is available. */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
+      setAiChatMessages(current => [...current, { role: 'assistant', content: data.answer }]);
+    } catch (error) {
+      setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer.');
+    } finally {
+      setAiChatLoading(false);
+    }
+  }
+
+  async function generateAiStudyGuide() {
+    if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
+    setAiStudyLoading(true);
+    setAiStudyError('');
+    setAiStudyGuide(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+        body: {
+          courseTitle: selectedStudyCourse.title,
+          courseCode: selectedStudyCourse.course_code || '',
+          sections: selectedStudyNotes.body?.sections || [],
+        },
+      });
+      if (error) {
+        let message = error.message || 'Could not generate the AI study guide.';
+        try {
+          const detail = await (error as any).context?.json?.();
+          if (detail?.error) message = detail.error;
+        } catch { /* Keep the SDK error when no JSON body is available. */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      if (!data?.guide) throw new Error('The AI response did not contain a study guide.');
+      setAiStudyGuide(data.guide);
+    } catch (error) {
+      setAiStudyError(error instanceof Error ? error.message : 'Something went wrong while generating your study guide.');
+    } finally {
+      setAiStudyLoading(false);
+    }
+  }
+
 
   // Keep the full-screen assignment reader from scrolling the page behind it.
   useEffect(() => {
@@ -1215,6 +1559,7 @@ export default function App() {
 
     setPage(nextPage);
     setSelectedCourseId(null);
+    setSelectedAssignmentId(null);
   }
 
   function openCourse(course: Course) {
@@ -1231,6 +1576,15 @@ export default function App() {
     setSelectedCourseId(course.id);
     setCourseSection('overview');
     setPage('Course Workspace');
+  }
+
+  function closeCourseWorkspace() {
+    if (window.history.state?.studyMatePage === 'Course Workspace') {
+      window.history.back();
+      return;
+    }
+    setSelectedCourseId(null);
+    setPage('My Courses');
   }
 
   function goBack() {
@@ -1376,23 +1730,6 @@ export default function App() {
     setSelectedCourseId(null);
   }
 
-  function handleNavTouch(event: React.TouchEvent<HTMLElement>) {
-    const touch = event.touches[0];
-    const rect = event.currentTarget.getBoundingClientRect();
-
-    if (!touch || rect.width === 0) return;
-
-    const index = Math.max(
-      0,
-      Math.min(
-        4,
-        Math.floor(((touch.clientX - rect.left) / rect.width) * 5)
-      )
-    );
-
-    navigate(mobileNav[index].name);
-  }
-
   function formatDate(value: string | null) {
     if (!value) return 'No due date';
 
@@ -1403,16 +1740,26 @@ export default function App() {
     });
   }
 
-  const reminderWindowEnd = Date.now() + 15 * 24 * 60 * 60 * 1000;
-  const upcomingReminders = allAssignments
-    .filter(item => {
-      if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
-      const kind = detectAssignmentKind(item.title || '', item.description || '');
-      if (!['Written report', 'Presentation'].includes(kind)) return false;
-      const dueTime = new Date(item.due_at).getTime();
-      return Number.isFinite(dueTime) && dueTime >= Date.now() && dueTime <= reminderWindowEnd;
-    })
-    .sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime());
+  const reminderToday = new Date();
+  reminderToday.setHours(0, 0, 0, 0);
+  const reminderWindowEnd = new Date(reminderToday);
+  reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+  const reminderEligible = allAssignments.filter(item => {
+    if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return false;
+    const kind = detectAssignmentKind(item.title || '', item.description || '');
+    return ['Written report', 'Presentation', 'Exam'].includes(kind);
+  });
+  const upcomingReminders = reminderEligible.filter(item => {
+    const due = new Date(item.due_at as string);
+    due.setHours(0, 0, 0, 0);
+    return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+  }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
+  const overdueReminders = reminderEligible.filter(item => {
+    const due = new Date(item.due_at as string);
+    due.setHours(0, 0, 0, 0);
+    return Number.isFinite(due.getTime()) && due < reminderToday;
+  }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
+  const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : [];
 
   if (!authReady) {
     return (
@@ -1573,8 +1920,9 @@ export default function App() {
         {nav.map(item => (
           <button
             key={item.name}
-            className={page === item.name ? 'navitem active' : 'navitem'}
+            className={activeNavPage === item.name ? 'navitem active' : 'navitem'}
             onClick={() => navigate(item.name)}
+            aria-current={activeNavPage === item.name ? 'page' : undefined}
           >
             <item.icon size={18} />
             {item.name}
@@ -1677,39 +2025,44 @@ export default function App() {
             {/* HOME */}
             {page === 'Home' && (
               <>
-                {!workspaceLoading && upcomingReminders.length > 0 && (
-                  <section className="reminders-panel expanded" aria-label="Report and presentation reminders">
-                    <div className="reminders-panel-toggle">
-                      <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
-                      <span className="reminders-panel-heading">
-                        <strong>Upcoming report &amp; presentation reminders</strong>
-                        <small>Due within the next 15 days</small>
-                      </span>
-                      <span className="reminders-panel-count">{upcomingReminders.length}</span>
-                    </div>
-                    <div className="reminders-glance">
-                      {upcomingReminders.slice(0, 2).map(item => (
-                        <button type="button" className="reminder-glance-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                          <span className="reminder-dot" />
-                          <span><strong>{item.title}</strong><small>{item.courses?.title || 'Course'} · Due {formatDate(item.due_at)}</small></span>
-                          <span className="reminder-open-arrow" aria-hidden="true">↗</span>
-                        </button>
+                <section className={`reminders-panel home-deadline-reminders${reminderView ? ' expanded' : ''}`} aria-label="Home page assignment and exam reminders">
+                  <div className="reminders-panel-toggle">
+                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
+                    <span className="reminders-panel-heading">
+                      <strong>Deadline reminders</strong>
+                      <small>Written reports, presentations and exams · reminders begin 15 days before the due date</small>
+                    </span>
+                  </div>
+                  {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
+                  {workspaceError && <p className="reminders-status reminders-status-error" role="status">Reminders could not load: {workspaceError}</p>}
+                  <div className="reminders-category-actions">
+                    <button type="button" className={`reminders-category-button${reminderView === 'upcoming' ? ' active' : ''}`} aria-expanded={reminderView === 'upcoming'} onClick={() => setReminderView(current => current === 'upcoming' ? null : 'upcoming')}>
+                      <span>Upcoming</span><b>{upcomingReminders.length}</b>
+                    </button>
+                    <button type="button" className={`reminders-category-button overdue${reminderView === 'overdue' ? ' active' : ''}`} aria-expanded={reminderView === 'overdue'} onClick={() => setReminderView(current => current === 'overdue' ? null : 'overdue')}>
+                      <span>Overdue</span><b>{overdueReminders.length}</b>
+                    </button>
+                  </div>
+                  {reminderView && (
+                    <div className="reminders-detail-list" aria-live="polite">
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : 'Past due dates'}</div>
+                      {visibleReminders.length === 0 ? (
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No reports, presentations or exams are due in the next 15 days.' : 'There are no overdue reports, presentations or exams.'}</p>
+                      ) : visibleReminders.map(item => (
+                        <div className="reminder-detail-item" key={item.id}>
+                          <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
+                          <div className="reminder-detail-copy">
+                            <strong>{item.title}</strong>
+                            <small>{item.courses?.title || 'Course'} · {detectAssignmentKind(item.title || '', item.description || '')}</small>
+                          </div>
+                          <span className="reminder-detail-date">{formatDate(item.due_at)}</span>
+                        </div>
                       ))}
                     </div>
-                    {upcomingReminders.length > 2 && (
-                      <div className="reminders-expanded-list">
-                        {upcomingReminders.slice(2).map(item => (
-                          <button type="button" className="reminder-expanded-item reminder-open-button" key={item.id} onClick={() => setSelectedAssignmentId(item.id)} aria-haspopup="dialog">
-                            <div><strong>{item.title}</strong><small>{item.courses?.title || 'Course'}</small></div>
-                            <span>{formatDate(item.due_at)} ↗</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
+                  )}
+                </section>
 
-                <div className="gridcards">
+                <div className="gridcards home-actions-stack">
 
                   <article className="tile glass-hover">
                     <div className="tileicon"><GraduationCap /></div>
@@ -1794,7 +2147,7 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="gridcards">
+                <div className="gridcards course-picker-stack">
                   {courses.map(course => (
                     <article className="tile glass-hover" key={course.id}>
                       <div className="tileicon"><BookOpen /></div>
@@ -1820,23 +2173,18 @@ export default function App() {
 
             {/* COURSE WORKSPACE */}
             {page === 'Course Workspace' && selectedCourse && (
-              <>
-                <div className="connect glass-hover">
-                  <div>
-                    <div className="connecttitle">
-                      <GraduationCap size={18} />
-                      {selectedCourse.title}
+              <div className="course-workspace-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCourseWorkspace(); }}>
+                <section ref={courseWorkspaceRef} className="course-workspace-window" role="dialog" aria-modal="true" aria-labelledby="course-workspace-title">
+                  <header className="course-workspace-window-header">
+                    <div className="course-workspace-window-heading">
+                      <span className="assignment-modal-eyebrow">Course workspace</span>
+                      <h2 id="course-workspace-title">{selectedCourse.title}</h2>
+                      <p>{selectedCourse.course_code || 'Your course'}</p>
                     </div>
-                    <p>
-                      {selectedCourse.description ||
-                        'Your personal workspace for this course.'}
-                    </p>
-                  </div>
-                  <span className="pill">
-                    Personal course
-                  </span>
-                </div>
-
+                    <button ref={courseWorkspaceCloseRef} type="button" className="assignment-modal-close" onClick={closeCourseWorkspace} aria-label="Close course workspace">×</button>
+                  </header>
+                  <div className="course-workspace-window-content">
+                    <>
                 <div className="sectiongrid">
                   <button onClick={() => setCourseSection('assignments')}>
                     <CalendarDays />
@@ -1861,7 +2209,7 @@ export default function App() {
                   <div>
                     <h2>
                       {courseSection === 'overview'
-                        ? 'Course overview'
+                        ? 'Choose a section'
                         : courseSection === 'assignments'
                         ? 'Course assignments'
                         : courseSection === 'tutorials'
@@ -1869,7 +2217,7 @@ export default function App() {
                         : 'Master Notes'}
                     </h2>
                     <p>
-                      All information is scoped to this course.
+                      Open the course area you need.
                     </p>
                   </div>
                 </div>
@@ -1877,37 +2225,6 @@ export default function App() {
                 {sectionLoading && (
                   <div className="notice">
                     <RefreshCw size={18} /> Loading course content...
-                  </div>
-                )}
-
-                {!sectionLoading && courseSection === 'overview' && (
-                  <div className="gridcards">
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><CalendarDays /></div>
-                      <h3>Assignments</h3>
-                      <p>{assignments.length} course assignments.</p>
-                      <button onClick={() => setCourseSection('assignments')}>
-                        Open assignments →
-                      </button>
-                    </article>
-
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><Library /></div>
-                      <h3>Tutorials</h3>
-                      <p>{tutorials.length} course tutorials.</p>
-                      <button onClick={() => setCourseSection('tutorials')}>
-                        Open tutorials →
-                      </button>
-                    </article>
-
-                    <article className="tile glass-hover">
-                      <div className="tileicon"><NotebookPen /></div>
-                      <h3>Master Notes</h3>
-                      <p>One continuous document for this course.</p>
-                      <button onClick={() => setCourseSection('notes')}>
-                        Open notes →
-                      </button>
-                    </article>
                   </div>
                 )}
 
@@ -1968,23 +2285,83 @@ export default function App() {
                 {!sectionLoading && courseSection === 'notes' && (
                   <div className="master-notes-view">
                     <div className="master-notes-reader-header">
-                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Close Master Notes">← Back to course</button>
-                      <span className="assignment-modal-eyebrow">Course learning notes</span>
+                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
+                      <span className="assignment-modal-eyebrow">Your course study document</span>
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
-                      <p>Lecturer notes and presentations, organised into one readable study document.</p>
+                      <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
                     </div>
-                    {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
-                      <article className="tile glass-hover master-note-section" key={section.sourceMaterialId || index}>
-                        <h3>{section.title || section.sourceTitle}</h3>
-                        <p className="muted">{section.sourceTitle} · {section.materialType}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
-                        <h4>Overview</h4><p>{section.summary}</p>
-                        {section.keyPoints?.length > 0 && <><h4>Key points</h4><ul>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ul></>}
-                        {section.glossary?.length > 0 && <><h4>Key terms</h4><dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl></>}
-                        <small className="muted">Automatically prepared draft from the uploaded source. Review for accuracy before relying on it.</small>
+                    {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
+                      <article className="master-notes-document">
+                        <header className="master-notes-cover">
+                          <span className="master-notes-cover-kicker">STUDYMATE AI · COURSE COMPANION</span>
+                          <h1>{selectedCourse?.title || masterNotes?.title || 'Master Notes'}</h1>
+                          <p>{selectedCourse?.course_code || 'Consolidated learning document'}</p>
+                          <div className="master-notes-cover-meta"><span>{masterNotes.body.sections.length} learning chapters</span><span>{masterNotes.body.sections.reduce((total: number, section: GeneratedNoteSection) => total + (section.keyPoints?.length || 0), 0)} key ideas</span></div>
+                        </header>
+                        <section className="master-notes-contents">
+                          <h3>Contents</h3>
+                          <ol>
+                            {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                              <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
+                            ))}
+                          </ol>
+                          <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
+                        </section>
+                        <section className="master-notes-learning-overview">
+                          <span className="master-notes-section-kicker">HOW TO USE THIS DOCUMENT</span>
+                          <h3>Study in connected topics</h3>
+                          <p>Read each chapter in order, use the key ideas to revise the main concepts, and check the key terms to strengthen your understanding. Return to the original lecturer material whenever you need the full explanation or an example.</p>
+                        </section>
+                        {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                          <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
+                            <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
+                            <h2>{section.title || section.sourceTitle}</h2>
+                            <p className="master-notes-source-line">Based on {section.sourceTitle}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
+                            <div className="master-notes-chapter-body">
+                              <h3>Topic overview</h3>
+                              <p>{section.summary}</p>
+                              {Array.isArray(section.topicBlocks) && section.topicBlocks.length > 0 ? (
+                                <div className="master-notes-topic-blocks">
+                                  <h3>Learning topics</h3>
+                                  {section.topicBlocks.map((topic: StudyTopicBlock, topicIndex: number) => (
+                                    <section className="master-notes-topic" key={topicIndex}>
+                                      <h4>{topic.title}</h4>
+                                      {topic.paragraphs.map((paragraph: string, paragraphIndex: number) => <p key={paragraphIndex}>{paragraph}</p>)}
+                                    </section>
+                                  ))}
+                                </div>
+                              ) : section.content ? (
+                                <div className="master-notes-topic-blocks">
+                                  <h3>Learning topics</h3>
+                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
+                                </div>
+                              ) : null}
+                              {section.content && (
+                                <details className="master-notes-original-source">
+                                  <summary>View original extracted source text</summary>
+                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
+                                </details>
+                              )}
+                              {section.keyPoints?.length > 0 && (
+                                <div className="master-notes-key-ideas">
+                                  <h3>Key ideas to understand</h3>
+                                  <ol>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ol>
+                                </div>
+                              )}
+                              {section.glossary?.length > 0 && (
+                                <div className="master-notes-glossary">
+                                  <h3>Important terminology</h3>
+                                  <dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{item.term}</dt><dd>{item.definition}</dd></div>)}</dl>
+                                </div>
+                              )}
+                            </div>
+                          </section>
+                        ))}
+                        <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
-                    )) : (
-                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload PDF, DOCX, PPTX or TXT files in Lecture Library. StudyMate will extract the text and add an organised draft section here.</p></div>
+                    ) : (
+                      <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>Upload lecturer notes or presentation slides in Lecture Library. StudyMate will organise the learning content into a structured course document with chapters, key ideas and terminology. Assignment briefs and exam papers stay outside Master Notes.</p></div>
                     )}
                   </div>
                 )}
@@ -1994,10 +2371,13 @@ export default function App() {
                     className="secondary"
                     onClick={() => setCourseSection('overview')}
                   >
-                    <ChevronLeft size={17} /> Course overview
+                    <ChevronLeft size={17} /> All course sections
                   </button>
                 )}
-              </>
+                  </>
+                  </div>
+                </section>
+              </div>
             )}
 
             {page === 'Course Workspace' && !selectedCourse && (
@@ -2045,25 +2425,40 @@ export default function App() {
             {page === 'Assignments' && (
               <>
                 <div className="sectionhead">
-                  <div><h2>Your assignments</h2><p>Open any item to see its type, deadline and progress.</p></div>
+                  <div><h2>Your assignments</h2><p>Choose a course first, then browse its assignments.</p></div>
                   <span className="pill">{allAssignments.length} total</span>
                 </div>
+                <section className="assignment-course-picker" aria-label="Choose a course">
+                  <div className="assignment-picker-heading"><h3>Choose a course</h3><span>{courses.length} courses</span></div>
+                  <div className="assignment-course-options">
+                    <button type="button" className={assignmentCourseFilter === '' ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter('')}>
+                      <span className="assignment-course-option-icon"><GraduationCap size={18} /></span>
+                      <span><strong>All courses</strong><small>Show every assignment</small></span>
+                    </button>
+                    {courses.map(course => (
+                      <button type="button" key={course.id} className={assignmentCourseFilter === course.id ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter(course.id)}>
+                        <span className="assignment-course-option-icon"><BookOpen size={18} /></span>
+                        <span><strong>{course.title}</strong><small>{course.course_code || 'Course workspace'}</small></span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
-                {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Upload an assignment brief or add your assignments to organise deadlines and progress here.</p></div>
+                {!workspaceLoading && !workspaceError && allAssignments.filter(item => !assignmentCourseFilter || item.course_id === assignmentCourseFilter).length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>{assignmentCourseFilter ? 'No assignments for this course yet' : 'No assignments yet'}</h2><p>Choose another course or upload an assignment brief to organise your deadlines and progress here.</p></div>
                 )}
                 {!workspaceLoading && allAssignments.length > 0 && (
                   <div className="assignment-summary-row">
-                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today').length}</b> upcoming</span>
-                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
-                    <span><b>{allAssignments.filter(item => ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && (assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today')).length}</b> upcoming</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
                   </div>
                 )}
                 <div className="assignment-category-list assignment-grid">
                   {assignmentCategoryGroups.map(group => {
                     const groupItems = sortAssignmentsByDeadline(allAssignments.filter(item =>
-                      detectAssignmentKind(item.title, item.description) === group.kind
+                      (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && detectAssignmentKind(item.title, item.description) === group.kind
                     ));
                     if (!groupItems.length) return null;
                     return (
@@ -2105,7 +2500,7 @@ export default function App() {
                 <section className="library-upload-panel">
                   <div className="library-panel-heading">
                     <div className="library-panel-icon"><UploadCloud size={21} /></div>
-                    <div><h3>Upload a document</h3><p>PDF, DOCX, PPTX or TXT · up to 25 MB</p></div>
+                    <div><h3>Upload inbox</h3><p>Add PDF, DOCX, PPTX or TXT files · 25 MB each. StudyMate will identify the course and sort each file into its document folder.</p></div>
                   </div>
                   {courses.length === 0 && !coursesLoading ? (
                     <div className="library-empty-course">
@@ -2121,16 +2516,55 @@ export default function App() {
                         </select>
                       </label>
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
-                      <label className="library-file-picker">Choose a file
-                        <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" onChange={event => {
-                          const file = event.target.files?.[0] ?? null;
-                          setSelectedFile(file);
-                          if (file) setUploadMessage('Ready to upload. StudyMate will identify and organise it automatically.');
-                        }} required />
-                      </label>
-                      {selectedFile && <p className="library-selected-file"><FileText size={15} /> {selectedFile.name} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</p>}
-                      <button type="submit" className="primary-button" disabled={uploadingFile || !selectedFile}>
-                        {uploadingFile ? <><RefreshCw size={16} className="spin" /> Uploading…</> : <><UploadCloud size={16} /> Upload to library</>}
+                      <div className="library-picker-actions">
+                        <label className="library-file-picker">Choose documents
+                          <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
+                            const picked = Array.from(event.target.files || []);
+                            setSelectedFiles(current => {
+                              const combined = [...current];
+                              for (const file of picked) {
+                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                                if (!exists) combined.push(file);
+                              }
+                              return combined;
+                            });
+                            if (picked.length) setUploadMessage(`${picked.length} document${picked.length === 1 ? '' : 's'} added. You can add more before uploading.`);
+                            event.target.value = '';
+                          }} />
+                        </label>
+                        <label className="library-file-picker library-folder-picker">Choose a folder
+                          <input type="file" multiple accept=".pdf,.docx,.pptx,.txt" ref={node => {
+                            if (node) {
+                              node.setAttribute('webkitdirectory', '');
+                              node.setAttribute('directory', '');
+                            }
+                          }} onChange={event => {
+                            const picked = Array.from(event.target.files || []);
+                            const supported = picked.filter(file => /\.(pdf|docx|pptx|txt)$/i.test(file.name));
+                            setSelectedFiles(current => {
+                              const combined = [...current];
+                              for (const file of supported) {
+                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                                if (!exists) combined.push(file);
+                              }
+                              return combined;
+                            });
+                            setUploadMessage(supported.length
+                              ? `${supported.length} supported document${supported.length === 1 ? '' : 's'} added from the selected folder.`
+                              : 'No supported PDF, DOCX, PPTX or TXT files were found in that folder.');
+                            event.target.value = '';
+                          }} />
+                        </label>
+                      </div>
+                      <p className="muted">On iPhone, try Choose a folder to add the documents together. If folder selection is unavailable in Safari, use Choose documents; each selection is added to the same upload queue.</p>
+                      {selectedFiles.length > 0 && (
+                        <div className="library-selected-files">
+                          <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
+                          <ul>{selectedFiles.map((file, index) => <li key={file.name + file.size + file.lastModified}>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB <button type="button" className="secondary-button" disabled={uploadingFile} onClick={() => setSelectedFiles(current => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</button></li>)}</ul>
+                        </div>
+                      )}
+                      <button type="submit" className="primary-button" disabled={uploadingFile || selectedFiles.length === 0}>
+                        {uploadingFile ? <><RefreshCw size={16} className="spin" /> Processing documents…</> : <><UploadCloud size={16} /> Upload to library</>}
                       </button>
                     </form>
                   )}
@@ -2156,10 +2590,23 @@ export default function App() {
                 {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
                   <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first lecture document to start building your personal study library.</p></div>
                 )}
+                <div className="library-folder-tabs" aria-label="Document folders">
+                  <button type="button" className={libraryFolderFilter === 'all' ? 'active' : ''} onClick={() => setLibraryFolderFilter('all')}>All documents ({libraryMaterials.length})</button>
+                  <button type="button" className={libraryFolderFilter === 'notes' ? 'active' : ''} onClick={() => setLibraryFolderFilter('notes')}>Lecture notes ({libraryMaterials.filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '')).length})</button>
+                  <button type="button" className={libraryFolderFilter === 'assessments' ? 'active' : ''} onClick={() => setLibraryFolderFilter('assessments')}>Assignments &amp; assessments ({libraryMaterials.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
+                  <button type="button" className={libraryFolderFilter === 'readings' ? 'active' : ''} onClick={() => setLibraryFolderFilter('readings')}>Other materials ({libraryMaterials.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
+                </div>
                 <div className="gridcards">
                   {libraryMaterials.filter(item => {
                     const term = librarySearch.trim().toLowerCase();
-                    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+                    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
+                    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
+                    const inFolder = libraryFolderFilter === 'all' ||
+                      (libraryFolderFilter === 'notes' && isNotes) ||
+                      (libraryFolderFilter === 'assessments' && isAssessment) ||
+                      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
+                    const matchesSearch = !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+                    return inFolder && matchesSearch;
                   }).sort((a, b) =>
                     compareStudyOrder(a.courses?.title, b.courses?.title)
                     || compareStudyOrder(a.week_label || a.title, b.week_label || b.title)
@@ -2180,11 +2627,105 @@ export default function App() {
             )}
 
             {page === 'Study Room' && (
-              <div className="authcard glass-hover">
-                <div className="authicon"><Sparkles /></div>
-                <h2>Your study room is being prepared</h2>
-                <p>AI explanations, summaries and revision tools will be enabled once the StudyMate AI service is connected. Your course content will remain private.</p>
-              </div>
+              <section className="study-room">
+                <div className="study-room-intro">
+                  <div className="authicon"><Sparkles /></div>
+                  <div><h2>Your revision space</h2><p>Practise key terms and concepts drawn from your own course Master Notes. Your lecturer material stays the source of truth.</p></div>
+                </div>
+                <label className="study-room-course-label">Choose a course
+                  <select className="settings-input" value={selectedStudyCourseId} onChange={event => {
+                    setStudyRoomCourseId(event.target.value);
+                    setStudyRoomCardIndex(0);
+                    setStudyRoomCardRevealed(false);
+                    setAiStudyGuide(null);
+                    setAiStudyError('');
+                    setAiChatMessages([]);
+                    setAiChatInput('');
+                    setAiChatError('');
+                  }}>
+                    <option value="">Select a course</option>
+                    {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
+                  </select>
+                </label>
+                {!studyRoomLoading && !studyRoomError && selectedStudyNotes && (
+                  <section className="ai-study-panel">
+                    <div className="ai-study-panel-heading">
+                      <div><span className="study-flashcard-kicker">POWERED BY GEMINI</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
+                      <span className="ai-study-mark"><Sparkles size={19} /></span>
+                    </div>
+                    <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes.body?.sections?.length)}>
+                      {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with Gemini'}</>}
+                    </button>
+                    <section className="ai-tutor-chat">
+                      <div className="ai-tutor-chat-heading"><h4>Ask StudyMate AI</h4><span>Course-aware tutor</span></div>
+                      <p className="ai-tutor-chat-sub">Ask questions about this course. Gemini will use your lecturer's Master Notes as its main reference.</p>
+                      {aiChatMessages.length > 0 && (
+                        <div className="ai-tutor-messages" aria-live="polite">
+                          {aiChatMessages.map((message, index) => <article className={`ai-tutor-message ${message.role}`} key={index}><small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small><p>{message.content}</p></article>)}
+                          {aiChatLoading && <article className="ai-tutor-message assistant"><small>STUDYMATE AI</small><p><RefreshCw size={13} className="spin" /> Thinking…</p></article>}
+                        </div>
+                      )}
+                      {aiChatError && <p className="ai-study-error" role="alert">{aiChatError}</p>}
+                      <div className="ai-tutor-composer">
+                        <input value={aiChatInput} onChange={event => setAiChatInput(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void sendAiChatMessage(); } }} placeholder="Ask about a topic, concept or example…" aria-label="Ask StudyMate AI a question" disabled={aiChatLoading} />
+                        <button type="button" className="primary-button" onClick={sendAiChatMessage} disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send question"><span>Ask</span> <span aria-hidden="true">→</span></button>
+                      </div>
+                    </section>
+                    {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
+                    {aiStudyGuide && (
+                      <div className="ai-study-guide" aria-live="polite">
+                        <div className="ai-study-overview"><h4>Course overview</h4><p>{aiStudyGuide.courseOverview}</p></div>
+                        {aiStudyGuide.learningObjectives?.length > 0 && <section><h4>What you should understand</h4><ul>{aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                        {(aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
+                          <article className="ai-study-chapter" key={index}>
+                            <span className="study-flashcard-kicker">CHAPTER {index + 1}</span><h4>{chapter.title}</h4><p>{chapter.explanation}</p>
+                            {chapter.keyConcepts?.length > 0 && <><h5>Key concepts</h5><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                            {chapter.workedExample && <div className="ai-study-example"><b>Worked example</b><p>{chapter.workedExample}</p></div>}
+                            {chapter.examFocus?.length > 0 && <><h5>Revision focus</h5><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                          </article>
+                        ))}
+                        {aiStudyGuide.revisionQuestions?.length > 0 && <section className="ai-study-questions"><h4>Test your understanding</h4>{aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
+                        {aiStudyGuide.flashcards?.length > 0 && <section className="ai-study-flashcards"><h4>AI revision flashcards</h4>{aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
+                        {aiStudyGuide.studyTips?.length > 0 && <section><h4>Study tips</h4><ul>{aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                        <p className="ai-study-disclaimer">Generated from the selected course Master Notes. Check important details against your lecturer's original materials.</p>
+                      </div>
+                    )}
+                  </section>
+                )}
+                {studyRoomLoading && <div className="notice"><RefreshCw size={16} className="spin" /> Loading your revision material…</div>}
+                {studyRoomError && <div className="notice">Could not load Master Notes: {studyRoomError}</div>}
+                {!studyRoomLoading && !studyRoomError && selectedStudyCourse && selectedStudyNotes && (
+                  <>
+                    <div className="study-room-stats">
+                      <span><b>{selectedStudyNotes.body?.sections?.length || 0}</b> chapters</span>
+                      <span><b>{studyRoomCards.length}</b> revision cards</span>
+                    </div>
+                    {activeStudyCard ? (
+                      <section className="study-flashcard" aria-live="polite">
+                        <span className="study-flashcard-kicker">REVISION CARD {studyRoomCardIndex + 1} OF {studyRoomCards.length}</span>
+                        <small>{activeStudyCard.chapter}</small>
+                        <h3>{activeStudyCard.front}</h3>
+                        {studyRoomCardRevealed ? <p>{activeStudyCard.back}</p> : <p className="study-flashcard-hidden">Think through your answer, then reveal the explanation.</p>}
+                        <div className="study-flashcard-actions">
+                          <button type="button" className="secondary-button" onClick={() => setStudyRoomCardRevealed(value => !value)}>{studyRoomCardRevealed ? 'Hide answer' : 'Reveal answer'}</button>
+                          <button type="button" className="primary-button" onClick={() => { setStudyRoomCardIndex(value => (value + 1) % studyRoomCards.length); setStudyRoomCardRevealed(false); }}>Next card <span aria-hidden="true">→</span></button>
+                        </div>
+                      </section>
+                    ) : (
+                      <div className="authcard glass-hover"><h3>Your revision cards are not ready yet</h3><p>Once this course has Master Notes with key ideas or defined terms, StudyMate will turn them into revision cards.</p><button type="button" className="secondary-button" onClick={() => navigate('Lecture Library')}>Open Lecture Library</button></div>
+                    )}
+                    <section className="study-room-chapters">
+                      <h3>Course chapters</h3>
+                      {(selectedStudyNotes.body?.sections || []).map((section: GeneratedNoteSection, index: number) => (
+                        <article key={section.sourceMaterialId || index}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{section.title || section.sourceTitle}</strong><small>{section.keyPoints?.length || 0} key ideas · {section.glossary?.length || 0} terms</small></div></article>
+                      ))}
+                    </section>
+                  </>
+                )}
+                {!studyRoomLoading && !studyRoomError && !selectedStudyNotes && (
+                  <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>Upload lecture notes or slides for this course. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.</p><button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button></div>
+                )}
+              </section>
             )}
 
             <footer>
@@ -2233,22 +2774,18 @@ export default function App() {
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav
-        className="mobile-nav liquid-nav"
-        onTouchStart={handleNavTouch}
-        onTouchMove={handleNavTouch}
-      >
-        <span
-          className="nav-glider"
-          style={{ left: `${mobileIndex * 20}%` }}
-        />
+      <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
+        {mobileIndex >= 0 && (
+          <span className="nav-glider" style={{ left: `calc(7px + ${mobileIndex} * ((100% - 26px) / 5))` }} aria-hidden="true" />
+        )}
 
         {mobileNav.map(item => (
           <button
             key={item.name}
             onClick={() => navigate(item.name)}
-            className={page === item.name ? 'selected' : ''}
-            aria-current={page === item.name ? 'page' : undefined}
+            className={activeNavPage === item.name ? 'selected' : ''}
+            aria-current={activeNavPage === item.name ? 'page' : undefined}
+            aria-label={item.name}
           >
             <item.icon size={19} />
             <small>

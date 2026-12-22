@@ -2,7 +2,7 @@ name: StudyMate build check
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/chatgpt-mcp-app]
   pull_request:
     branches: [main]
 
