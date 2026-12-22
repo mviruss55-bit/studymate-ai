@@ -1958,7 +1958,8 @@ export default function App() {
     // only a small context window rather than the entire Master Notes library.
     const chatSections = action === 'chat'
       ? (isSimpleGreeting ? [] : (() => {
-          const words = (value: string) => String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];\n          const titleBoostFor = (title: string, terms: Set<string>) => words(title).reduce((score: number, term: string) => score + (terms.has(term) ? 5 : 0), 0);
+          const words = (value: string) => String(value || '').toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+          const titleBoostFor = (title: string, terms: Set<string>) => words(title).reduce((score: number, term: string) => score + (terms.has(term) ? 5 : 0), 0);
           const questionTerms = new Set(words(questionText));
           const ranked = (Array.isArray(body.sections) ? body.sections : []).map((section: any) => {
             const title = String(section?.title || section?.sourceTitle || 'Course topic');
