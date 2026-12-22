@@ -2568,7 +2568,7 @@ export default function App() {
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
       const overdueWindowStart = new Date(reminderToday);
-      overdueWindowStart.setDate(overdueWindowStart.getDate() - 15);
+      overdueWindowStart.setDate(overdueWindowStart.getDate() - 10);
       return Number.isFinite(due.getTime()) && (due > reminderWindowEnd || due < overdueWindowStart);
     }).sort((a, b) => (a.due_at && b.due_at ? new Date(a.due_at).getTime() - new Date(b.due_at).getTime() : a.due_at ? -1 : b.due_at ? 1 : String(a.title).localeCompare(String(b.title))));
     return { upcomingReminders: upcoming, overdueReminders: overdue, toSubmitReminders: toSubmit };
