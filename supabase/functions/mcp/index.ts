@@ -143,12 +143,13 @@ Deno.serve(
             description: 'Returns the identity of the currently authenticated StudyMate account. Never accepts an account ID.',
             inputSchema: z.object({}),
             outputSchema: z.object({
-              id: z.string().min(1),
+              id: z.string().min(1).regex(/\\S/),
               name: z.string().optional(),
               email: z.string().optional(),
               nickname: z.string().optional(),
             }),
             annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+            securitySchemes: [{ type: 'oauth2', scopes: [] }],
             _meta: { 'openai/profile': true },
           },
           async () => {
