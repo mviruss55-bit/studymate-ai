@@ -10257,3 +10257,27 @@ html.studymate-keyboard-open .floating-ai-chat-composer .sm-send-btn{
 html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   background:#1C2A3B!important;color:#CDE6FF!important;border:1px solid rgba(190,215,245,.18)!important;
 }
+
+/* Master Notes: PDF export and in-context AI study actions. */
+.master-notes-reader-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.master-notes-ai-action,.master-notes-chapter-ai{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;
+  padding:8px 12px;border:1px solid rgba(94,127,177,.22);border-radius:12px;
+  background:rgba(239,245,254,.92);color:#315b94;font-size:11px;font-weight:750;
+  cursor:pointer;transition:transform .18s ease,background .18s ease,border-color .18s ease;
+}
+.master-notes-ai-action:hover,.master-notes-chapter-ai:hover{transform:translateY(-1px);background:#e6effd;border-color:rgba(75,116,178,.38)}
+.master-notes-ai-action.primary{background:linear-gradient(135deg,#e8f1ff,#dceaff);color:#24569b;border-color:rgba(72,119,190,.3)}
+.master-notes-ai-action:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.master-notes-chapter-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.master-notes-chapter-heading>div{min-width:0;flex:1}
+.master-notes-chapter-heading .master-notes-chapter-ai{flex:0 0 auto;margin-top:6px}
+.sm-chat-memory-loading{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;padding:9px 12px;color:#6380a5;font-size:11px;font-weight:650}
+.dark .master-notes-ai-action,.dark .master-notes-chapter-ai{background:rgba(40,58,84,.86);border-color:rgba(160,185,225,.2);color:#d7e7ff}
+.dark .master-notes-ai-action.primary{background:linear-gradient(135deg,#2b4365,#243954);color:#e1edff}
+@media(max-width:700px){
+  .master-notes-reader-actions{gap:7px}
+  .master-notes-ai-action{min-height:34px;padding:7px 9px;font-size:10px}
+  .master-notes-chapter-heading{align-items:flex-start}
+  .master-notes-chapter-heading .master-notes-chapter-ai{min-height:32px;padding:6px 8px;font-size:10px}
+}
