@@ -135,30 +135,24 @@ async function removeUploadFromRecovery(userId: string, file: File) {
 async function restoreUploadRecovery(userId: string): Promise<{ files: File[]; hasPending: boolean }> {
   const db = await openUploadRecoveryDb();
   try {
-    const entries = await new Promise<PersistedUpload[]>((resolve, reject) => {
-      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readonly');
-      const request = transaction.objectStore(STUDYMATE_UPLOAD_STORE).getAll();
-      request.onsuccess = () => resolve((request.result || []).filter((item: PersistedUpload) => item.userId === userId));
-      request.onerror = () => reject(request.error || new Error('Could not restore the saved upload queue.'));
+    // Never repopulate the picker automatically. A file should appear only after
+    // the uploader explicitly chooses it in this browser session. Clear any
+    // selections or interrupted/failed retry copies left by an older session.
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
+      const store = transaction.objectStore(STUDYMATE_UPLOAD_STORE);
+      const request = store.getAll();
+      request.onsuccess = () => {
+        (request.result || [])
+          .filter((entry: PersistedUpload) => entry.userId === userId)
+          .forEach((entry: PersistedUpload) => store.delete(entry.id));
+      };
+      request.onerror = () => reject(request.error || new Error('Could not clear the saved upload queue.'));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error('Could not clear the saved upload queue.'));
+      transaction.onabort = () => reject(transaction.error || new Error('Could not clear the saved upload queue.'));
     });
-    // Only an upload that was actively in progress is recovered after a reload.
-    // Files merely selected or left in the failed retry queue are not resurrected
-    // after the site is closed; this prevents stale selections from lingering forever.
-    const pendingEntries = entries.filter(entry => entry.status === 'pending');
-    const staleEntries = entries.filter(entry => entry.status !== 'pending');
-    if (staleEntries.length) {
-      await new Promise<void>((resolve, reject) => {
-        const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
-        const store = transaction.objectStore(STUDYMATE_UPLOAD_STORE);
-        staleEntries.forEach(entry => store.delete(entry.id));
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error || new Error('Could not clear stale upload selections.'));
-      });
-    }
-    return {
-      files: pendingEntries.map(entry => new File([entry.blob], entry.name, { type: entry.type, lastModified: entry.lastModified })),
-      hasPending: pendingEntries.length > 0
-    };
+    return { files: [], hasPending: false };
   } finally { db.close(); }
 }
 
@@ -1158,7 +1152,7 @@ export default function App() {
     if (page === 'Settings' && !isManager) setPage('Home');
   }, [page, isManager]);
 
-  // Restore queued files after a refresh or interrupted browser session.
+  // Clear old local upload selections on startup; the picker always opens empty.
   useEffect(() => {
     if (!isManager || !userId) {
       setUploadRecoveryReady(false);
@@ -1175,9 +1169,7 @@ export default function App() {
           }
           return combined;
         });
-        setUploadMessage(hasPending
-          ? 'An interrupted upload batch was recovered. StudyMate will resume it automatically.'
-          : 'Your saved upload selection was restored. You can continue whenever you are ready.');
+        setUploadMessage('');
       }
       resumePendingUploadsRef.current = hasPending;
       setUploadRecoveryReady(true);
