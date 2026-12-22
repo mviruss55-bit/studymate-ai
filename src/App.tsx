@@ -951,9 +951,9 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session || !userId) { setIsManager(false); return; }
     let cancelled = false;
-    supabase.rpc('is_studymate_manager').then(({ data, error }) => {
+    void supabase.rpc('is_studymate_manager').then(({ data, error }) => {
       if (!cancelled) setIsManager(!error && data === true);
-    }).catch(() => { if (!cancelled) setIsManager(false); });
+    }, () => { if (!cancelled) setIsManager(false); });
     return () => { cancelled = true; };
   }, [session, userId]);
 
