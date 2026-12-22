@@ -46,7 +46,8 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
-type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
+type StudyTopicBlock = { title: string; paragraphs: string[] };
+type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
 const studyCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
@@ -342,15 +343,82 @@ function detectExplicitDueDate(text: string): string | null {
 }
 
 function buildStudyNotes(text: string, title: string, materialType: string, weekLabel: string | null, sourceMaterialId: string): GeneratedNoteSection {
-  const cleaned = text.replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+  const cleaned = String(text || '').replace(/\f/g, '\n').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   const sentences = cleaned.match(/[^.!?\n]+[.!?]?/g)?.map(part => part.trim()).filter(part => part.length > 35) || [];
   const summary = sentences.slice(0, 4).join(' ').slice(0, 1100);
-  const keyPoints = [...sentences].sort((a,b) => b.length - a.length).slice(0, 8).map(point => point.slice(0, 320));
+
+  // Convert the lecturer's extracted text into readable topic blocks instead of
+  // presenting the upload as one long copied document.
+  const lines = cleaned.split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const headingPattern = /^(?:(?:chapter|unit|topic|week|module)\s+\d+[\w.-]*|\d+(?:\.\d+)*[.)]?\s+[A-Z]).{0,100}$/i;
+  const isHeading = (line: string, index: number) => {
+    if (line.length < 4 || line.length > 88 || /[.!?]$/.test(line)) return false;
+    if (headingPattern.test(line)) return true;
+    if (/^[A-Z0-9 &'(),:/+-]{5,88}$/.test(line) && /[A-Z]/.test(line)) return true;
+    const words = line.split(/\s+/);
+    const titleCase = words.filter(word => /^[A-Z][a-z]/.test(word) || /^[A-Z]{2,}$/.test(word)).length;
+    const nextLine = lines[index + 1] || '';
+    return words.length >= 2 && words.length <= 9 && titleCase / words.length >= .72 &&
+      nextLine.length > 45 && !/^(figure|table|source|page)\s*\d*/i.test(line);
+  };
+
+  const topicBlocks: StudyTopicBlock[] = [];
+  let currentTitle = '';
+  let currentParagraphs: string[] = [];
+  const flushTopic = () => {
+    if (currentParagraphs.length) {
+      topicBlocks.push({ title: currentTitle || 'Study section ' + (topicBlocks.length + 1), paragraphs: currentParagraphs });
+      currentParagraphs = [];
+    }
+  };
+  lines.forEach((line, index) => {
+    if (isHeading(line, index)) {
+      flushTopic();
+      currentTitle = line.replace(/^\d+(?:\.\d+)*[.)]?\s*/, '').trim();
+    } else {
+      currentParagraphs.push(line);
+    }
+  });
+  flushTopic();
+
+  // If the source has no reliable headings, make short reading sections from its
+  // paragraphs/sentences. This preserves the source meaning without inventing topics.
+  if (topicBlocks.length < 2) {
+    const paragraphs = cleaned.split(/\n{2,}/).map(value => value.trim()).filter(value => value.length > 35);
+    const sourceUnits = paragraphs.length > 1 ? paragraphs : sentences.reduce((groups: string[][], sentence, index) => {
+      const groupIndex = Math.floor(index / 4);
+      if (!groups[groupIndex]) groups[groupIndex] = [];
+      groups[groupIndex].push(sentence);
+      return groups;
+    }, []).map(group => group.join(' '));
+    const labels = ['Main concepts', 'Further explanation', 'Applications and examples', 'Additional study points'];
+    topicBlocks.splice(0, topicBlocks.length, ...sourceUnits.slice(0, 8).map((value, index) => ({
+      title: labels[index] || 'Study section ' + (index + 1),
+      paragraphs: [value]
+    })));
+  }
+
+  const keyPoints = sentences
+    .filter(sentence => sentence.length >= 55 && !/^(figure|table|source|page)\s*\d*/i.test(sentence))
+    .filter((sentence, index, all) => all.findIndex(item => item.toLowerCase() === sentence.toLowerCase()) === index)
+    .slice(0, 8)
+    .map(point => point.slice(0, 360));
+
   const glossary: { term: string; definition: string }[] = [];
   const pattern = /(?:^|[\n.])\s*([A-Z][A-Za-z0-9 &'()/-]{2,55})\s+(?:is defined as|is|means|refers to|can be defined as)\s+([^.!?\n]{20,240})[.!?]?/g;
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(cleaned)) && glossary.length < 12) glossary.push({ term: match[1].trim(), definition: match[2].trim() });
-  return { title, sourceTitle: title, materialType, weekLabel, summary: summary || cleaned.slice(0, 900), content: cleaned.slice(0, 120000), keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString() };
+  while ((match = pattern.exec(cleaned)) && glossary.length < 12) {
+    if (!glossary.some(item => item.term.toLowerCase() === match![1].trim().toLowerCase())) {
+      glossary.push({ term: match[1].trim(), definition: match[2].trim() });
+    }
+  }
+  return {
+    title, sourceTitle: title, materialType, weekLabel,
+    summary: summary || cleaned.slice(0, 900),
+    content: cleaned.slice(0, 120000),
+    topicBlocks: topicBlocks.slice(0, 10),
+    keyPoints, glossary, sourceMaterialId, createdAt: new Date().toISOString()
+  };
 }
 function isValidPage(value: unknown): value is Page {
   return [
@@ -580,7 +648,7 @@ export default function App() {
         const source = materialById.get(String(section.sourceMaterialId || ''));
         // Backfill the extracted teaching content into older Master Notes sections
         // so the reader becomes a real consolidated study document, not just summaries.
-        if (source && !section.content && source.content_text) {
+        if (source && source.content_text && (!section.content || !Array.isArray(section.topicBlocks) || !section.topicBlocks.length)) {
           return buildStudyNotes(String(source.content_text), source.title || section.sourceTitle || section.title, source.material_type || section.materialType, source.week_label || section.weekLabel || null, source.id);
         }
         return section;
@@ -1843,6 +1911,8 @@ export default function App() {
                       <small>Written reports, presentations and exams · reminders begin 15 days before the due date</small>
                     </span>
                   </div>
+                  {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
+                  {workspaceError && <p className="reminders-status reminders-status-error" role="status">Reminders could not load: {workspaceError}</p>}
                   <div className="reminders-category-actions">
                     <button type="button" className={`reminders-category-button${reminderView === 'upcoming' ? ' active' : ''}`} aria-expanded={reminderView === 'upcoming'} onClick={() => setReminderView(current => current === 'upcoming' ? null : 'upcoming')}>
                       <span>Upcoming</span><b>{upcomingReminders.length}</b>
@@ -2129,11 +2199,27 @@ export default function App() {
                             <div className="master-notes-chapter-body">
                               <h3>Topic overview</h3>
                               <p>{section.summary}</p>
-                              {section.content && (
-                                <div className="master-notes-source-content">
-                                  <h3>Detailed learning notes</h3>
+                              {Array.isArray(section.topicBlocks) && section.topicBlocks.length > 0 ? (
+                                <div className="master-notes-topic-blocks">
+                                  <h3>Learning topics</h3>
+                                  {section.topicBlocks.map((topic: StudyTopicBlock, topicIndex: number) => (
+                                    <section className="master-notes-topic" key={topicIndex}>
+                                      <h4>{topic.title}</h4>
+                                      {topic.paragraphs.map((paragraph: string, paragraphIndex: number) => <p key={paragraphIndex}>{paragraph}</p>)}
+                                    </section>
+                                  ))}
+                                </div>
+                              ) : section.content ? (
+                                <div className="master-notes-topic-blocks">
+                                  <h3>Learning topics</h3>
                                   {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
                                 </div>
+                              ) : null}
+                              {section.content && (
+                                <details className="master-notes-original-source">
+                                  <summary>View original extracted source text</summary>
+                                  {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
+                                </details>
                               )}
                               {section.keyPoints?.length > 0 && (
                                 <div className="master-notes-key-ideas">
