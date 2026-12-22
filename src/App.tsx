@@ -387,26 +387,25 @@ export default function App() {
           ? { ...item, label: detectedKind === 'Written report' ? 'Written Report' : detectedKind }
           : item
       );
-      const linkedAssignment = assignmentRows.find(row => row.source_material_id === material.id);
-      const oldDescription = String(linkedAssignment?.description || '');
-      const staleDescription = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
+      const linkedAssignments = assignmentRows.filter(row => row.source_material_id === material.id);
+      const linkedAssignment = linkedAssignments[0];
       const deadlineDescription = deadlines.length
         ? 'Deadlines were extracted from the original uploaded brief. Please verify each date against the official document.'
         : 'No unambiguous official deadline was extracted. Open the original brief and enter the confirmed date.';
       const baseDescription = 'Recovered from the original uploaded assignment brief. ' + deadlineDescription;
+      const stalePattern = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i;
 
-      if (linkedAssignment && linkedAssignment.course_id !== material.course_id) {
-        const { error } = await supabase.from('assignments').update({ course_id: material.course_id })
-          .eq('id', linkedAssignment.id).eq('user_id', targetUserId);
+      for (const linkedRow of linkedAssignments) {
+        const needsCourse = linkedRow.course_id !== material.course_id;
+        const needsDescription = stalePattern.test(String(linkedRow.description || ''));
+        if (!needsCourse && !needsDescription) continue;
+        const { error } = await supabase.from('assignments').update({
+          ...(needsCourse ? { course_id: material.course_id } : {}),
+          ...(needsDescription ? { description: baseDescription } : {})
+        }).eq('id', linkedRow.id).eq('user_id', targetUserId);
         if (error) throw error;
-        linkedAssignment.course_id = material.course_id;
-        assignmentsRepaired++;
-      }
-      if (linkedAssignment && staleDescription) {
-        const { error } = await supabase.from('assignments').update({ description: baseDescription })
-          .eq('id', linkedAssignment.id).eq('user_id', targetUserId);
-        if (error) throw error;
-        linkedAssignment.description = baseDescription;
+        if (needsCourse) linkedRow.course_id = material.course_id;
+        if (needsDescription) linkedRow.description = baseDescription;
         assignmentsRepaired++;
       }
 
@@ -450,7 +449,7 @@ export default function App() {
           const needsDate = !candidate.due_at;
           const needsCourse = candidate.course_id !== material.course_id;
           const needsTitle = !String(candidate.title || '').toLowerCase().includes(deadline.label.toLowerCase());
-          const needsDescription = staleDescription && candidate.id === linkedAssignment?.id;
+          const needsDescription = stalePattern.test(String(candidate.description || ''));
           if (needsDate || needsCourse || needsTitle || needsDescription) {
             const { error } = await supabase.from('assignments').update({
               ...(needsDate ? { due_at: deadline.dueAt } : {}),
