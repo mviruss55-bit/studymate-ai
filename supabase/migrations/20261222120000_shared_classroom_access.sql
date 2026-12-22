@@ -73,7 +73,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $function$$
+as $function$
 declare
   v_window_start timestamptz;
   v_count integer;
@@ -100,7 +100,7 @@ begin
 
   return v_count <= p_max_requests;
 end;
-$$;
+$function$;
 
 revoke all on function public.consume_studymate_public_quota(text, text, integer, integer) from public, anon, authenticated;
 grant execute on function public.consume_studymate_public_quota(text, text, integer, integer) to service_role;
