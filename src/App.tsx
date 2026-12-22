@@ -2691,18 +2691,9 @@ export default function App() {
       }).sort((a, b) => b.score - a.score || a.index - b.index);
       const matched = scored.filter(item => item.score > 0);
       const excerpt = matched.slice(0, 5).sort((a, b) => a.index - b.index).map(item => item.paragraph).join('\n\n');
-      const fallback = [
-        String(section?.summary || ''),
-        ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 3).map(String) : []),
-        source.slice(0, 900)
-      ].filter(Boolean).join('\n\n');
+      const fallback = [String(section?.summary || ''), ...(Array.isArray(section?.keyPoints) ? section.keyPoints.slice(0, 3).map(String) : []), source.slice(0, 900)].filter(Boolean).join('\n\n');
       const score = matched.slice(0, 8).reduce((total, item) => total + item.score, 0);
-      return {
-        title,
-        sourceTitle: String(section?.sourceTitle || section?.title || 'Course material'),
-        content: (excerpt || fallback).slice(0, 2200),
-        score
-      };
+      return { title, sourceTitle: String(section?.sourceTitle || section?.title || 'Course material'), content: (excerpt || fallback).slice(0, 2200), score };
     }).sort((a, b) => b.score - a.score);
     const relevantSections = rankedSections.filter(section => section.score > 0);
     const chosenSections = (relevantSections.length ? relevantSections : rankedSections).slice(0, 2);
@@ -2716,91 +2707,70 @@ export default function App() {
       role: item?.role === 'assistant' ? 'assistant' : 'user',
       content: String(item?.content || '').slice(0, 700)
     })).filter(item => item.content.trim());
-    const safePayload = {
-      ...payload,
-      message: messageText.slice(0, 4000),
-      sections: compactSections,
-      history: compactHistory,
-      stream: true
-    };
-    // This endpoint is intentionally public (verify_jwt=false) and applies its
-    // own server-side IP quota. Avoid a session refresh on every chat message.
-    const accessToken = supabaseAnonKey;
-    const response = await fetch(`${supabaseUrl}/functions/v1/studymate-public-ai`, {
+    const safePayload = { ...payload, message: messageText.slice(0, 4000), sections: compactSections, history: compactHistory, stream: true };
+    const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'text/event-stream, application/json'
-      },
+      headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey, Accept: 'text/event-stream, application/json' },
       body: JSON.stringify(safePayload)
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
-      throw new Error(detail?.error || `StudyMate AI request failed (HTTP ${response.status}).`);
+      throw new Error(detail?.error || 'StudyMate AI request failed (HTTP ' + response.status + ').');
     }
+
+    // Reveal every response progressively, including JSON fallbacks and providers
+    // that send the whole answer in one SSE event. Keep the network and display queues separate.
+    let answer = '';
+    let visibleAnswer = '';
+    let revealTimer = 0;
+    const scheduleReveal = () => {
+      if (revealTimer || visibleAnswer.length >= answer.length) return;
+      const tick = () => {
+        revealTimer = 0;
+        const remaining = answer.length - visibleAnswer.length;
+        if (remaining <= 0) return;
+        const step = Math.min(remaining, Math.max(4, Math.min(10, Math.ceil(remaining / 70))));
+        visibleAnswer = answer.slice(0, visibleAnswer.length + step);
+        onText(visibleAnswer);
+        if (visibleAnswer.length < answer.length) revealTimer = window.setTimeout(tick, 24);
+      };
+      revealTimer = window.setTimeout(tick, 0);
+    };
+    const finishReveal = async () => {
+      scheduleReveal();
+      while (visibleAnswer.length < answer.length || revealTimer) {
+        await new Promise(resolve => window.setTimeout(resolve, 20));
+      }
+      if (visibleAnswer) onText(visibleAnswer);
+    };
+
     if (!response.body || !response.headers.get('content-type')?.includes('text/event-stream')) {
       const data = await response.json();
-      const answer = String(data?.answer || '');
-      if (answer) onText(answer);
+      answer = String(data?.answer || '');
+      if (!answer) throw new Error('StudyMate AI returned an empty response. Please try again.');
+      await finishReveal();
       return { answer, model: data?.model };
     }
+
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    let answer = '';
-    let flushTimer = 0;
-    let raf = 0;
-    let pending = false;
     const extractChunk = (raw: string) => {
       if (!raw || raw === '[DONE]') return '';
       let parsed: any;
-      try { parsed = JSON.parse(raw); }
-      catch { return raw; }
+      try { parsed = JSON.parse(raw); } catch { return raw; }
       if (parsed?.error) throw new Error(String(parsed.error.message || parsed.error));
-      const geminiParts = parsed?.candidates?.[0]?.content?.parts;
-      if (Array.isArray(geminiParts)) {
-        return geminiParts
-          .filter((part: any) => typeof part?.text === 'string' && part.thought !== true)
-          .map((part: any) => part.text)
-          .join('');
-      }
-      return String(
-        parsed.response ??
-        parsed.delta ??
-        parsed.token ??
-        parsed.choices?.[0]?.delta?.content ??
-        parsed.choices?.[0]?.message?.content ??
-        parsed.choices?.[0]?.text ??
-        ''
-      );
-    };
-    const scheduleFlush = () => {
-      if (pending) return;
-      pending = true;
-      // Cap App-wide rerenders at ~30fps instead of repainting for each provider token.
-      flushTimer = window.setTimeout(() => {
-        flushTimer = 0;
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          pending = false;
-          onText(answer);
-        });
-      }, 16);
+      if (parsed?.event_type === 'step.delta' && parsed?.delta?.type === 'text') return String(parsed.delta.text || '');
+      if (parsed?.event_type === 'interaction.completed' || parsed?.event_type === 'interaction.created' || parsed?.event_type === 'interaction.status_update') return '';
+      const parts = parsed?.candidates?.[0]?.content?.parts;
+      if (Array.isArray(parts)) return parts.filter((part: any) => typeof part?.text === 'string' && part.thought !== true).map((part: any) => part.text).join('');
+      return String(parsed.response ?? parsed.delta ?? parsed.token ?? parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? parsed.choices?.[0]?.text ?? '');
     };
     const consumeEvent = (event: string) => {
-      const data = event.split(/\r?\n/)
-        .filter(line => line.startsWith('data:'))
-        .map(line => line.slice(5).replace(/^ /, ''))
-        .join('\n')
-        .trim();
+      const data = event.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, '')).join('\n').trim();
       if (!data || data === '[DONE]') return;
       const piece = extractChunk(data);
-      if (piece) {
-        answer += piece;
-        scheduleFlush();
-      }
+      if (piece) { answer += piece; scheduleReveal(); }
     };
     try {
       while (true) {
@@ -2813,25 +2783,17 @@ export default function App() {
       }
       buffer += decoder.decode();
       if (buffer.trim()) consumeEvent(buffer);
-      if (flushTimer) window.clearTimeout(flushTimer);
-      if (raf) cancelAnimationFrame(raf);
-      pending = false;
-      if (answer) onText(answer);
       if (!answer) throw new Error('StudyMate AI returned an empty streamed response. Please try again.');
+      await finishReveal();
       return { answer };
     } catch (error) {
-      if (flushTimer) window.clearTimeout(flushTimer);
-      if (raf) cancelAnimationFrame(raf);
-      pending = false;
-      if (answer) onText(answer);
+      await finishReveal();
       throw error;
     } finally {
-      if (flushTimer) window.clearTimeout(flushTimer);
-      if (raf) cancelAnimationFrame(raf);
+      if (revealTimer) window.clearTimeout(revealTimer);
       reader.releaseLock();
     }
   }
-
   function toggleAiVoiceTyping() {
     if (aiVoiceListening) {
       try { speechRecognitionRef.current?.stop?.(); } catch { /* Recognition may already have ended. */ }
