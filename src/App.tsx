@@ -4192,7 +4192,7 @@ export default function App() {
                   aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
                   title="Drag to move · tap to chat"
                   >
-                  <MessageCircle size={25} strokeWidth={2.1} aria-hidden="true" />
+                  <span className="sm-ai-launcher-core" aria-hidden="true"><Sparkles size={24} strokeWidth={1.7} /></span>
                 </button>
 {aiChatBubbleOpen && (
               <>

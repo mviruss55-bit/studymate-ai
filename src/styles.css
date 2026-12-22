@@ -8837,3 +8837,19 @@ html, body {
 @media (prefers-reduced-transparency:reduce) {
   .floating-ai-chat-header,.floating-ai-chat-composer { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 }
+
+/* Sculpted 3D gem at the centre of the draggable AI launcher. */
+.sm-ai-launcher-core {
+  position:relative; display:grid; place-items:center; width:43px; height:43px;
+  border-radius:15px; color:#fff;
+  background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.95),rgba(255,255,255,.22) 16%,transparent 32%),
+    radial-gradient(circle at 35% 25%,#b6f2ff 0,#9c8cff 32%,#6456d9 62%,#25235f 100%);
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:inset 3px 3px 9px rgba(255,255,255,.45),inset -6px -7px 12px rgba(8,9,40,.52),0 3px 12px rgba(10,12,52,.4);
+  transform:translateZ(0) rotate(-7deg);
+}
+.sm-ai-launcher-core::after {
+  content:""; position:absolute; inset:3px 5px auto; height:35%; border-radius:50%;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),transparent); filter:blur(3px); pointer-events:none;
+}
+.sm-ai-launcher-core svg { filter:drop-shadow(0 2px 3px rgba(10,10,40,.65)); }
