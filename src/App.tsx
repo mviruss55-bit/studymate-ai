@@ -769,7 +769,7 @@ export default function App() {
       const detectedWeekLabel = detectWeekLabel(selectedFile.name, extractedText);
       const detectedDeadlines = detectedMaterialType === 'Assignment brief'
         ? detectAssignmentDeadlines(extractedText).map(item =>
-            item.label === 'Assignment' && detectedAssignmentKind !== 'Assignment'
+            item.label === 'Assignment' && detectedAssignmentKind && detectedAssignmentKind !== 'Assignment'
               ? { ...item, label: detectedAssignmentKind === 'Written report' ? 'Written Report' : detectedAssignmentKind }
               : item
           ).sort((a, b) => {
