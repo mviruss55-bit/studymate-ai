@@ -3112,14 +3112,14 @@ export default function App() {
 
   function requestedAiExportFormats(question: string): AiChatExportFormat[] {
     const q = question.toLowerCase();
-    // A request for assignment help is not automatically a request for a file.
-    // Only create the specific file formats the student explicitly asks for.
-    const asksForFile = /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into)\b/.test(q);
+    // Ordinary help with an assignment or report must never create unsolicited files.
+    // A clear file request and a named format are both required.
+    const asksForFile = /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into|can you|could you|i need|i want|i'd like|please)\b/.test(q);
     if (!asksForFile) return [];
     const formats: AiChatExportFormat[] = [];
-    if (/\b(word|docx|word document|word file)\b/.test(q)) formats.push('docx');
+    if (/\b(word|docx|document|word document|word file)\b/.test(q)) formats.push('docx');
     if (/\b(pdf|portable document format)\b/.test(q)) formats.push('pdf');
-    if (/\b(pptx?|powerpoint|slide deck|presentation file)\b/.test(q)) formats.push('pptx');
+    if (/\b(pptx?|powerpoint|slide deck|presentation)\b/.test(q)) formats.push('pptx');
     return Array.from(new Set(formats));
   }
 
@@ -3314,9 +3314,11 @@ export default function App() {
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
+    const recentConversationText = previousMessages.slice(-8).map(message => message.content || '').join(' ');
+    const courseRequestContext = (question + ' ' + recentConversationText).toUpperCase();
     const requestedCourse = courses.find(course => {
       const code = String(course.course_code || '').split('-')[0].trim();
-      return code.length >= 4 && question.toUpperCase().includes(code.toUpperCase());
+      return code.length >= 4 && courseRequestContext.includes(code.toUpperCase());
     });
     // Prefer an explicitly named course (for example ENG101), then the active
     // workspace course, Study Room selection, and available courses.
