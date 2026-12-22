@@ -3034,7 +3034,7 @@ export default function App() {
                                 </div>
                               ) : section.content ? (
                                 <div className="master-notes-topic-blocks">
-                                  <h3>Learning topics</h3>
+                                  <h3>Lecturer content</h3>
                                   {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{cleanMasterNoteText(paragraph.trim())}</p> : null)}
                                 </div>
                               ) : null}
@@ -3042,7 +3042,8 @@ export default function App() {
                                 <details className="master-notes-original-source">
                                   <summary>View original extracted source text</summary>
                                   {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
-                                      )}
+                                </details>
+                              )}
                               {section.keyPoints?.length > 0 && (
                                 <div className="master-notes-key-ideas">
                                   <h3>Key ideas from this material</h3>
@@ -3058,7 +3059,6 @@ export default function App() {
                             </div>
                           </section>
                         ))}
-                        </details>
                         <footer className="master-notes-document-footer">End of course study document · Prepared from uploaded learning materials. Check original lecturer sources for complete detail.</footer>
                       </article>
                     ) : (
