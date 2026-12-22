@@ -4940,8 +4940,8 @@ body.dark {
   .content { padding-bottom:calc(28px + env(safe-area-inset-bottom,0px)); }
 }
 @media (max-width:380px) {
-  .mobile-nav { left:8px;right:8px;min-height:61px;padding:6px; }
-  .mobile-nav .nav-glider { top:6px;bottom:6px;left:6px;width:calc((100% - 18px) / 5); }
+  .mobile-nav { left:8px;right:8px;min-height:61px;padding:7px; }
+  .mobile-nav .nav-glider { top:7px;bottom:7px;left:7px;width:calc((100% - 22px) / 5); }
   .mobile-nav button small { font-size:8px; }
 }
 .dark .mobile-nav {
