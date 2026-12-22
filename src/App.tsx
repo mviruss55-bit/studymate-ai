@@ -2591,11 +2591,16 @@ export default function App() {
     [studyRoomNotes, selectedStudyCourseId]
   );
 
+  const assignmentPageCourse = courses.find(course =>
+    course.id === (selectedAssignment?.course_id || assignmentCourseFilter)
+  ) || null;
   const pageCourse = page === 'Course Workspace'
     ? selectedCourse
     : page === 'Study Room'
       ? selectedStudyCourse
-      : null;
+      : page === 'Assignments'
+        ? assignmentPageCourse
+        : null;
   const explicitAiChatCourse = aiChatContextCourseId
     ? courses.find(course => course.id === aiChatContextCourseId) || null
     : null;
@@ -5195,14 +5200,12 @@ export default function App() {
                   if (suppressAiBubbleClick.current) { suppressAiBubbleClick.current = false; return; }
 
                   const pageCourseContext = page === 'Course Workspace'
-
                     ? selectedCourse
-
                     : page === 'Study Room'
-
                       ? selectedStudyCourse
-
-                      : null;
+                      : page === 'Assignments'
+                        ? assignmentPageCourse
+                        : null;
 
                   if (pageCourseContext?.id) {
 
