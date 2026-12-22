@@ -3528,14 +3528,14 @@ export default function App() {
     setAiChatError('');
     if (!alreadyQueued) {
       setAiChatMessages(current => [...current, {
-        role: 'user',
+        role: 'user' as const,
         content: question,
         attachments: attachmentPreviews
       }].slice(-120));
     }
     setAiChatLoading(true);
     try {
-      setAiChatMessages(current => [...current, { role: 'assistant', content: '', exportFormats }].slice(-120));
+      setAiChatMessages(current => [...current, { role: 'assistant' as const, content: '', exportFormats }].slice(-120));
       const data = await streamAiChatReply({
         action: 'chat',
         courseTitle: isQuickGreeting ? '' : (chatCourse?.title || ''),
