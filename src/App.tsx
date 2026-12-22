@@ -3688,7 +3688,7 @@ export default function App() {
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
-                    <p className="floating-ai-chat-welcome">Welcome back! 👋 I’m here to help you learn. Ask me about your notes, assignments, concepts or anything you’re working through.</p>
+                    <p className="floating-ai-chat-welcome">Hey there! 👋 Good to see you. I’m here whenever you need a hand — whether it’s study-related or something else. What’s on your mind?</p>
                   )}
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role}`} key={index}>
@@ -3814,7 +3814,8 @@ export default function App() {
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
+      <nav className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}`} aria-label="Main navigation" data-glass-version="2">
+        <span className="nav-glider" aria-hidden="true" />
         {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
           <button
             key={item.name}
