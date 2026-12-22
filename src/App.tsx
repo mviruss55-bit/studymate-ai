@@ -107,7 +107,8 @@ function looksLikeTeachingMaterial(title = '', text = ''): boolean {
   const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const sample = String(text || '').slice(0, 16000);
   const content = sample.toLowerCase();
-  if (/\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?|presentation)\b/.test(name)) return true;
+  const explicitAssessmentTitle = /\b(assignment|assessment|coursework|submission|quiz|test paper|exam)\b/.test(name);
+  if (!explicitAssessmentTitle && /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?)\b/.test(name)) return true;
   if (/degree level course notes|detailed lecture notes|how to use these notes|notes\s+by:|lecture objectives|learning outcomes/.test(content.slice(0, 7000))) return true;
   const questionAnswerPairs = (sample.match(/(?:^|\n)\s*q\s*:/gi) || []).length;
   const structuredHeadings = sample.split(/\n+/).filter(line => {
@@ -125,7 +126,7 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
   const rawText = String(text || '');
   const content = rawText.slice(0, 16000).toLowerCase();
   // Explicit assessment names always win; generic assessment language inside teaching notes does not.
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form/.test(name)) return true;
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|quiz|test paper|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form/.test(name)) return true;
   if (looksLikeTeachingMaterial(title, rawText)) return false;
   if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
   const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
