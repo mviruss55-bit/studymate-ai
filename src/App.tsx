@@ -862,19 +862,23 @@ export default function App() {
     setUploadingFile(true);
     setUploadMessage('');
     let completed = 0;
+    const failedFiles: string[] = [];
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
         setProcessingStep(files.length > 1
           ? `Processing document ${index + 1} of ${files.length}: ${file.name}`
           : 'Preparing your document…');
-        await uploadSingleLibraryFile(file);
-        completed += 1;
+        const succeeded = await uploadSingleLibraryFile(file);
+        if (succeeded) completed += 1;
+        else failedFiles.push(file.name);
       }
       setSelectedFile(null);
-      setUploadMessage(files.length > 1
-        ? `Finished processing ${completed} of ${files.length} selected documents. Review any individual warnings above and check the Lecture Library for the saved files.`
-        : 'Document processing finished. Check the Lecture Library for the saved file.');
+      setUploadMessage(failedFiles.length
+        ? `Processed ${completed} of ${files.length} documents. Needs attention: ${failedFiles.join(', ')}. Check the messages and retry those files.`
+        : files.length > 1
+          ? `Successfully processed all ${completed} selected documents. Check the Lecture Library for the saved files.`
+          : 'Document processing finished. Check the Lecture Library for the saved file.');
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
     } finally {
       setUploadingFile(false);
@@ -882,10 +886,10 @@ export default function App() {
     }
   }
 
-  async function uploadSingleLibraryFile(file: File) {
-    if (!supabase || !userId) return;
+  async function uploadSingleLibraryFile(file: File): Promise<boolean> {
+    if (!supabase || !userId) return false;
     const extension = file.name.split('.').pop()?.toLowerCase();
-    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return; }
+    if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) { setUploadMessage('Please choose a PDF, DOCX, PPTX or TXT document.'); return false; }
     const supportedMimeTypes: Record<string, string> = {
       pdf: 'application/pdf',
       docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -893,7 +897,7 @@ export default function App() {
       txt: 'text/plain'
     };
     const uploadMimeType = supportedMimeTypes[extension || ''] || 'application/octet-stream';
-    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return; }
+    if (file.size > 25 * 1024 * 1024) { setUploadMessage('This file is larger than 25 MB. Please choose a smaller file.'); return false; }
 
     setProcessingStep('Reading the document to identify its course, type and important dates…');
     setUploadMessage('');
@@ -912,7 +916,7 @@ export default function App() {
         setUploadMessage(courseMatch.ambiguous
           ? 'I found more than one possible course. Please choose the correct course below, then upload again.'
           : 'I could not confidently identify the course. Please choose the correct course below, then upload again.');
-        return;
+        return false;
       }
       const course = matchedCourse;
       const documentTitle = file.name.replace(/\.[^.]+$/, '');
@@ -943,7 +947,7 @@ export default function App() {
         if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
         setUploadMessage('This document is already saved in ' + course.title + '. I also checked its assignment and Master Notes organisation.');
         setSyncRevision(value => value + 1);
-        return;
+        return true;
       }
 
       setProcessingStep('Uploading your document securely…');
@@ -1059,12 +1063,14 @@ export default function App() {
         (detectedMaterialType === 'Assignment brief' ? (detectedDeadlines.length > 1 ? ' and separate assignment deadlines. Please verify each date.' : detectedDueAt ? ' and assignment deadline. Please verify the date.' : '. No clear deadline was found, so please add it.') : '.') +
          (shouldAddToMasterNotes ? ' Master Notes have also been updated.' : ' This document was kept out of Master Notes and organised separately.'));
       setSyncRevision(value => value + 1);
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : (typeof error === 'object' && error && 'message' in error ? String((error as any).message) : JSON.stringify(error) || 'Document processing failed.');
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
       if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
       setUploadMessage('Automatic organisation needs attention: ' + errorMessage);
       setSyncRevision(value => value + 1);
+      return false;
     } finally {
       setProcessingStep('');
     }
