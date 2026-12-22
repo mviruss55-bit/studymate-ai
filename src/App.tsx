@@ -1391,6 +1391,54 @@ export default function App() {
     };
   }, []);
 
+  // Treat the immersive AI sheet like a native full-screen app on iOS.
+  // Freeze the document behind it so focusing the composer never scrolls Home.
+  useEffect(() => {
+    if (!aiChatBubbleOpen) return;
+    const body = document.body;
+    const root = document.documentElement;
+    const savedScrollY = window.scrollY || root.scrollTop || 0;
+    const previous = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+      rootOverflow: root.style.overflow,
+      overscroll: root.style.overscrollBehavior
+    };
+    root.classList.add('studymate-chat-open');
+    root.style.overflow = 'hidden';
+    root.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${savedScrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    const stopBackgroundTouch = (event: TouchEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('.floating-ai-chat-messages')) return;
+      if (target instanceof Element && target.closest('.floating-ai-chat-composer')) return;
+      event.preventDefault();
+    };
+    document.addEventListener('touchmove', stopBackgroundTouch, { passive: false });
+    return () => {
+      document.removeEventListener('touchmove', stopBackgroundTouch);
+      root.classList.remove('studymate-chat-open');
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.left = previous.left;
+      body.style.right = previous.right;
+      body.style.width = previous.width;
+      body.style.overflow = previous.overflow;
+      root.style.overflow = previous.rootOverflow;
+      root.style.overscrollBehavior = previous.overscroll;
+      window.scrollTo(0, savedScrollY);
+    };
+  }, [aiChatBubbleOpen]);
+
   // Track the actually visible viewport so the chat composer stays above
   // the iOS/Android on-screen keyboard, including browser chrome changes.
   useEffect(() => {
@@ -4228,7 +4276,7 @@ export default function App() {
               >
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-brand"><span className="sm-ai-3d-orb sm-ai-3d-orb--small"><Sparkles size={18} /></span><span>StudyMate AI</span></div>
+                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><Sparkles size={23} strokeWidth={1.8} /></div>
                   <span className="sm-ai-header-course">{selectedStudyCourse?.title || selectedCourse?.title || 'Your study companion'}</span>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
