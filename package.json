@@ -11,6 +11,7 @@
     "preview:workers": "npm run build && wrangler dev"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@supabase/supabase-js": "^2.89.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

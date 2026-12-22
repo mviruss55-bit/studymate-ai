@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import OAuthConsent from './OAuthConsent';
 import './styles.css';
+import './workspace-ui.css';
 
 const isOAuthConsent = window.location.pathname.replace(/\/+$/, '') === '/oauth/consent';
 

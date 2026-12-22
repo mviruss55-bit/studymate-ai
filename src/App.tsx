@@ -1,5 +1,8 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Menu } from '@base-ui/react/menu';
+import GlassSelect from './components/ui/liquid-select';
+import LiquidGlassTabBar from './components/ui/liquid-glass-notched-dock';
 import { createPortal } from 'react-dom';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -7,10 +10,10 @@ import * as mammoth from 'mammoth';
 import JSZip from 'jszip';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
-  Home, Library, LogIn, Moon, Plus, Search,
-  Settings, Sparkles, Sun, WifiOff, ChevronLeft,
+  Home, Library, LogIn, Plus, Search,
+  Settings, Sparkles, WifiOff, ChevronLeft, Ellipsis,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, LayoutGrid, Table2
 } from 'lucide-react';
 
 import { supabase } from './supabase';
@@ -38,14 +41,19 @@ type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
 
 const nav = [
   { name: 'Home' as Page, icon: Home },
-  { name: 'My Courses' as Page, icon: GraduationCap },
+  { name: 'My Courses' as Page, label: 'Courses', icon: GraduationCap },
   { name: 'Assignments' as Page, icon: CalendarDays },
-  { name: 'Lecture Library' as Page, icon: Library },
-  { name: 'Study Room' as Page, icon: Sparkles },
+  { name: 'Lecture Library' as Page, label: 'Library', icon: Library },
+  { name: 'Study Room' as Page, label: 'Study', icon: Sparkles },
   { name: 'Settings' as Page, icon: Settings }
 ];
 
-const mobileNav = nav.slice(0, 5);
+const homeShortcuts = [
+  { title: 'My Courses', description: 'Open a course workspace', page: 'My Courses', icon: GraduationCap },
+  { title: 'Master Notes', description: 'Read notes by course', page: 'My Courses', icon: NotebookPen },
+  { title: 'Lecture Library', description: 'Find slides and readings', page: 'Lecture Library', icon: Library },
+  { title: 'Study Room', description: 'Revise with your course notes', page: 'Study Room', icon: Sparkles },
+] satisfies { title: string; description: string; page: Page; icon: typeof GraduationCap }[];
 
 type StudyTopicBlock = { title: string; paragraphs: string[] };
 type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; structureVersion?: number; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
@@ -572,24 +580,6 @@ function isValidPage(value: unknown): value is Page {
 
 export default function App() {
   const [page, setPage] = useState<Page>('Home');
-  const [dark, setDark] = useState(() => {
-    try {
-      return window.localStorage.getItem('studymate-theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
-
-  // Keep the student's appearance preference across refreshes without making
-  // storage availability a requirement for the app to load.
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('studymate-theme', dark ? 'dark' : 'light');
-    } catch {
-      // Private browsing or storage restrictions should not break the workspace.
-    }
-  }, [dark]);
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -602,8 +592,13 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
   const [authNotification, setAuthNotification] = useState(false);
   const [userEmail, setUserEmail] = useState('');
-  const [profileOpen, setProfileOpen] = useState(false);
-  const profileAreaRef = useRef<HTMLDivElement | null>(null);
+  const [actionsPortal, setActionsPortal] = useState<HTMLElement | null>(null);
+  const actionsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const attachActionsTrigger = useCallback((element: HTMLButtonElement | null) => {
+    actionsTriggerRef.current = element;
+    if (element) setActionsPortal(element.closest<HTMLElement>('.workspace-ui'));
+  }, []);
+  const managerEmailRef = useRef<HTMLInputElement>(null);
   const [profileName, setProfileName] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
@@ -957,7 +952,9 @@ export default function App() {
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
-  const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
+  const [assignmentCourseFilter, setAssignmentCourseFilter] = useState('');
+  const [assignmentStatusFilter, setAssignmentStatusFilter] = useState('all');
+  const [assignmentTypeFilter, setAssignmentTypeFilter] = useState('all');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
   const courseWorkspaceRef = useRef<HTMLElement | null>(null);
@@ -1009,7 +1006,9 @@ export default function App() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
-  const [libraryFolderFilter, setLibraryFolderFilter] = useState<'all' | 'notes' | 'assessments' | 'readings'>('all');
+  const [libraryCourseFilter, setLibraryCourseFilter] = useState('');
+  const [libraryView, setLibraryView] = useState<'grid' | 'table'>('grid');
+  const [libraryFolderFilter, setLibraryFolderFilter] = useState('all');
   const [processingStep, setProcessingStep] = useState('');
 
   const activeNavPage: Page = page === 'Course Workspace' ? 'My Courses' : page;
@@ -1132,7 +1131,6 @@ export default function App() {
         setSession(!!currentSession);
         setUserId(currentSession?.user.id ?? null);
         setUserEmail(currentSession?.user.email ?? '');
-        setProfileOpen(false);
         setAuthReady(true);
       }
     );
@@ -1194,27 +1192,23 @@ export default function App() {
   }, [uploadRecoveryReady, selectedFiles, courses.length, uploadingFile]);
 
 
-  // Close the profile menu when the user taps outside it or presses Escape.
   useEffect(() => {
-    if (!profileOpen) return;
-
-    const handleOutsidePress = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && !profileAreaRef.current?.contains(target)) {
-        setProfileOpen(false);
+    if (!managerSignInOpen) return;
+    const frame = requestAnimationFrame(() => managerEmailRef.current?.focus());
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setManagerSignInOpen(false);
+        setMessage('');
       }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setProfileOpen(false);
-    };
+    }
 
-    document.addEventListener('pointerdown', handleOutsidePress);
     document.addEventListener('keydown', handleEscape);
     return () => {
-      document.removeEventListener('pointerdown', handleOutsidePress);
+      cancelAnimationFrame(frame);
       document.removeEventListener('keydown', handleEscape);
+      actionsTriggerRef.current?.focus();
     };
-  }, [profileOpen]);
+  }, [managerSignInOpen]);
 
   // Dismiss the iOS-style confirmation notification automatically.
   useEffect(() => {
@@ -1895,24 +1889,28 @@ export default function App() {
   }, [authReady, userId, page, syncRevision]);
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
-  const filteredLibraryMaterials = libraryMaterials.filter((item: any) => {
-    const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
-    const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
-    return libraryFolderFilter === 'all' ||
-      (libraryFolderFilter === 'notes' && isNotes) ||
-      (libraryFolderFilter === 'assessments' && isAssessment) ||
-      (libraryFolderFilter === 'readings' && !isNotes && !isAssessment);
-  }).filter((item: any) => {
-    const term = librarySearch.trim().toLowerCase();
-    return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text].some(value => String(value || '').toLowerCase().includes(term));
+  const librarySearchTerm = librarySearch.trim().toLowerCase();
+  const filteredLibraryMaterials = libraryMaterials.filter(item => {
+    if (libraryCourseFilter && item.course_id !== libraryCourseFilter) return false;
+    if (libraryFolderFilter !== 'all') {
+      const type = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')
+        ? 'assessments'
+        : isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') ? 'notes' : 'readings';
+      if (type !== libraryFolderFilter) return false;
+    }
+    return !librarySearchTerm || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text]
+      .some(value => String(value || '').toLowerCase().includes(librarySearchTerm));
   });
-  const libraryCourseGroups = Array.from(filteredLibraryMaterials.reduce((groups: Map<string, any[]>, item: any) => {
-    const courseName = item.courses?.title ? item.courses.title + (item.courses.course_code ? ' · ' + item.courses.course_code : '') : 'Unassigned course';
-    const group = groups.get(courseName) || [];
-    group.push(item);
-    groups.set(courseName, group);
-    return groups;
-  }, new Map<string, any[]>()).entries()).sort((a, b) => compareStudyOrder(a[0], b[0]));
+  const libraryDocuments = page === 'Lecture Library' ? filteredLibraryMaterials.map(item => ({
+    item,
+    type: String(item.title || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase() || item.material_type || 'Document',
+    week: item.week_label || detectWeekLabel(item.title || '', item.content_text || ''),
+  })).sort((a, b) =>
+    studyCollator.compare(a.item.courses?.title || '', b.item.courses?.title || '') ||
+    Number(!a.week) - Number(!b.week) ||
+    compareStudyOrder(a.week, b.week) ||
+    studyCollator.compare(a.item.title || '', b.item.title || '')
+  ) : [];
   const selectedStudyCourse = courses.find(course => course.id === selectedStudyCourseId) || null;
   const masterSlideChapters = Array.isArray(masterNotes?.body?.aiStudyGuide?.chapters) && masterNotes.body.aiStudyGuide.chapters.length
     ? masterNotes.body.aiStudyGuide.chapters
@@ -2416,7 +2414,31 @@ export default function App() {
     due.setHours(0, 0, 0, 0);
     return Number.isFinite(due.getTime()) && due < reminderToday;
   }).sort((a, b) => new Date(b.due_at as string).getTime() - new Date(a.due_at as string).getTime());
-  const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : [];
+  const activeReminderView = reminderView ?? (upcomingReminders.length || !overdueReminders.length ? 'upcoming' : 'overdue');
+  const visibleReminders = activeReminderView === 'upcoming' ? upcomingReminders : overdueReminders;
+  const todayLabel = reminderToday.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const matchingAssignments = page === 'Assignments' ? sortAssignmentsByDeadline(allAssignments.filter(item => {
+    if (assignmentCourseFilter && item.course_id !== assignmentCourseFilter) return false;
+    if (assignmentTypeFilter !== 'all' && detectAssignmentKind(item.title, item.description) !== assignmentTypeFilter) return false;
+    const status = assignmentDeadlineState(item.due_at, item.status);
+    return assignmentStatusFilter === 'all' || assignmentStatusFilter === status ||
+      (assignmentStatusFilter === 'Upcoming' && status === 'Due today');
+  })) : [];
+  const assignmentFiltersActive = Boolean(assignmentCourseFilter || assignmentStatusFilter !== 'all' || assignmentTypeFilter !== 'all');
+  const libraryFiltersActive = Boolean(libraryCourseFilter || libraryFolderFilter !== 'all' || librarySearch);
+
+  function clearAssignmentFilters() {
+    setAssignmentCourseFilter('');
+    setAssignmentStatusFilter('all');
+    setAssignmentTypeFilter('all');
+  }
+
+  function clearLibraryFilters() {
+    setLibraryCourseFilter('');
+    setLibraryFolderFilter('all');
+    setLibrarySearch('');
+  }
 
   if (!authReady) {
     return (
@@ -2431,208 +2453,151 @@ export default function App() {
   }
 
   return (
-    <div className={dark ? 'app dark' : 'app'}>
+    <div className="app workspace-ui">
 
-      {/* DESKTOP SIDEBAR */}
-      <aside className="sidebar">
-
-        <div className="brand">
-          <div className="brandmark"><GraduationCap /></div>
-          <div>
-            <b>StudyMate AI</b>
-            <small>Your learning space</small>
+      <main className="main" inert={managerSignInOpen}>
+        <header className="workspace-topbar">
+          <div className="workspace-topbar-inner">
+            <div className="workspace-brand">
+              <span className="brandmark"><GraduationCap aria-hidden="true" /></span>
+              <span>StudyMate AI</span>
+            </div>
+            <LiquidGlassTabBar
+              className="workspace-dock"
+              label="Main navigation"
+              theme="light"
+              activeId={activeNavPage}
+              items={nav.filter(item => item.name !== 'Settings' || isManager).map(item => ({
+                id: item.name,
+                label: item.label ?? item.name,
+                accessibleLabel: item.name,
+                icon: <item.icon />,
+              }))}
+              notchDepth={0.8}
+              glass={{ blur: 9, opacity: .38, distortion: 20, tint: 'var(--work-dock-tint)' }}
+              onNavigate={item => { if (isValidPage(item.id)) navigate(item.id); }}
+            />
+            <Menu.Root modal={false}>
+              <Menu.Trigger className="workspace-actions-trigger" ref={attachActionsTrigger}>
+                {refreshing ? <RefreshCw size={19} className="spin" aria-hidden="true" /> : <Ellipsis size={21} aria-hidden="true" />}
+                <span>Actions</span>
+              </Menu.Trigger>
+              <Menu.Portal container={actionsPortal}>
+                <Menu.Positioner className="workspace-actions-positioner" align="end" sideOffset={8} collisionPadding={12}>
+                  <Menu.Popup className="workspace-glass-select-menu workspace-actions-menu">
+                    <Menu.Item className="workspace-action-item" disabled={refreshing} onClick={() => void refreshWorkspace()}>
+                      <RefreshCw size={18} aria-hidden="true" />
+                      <span>{refreshing ? 'Refreshing workspace…' : 'Refresh workspace'}</span>
+                    </Menu.Item>
+                    {isManager ? (
+                      <>
+                        <Menu.Item className="workspace-action-item" onClick={() => { setProfileMessage(''); navigate('Settings'); }}>
+                          <UserRound size={18} aria-hidden="true" /> Profile & settings
+                        </Menu.Item>
+                        <Menu.Item className="workspace-action-item" onClick={() => void signOut()}>
+                          <LogOut size={18} aria-hidden="true" /> Sign out
+                        </Menu.Item>
+                      </>
+                    ) : (
+                      <Menu.Item className="workspace-action-item" onClick={() => {
+                        if (session) void signOut();
+                        setEmail('');
+                        setPassword('');
+                        setMessage('');
+                        setManagerSignInOpen(true);
+                      }}>
+                        <LogIn size={18} aria-hidden="true" /> Manager sign in
+                      </Menu.Item>
+                    )}
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
           </div>
-        </div>
-
-        <div className="navlabel">WORKSPACE</div>
-
-        {nav.filter(item => item.name !== 'Settings' || isManager).map(item => (
-          <button
-            key={item.name}
-            className={activeNavPage === item.name ? 'navitem active' : 'navitem'}
-            onClick={() => navigate(item.name)}
-            aria-current={activeNavPage === item.name ? 'page' : undefined}
-          >
-            <item.icon size={18} />
-            {item.name}
-          </button>
-        ))}
-
-        <div className="sidebottom">
-          <span className="statusdot" />
-          {isManager ? 'Manager access active' : 'Shared classroom access'}
-          <small>Your personal learning workspace</small>
-        </div>
-
-      </aside>
-
-      {/* MAIN */}
-      <main className="main">
-
-        <header>
-          <div className="mobilebrand">
-            <GraduationCap /> StudyMate AI
-          </div>
-
-          <div className="search">
-            <Search size={17} />
-            <span>Search courses, notes and materials</span>
-          </div>
-
-          <button
-            className="iconbtn"
-            type="button"
-            onClick={refreshWorkspace}
-            disabled={refreshing}
-            aria-label={refreshing ? 'Refreshing workspace' : 'Refresh workspace'}
-            title="Refresh, repair assignment records and clean Master Notes"
-          >
-            <RefreshCw className={refreshing ? 'spin' : ''} />
-          </button>
-
-          <button
-            className="iconbtn"
-            onClick={() => setDark(!dark)}
-            aria-label="Toggle theme"
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
-
-          {isManager ? (
-          <div className="profile-area" ref={profileAreaRef}>
-            <button
-              className="profile"
-              type="button"
-              onClick={() => setProfileOpen(open => !open)}
-              aria-label="Open profile menu"
-              aria-haspopup="menu"
-              aria-expanded={profileOpen}
-              title="My profile"
-            >
-              {(profileName || userEmail || 'S').charAt(0).toUpperCase()}
-            </button>
-            {profileOpen && (
-              <div className="profile-menu" role="menu">
-                <div className="profile-menu-heading">
-                  <span className="profile-menu-avatar">{(profileName || userEmail || 'S').charAt(0).toUpperCase()}</span>
-                  <span><strong>{profileName || 'Student account'}</strong><small>{userEmail}</small></span>
-                </div>
-                <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); setProfileMessage(''); navigate('Settings'); }}>
-                  <UserRound size={16} /> My profile & settings
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setProfileOpen(false); signOut(); }}>
-                  <LogOut size={16} /> Sign out
-                </button>
-              </div>
-            )}
-          </div>
-          ) : (
-            <button className="manager-signin-trigger" type="button" onClick={() => { if (session) void signOut(); setEmail(''); setPassword(''); setMessage(''); setManagerSignInOpen(true); }} aria-label="Manager sign in" title="Manager sign in">
-              <LogIn size={17} /><span>Manager sign in</span>
-            </button>
-          )}
         </header>
 
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
           <div className="page-motion">
             {refreshMessage && <p className="workspace-refresh-message" role="status">{refreshMessage}</p>}
 
-            <div className="eyebrow">STUDY SMARTER</div>
+            {page !== 'Home' && (
+              <div className="workspace-page-heading">
+                <h1>{page === 'Course Workspace' ? selectedCourse?.title ?? 'Course Workspace' : page}</h1>
+                {page === 'Course Workspace' && selectedCourse?.course_code && <p>{selectedCourse.course_code}</p>}
+              </div>
+            )}
 
-            <h1>
-              {page === 'Home'
-                ? 'Your learning, in one place'
-                : page === 'Course Workspace'
-                ? selectedCourse?.title ?? 'Course Workspace'
-                : page}
-            </h1>
-
-            <p className="sub">
-              {page === 'Home'
-                ? 'A calmer, more organised way to stay on top of your studies.'
-                : page === 'Course Workspace'
-                ? selectedCourse?.course_code ?? 'Your individual course workspace.'
-                : 'Your StudyMate workspace.'}
-            </p>
-
-            {/* AUTHENTICATION IS SHOWN ON ITS OWN SCREEN BEFORE THE APP */}
-
-            {/* HOME */}
             {page === 'Home' && (
-              <>
-                <section className={`reminders-panel home-deadline-reminders${reminderView ? ' expanded' : ''}`} aria-label="Home page assignment and exam reminders">
-                  <div className="reminders-panel-toggle">
-                    <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
-                    <span className="reminders-panel-heading">
-                      <strong>Deadline reminders</strong>
-                      <small>Assignments, reports, presentations and exams · upcoming deadlines shown 15 days ahead</small>
-                    </span>
+              <div className="workspace-dashboard">
+                <div className="workspace-welcome">
+                  <div>
+                    <h1>Your study space</h1>
+                    <p>Courses, deadlines and revision in one place.</p>
                   </div>
-                  {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
-                  {workspaceError && <p className="reminders-status reminders-status-error" role="status">Reminders could not load: {workspaceError}</p>}
-                  <div className="reminders-category-actions">
-                    <button type="button" className={`reminders-category-button${reminderView === 'upcoming' ? ' active' : ''}`} aria-expanded={reminderView === 'upcoming'} onClick={() => setReminderView(current => current === 'upcoming' ? null : 'upcoming')}>
-                      <span>Upcoming</span><b>{upcomingReminders.length}</b>
-                    </button>
-                    <button type="button" className={`reminders-category-button overdue${reminderView === 'overdue' ? ' active' : ''}`} aria-expanded={reminderView === 'overdue'} onClick={() => setReminderView(current => current === 'overdue' ? null : 'overdue')}>
-                      <span>Overdue</span><b>{overdueReminders.length}</b>
-                    </button>
-                  </div>
-                  {reminderView && (
-                    <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : 'Past due dates'}</div>
-                      {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due in the next 15 days.' : 'There are no overdue assessments.'}</p>
-                      ) : visibleReminders.map(item => (
-                        <div className="reminder-detail-item" key={item.id}>
-                          <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
-                          <div className="reminder-detail-copy">
-                            <strong>{item.title}</strong>
-                            <small>{item.courses?.title || 'Course'} · {detectAssignmentKind(item.title || '', item.description || '')}</small>
-                          </div>
-                          <span className="reminder-detail-date">{formatDate(item.due_at)}</span>
-                        </div>
-                      ))}
+                  <span className="workspace-today">{todayLabel}</span>
+                </div>
+
+                <section className="workspace-deadlines" aria-labelledby="home-deadline-heading">
+                  <div className="workspace-deadline-heading">
+                    <span className="workspace-section-icon"><AlarmClock size={23} aria-hidden="true" /></span>
+                    <div>
+                      <h2 id="home-deadline-heading">Deadlines</h2>
+                      <p>Upcoming deadlines cover the next 15 days.</p>
                     </div>
-                  )}
+                  </div>
+                  <div className="workspace-deadline-filter" role="group" aria-label="Deadline status">
+                    <button type="button" aria-pressed={activeReminderView === 'upcoming'} onClick={() => setReminderView('upcoming')}>
+                      Upcoming <span>{upcomingReminders.length}</span>
+                    </button>
+                    <button type="button" aria-pressed={activeReminderView === 'overdue'} onClick={() => setReminderView('overdue')}>
+                      Overdue <span>{overdueReminders.length}</span>
+                    </button>
+                  </div>
+                  <div className="workspace-deadline-body" aria-live="polite" aria-busy={workspaceLoading}>
+                    {workspaceLoading ? (
+                      <p className="workspace-deadline-message">Checking your deadlines…</p>
+                    ) : workspaceError ? (
+                      <p className="workspace-deadline-message">Reminders could not load: {workspaceError}</p>
+                    ) : visibleReminders.length ? (
+                      <ul className="workspace-deadline-list">
+                        {visibleReminders.slice(0, 3).map(item => (
+                          <li key={item.id}>
+                            <button type="button" className="workspace-deadline-row" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
+                              <span className="workspace-deadline-copy">
+                                <strong>{item.title}</strong>
+                                <small>{item.courses?.title || 'Course'}</small>
+                              </span>
+                              <span className={activeReminderView === 'overdue' ? 'workspace-due-date is-overdue' : 'workspace-due-date'}>{formatDate(item.due_at)}</span>
+                              <ChevronRight size={17} aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="workspace-deadline-message">{activeReminderView === 'upcoming' ? 'Nothing due in the next 15 days.' : 'No overdue assignments.'}</p>
+                    )}
+                  </div>
+                  <button className="workspace-deadline-link" type="button" onClick={() => { clearAssignmentFilters(); navigate('Assignments'); }}>
+                    View all assignments <ChevronRight size={17} aria-hidden="true" />
+                  </button>
                 </section>
 
-                <div className="gridcards home-actions-stack">
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
-                    <div className="tileicon"><GraduationCap /></div>
-                    <span className="home-card-kicker">YOUR LEARNING</span>
-                    <h3>My Courses</h3>
-                    <p>All your subjects, course materials and learning spaces in one place.</p>
-                    <span className="card-action-label">Explore courses <BookOpen size={14} aria-hidden="true" /></span>
-                  </article>
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
-                    <div className="tileicon"><CalendarDays /></div>
-                    <span className="home-card-kicker">STAY ON TRACK</span>
-                    <h3>Assignments</h3>
-                    <p>Check coursework, presentations, reports and upcoming deadlines.</p>
-                    <span className="card-action-label">View deadlines <CalendarDays size={14} aria-hidden="true" /></span>
-                  </article>
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
-                    <div className="tileicon"><NotebookPen /></div>
-                    <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
-                    <h3>Master Notes</h3>
-                    <p>Open a course to read its organised chapters and key ideas.</p>
-                    <span className="card-action-label">Browse notes <NotebookPen size={14} aria-hidden="true" /></span>
-                  </article>
-
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open AI Study Room" onClick={() => navigate('Study Room')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Study Room'); } }}>
-                    <div className="tileicon"><Sparkles /></div>
-                    <span className="home-card-kicker">POWERED BY GEMINI</span>
-                    <h3>AI Study Room</h3>
-                    <p>Get explanations, revision questions and study support based on your notes.</p>
-                    <span className="card-action-label">Start studying <Sparkles size={14} aria-hidden="true" /></span>
-                  </article>
-
-                </div>
-              </>
+                <section className="workspace-shortcuts" aria-labelledby="home-shortcuts-heading">
+                  <h2 id="home-shortcuts-heading">Quick access</h2>
+                  <div className="workspace-shortcut-grid">
+                    {homeShortcuts.map(({ title, description, page: destination, icon: Icon }) => (
+                      <button className="workspace-shortcut" type="button" key={title} onClick={() => navigate(destination)}>
+                        <span className="workspace-section-icon"><Icon size={21} aria-hidden="true" /></span>
+                        <span className="workspace-shortcut-copy">
+                          <strong>{title}</strong>
+                          <small>{description}</small>
+                        </span>
+                        <ChevronRight className="workspace-shortcut-arrow" size={17} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              </div>
             )}
 
             {/* MY COURSES */}
@@ -2680,18 +2645,15 @@ export default function App() {
 
                 <div className="gridcards course-picker-stack">
                   {courses.map(course => (
-                    <article className="tile glass-hover course-picker-card" key={course.id} role="button" tabIndex={0} aria-label={`Open ${course.title} workspace`} onClick={() => openCourse(course)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCourse(course); } }}>
-                      <div className="tileicon"><BookOpen /></div>
-                      <h3>{course.title}</h3>
-                      <p>
-                        {course.course_code || 'Course'}
-                        {course.description
-                          ? ` · ${course.description}`
-                          : ''}
-                      </p>
-                      <small className="muted">Tap anywhere to open your course workspace</small>
-                      <span className="card-action-label">Open workspace <BookOpen size={14} aria-hidden="true" /></span>
-                    </article>
+                    <button className="workspace-course-card" type="button" key={course.id} onClick={() => openCourse(course)} aria-haspopup="dialog">
+                      <span className="workspace-section-icon"><BookOpen size={22} aria-hidden="true" /></span>
+                      <span className="workspace-course-copy">
+                        <strong>{course.title}</strong>
+                        {course.course_code && <small>{course.course_code}</small>}
+                        {course.description && <small>{course.description}</small>}
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
                   ))}
                 </div>
               </>
@@ -3042,79 +3004,53 @@ export default function App() {
 
             {page === 'Assignments' && (
               <>
-                <div className="sectionhead">
-                  <div><h2>Your assignments</h2><p>Choose a course first, then browse its assignments.</p></div>
-                  <span className="pill">{allAssignments.length} total</span>
-                </div>
-                <section className="assignment-course-picker" aria-label="Choose a course">
-                  <div className="assignment-picker-heading"><h3>Choose a course</h3><span>{courses.length} courses</span></div>
-                  <div className="assignment-course-options">
-                    <button type="button" className={assignmentCourseFilter === '' ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter('')}>
-                      <span className="assignment-course-option-icon"><GraduationCap size={18} /></span>
-                      <span><strong>All courses</strong><small>Show every assignment</small></span>
-                    </button>
-                    {courses.map(course => (
-                      <button type="button" key={course.id} className={assignmentCourseFilter === course.id ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter(course.id)}>
-                        <span className="assignment-course-option-icon"><BookOpen size={18} /></span>
-                        <span><strong>{course.title}</strong><small>{course.course_code || 'Course workspace'}</small></span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
-                {workspaceError && <div className="notice">{workspaceError}</div>}
-                {!workspaceLoading && !workspaceError && allAssignments.filter(item => !assignmentCourseFilter || item.course_id === assignmentCourseFilter).length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>{assignmentCourseFilter ? 'No assignments for this course yet' : 'No assignments yet'}</h2><p>Choose another course or upload an assignment brief to organise your deadlines and progress here.</p></div>
-                )}
-                {!workspaceLoading && allAssignments.length > 0 && (
-                  <div className="assignment-summary-row">
-                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && (assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today')).length}</b> upcoming</span>
-                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
-                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
-                  </div>
-                )}
-                <div className="assignment-category-list assignment-grid">
-                  {assignmentCategoryGroups.map(group => {
-                    const groupItems = sortAssignmentsByDeadline(allAssignments.filter(item =>
-                      (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && detectAssignmentKind(item.title, item.description) === group.kind
-                    ));
-                    if (!groupItems.length) return null;
-                    return (
-                      <section className="assignment-category-group" key={group.kind}>
-                        <h3 className="assignment-category-heading">{group.label} <span>{groupItems.length}</span></h3>
-                        <div className="gridcards">
-                          {groupItems.map(item => {
-                            const kind = detectAssignmentKind(item.title, item.description);
-                            const deadlineState = assignmentDeadlineState(item.due_at, item.status);
-                            return (
-                              <article className="tile glass-hover assignment-card" key={item.id}>
-                                <button type="button" className="assignment-card-toggle" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
-                                  <span className="tileicon"><CalendarDays /></span>
-                                  <span className="assignment-card-main">
-                                    <strong>{item.title}</strong>
-                                    <small>{item.courses?.title || 'Course'} · {kind}</small>
-                                    <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
-                                  </span>
-                                  <span className="assignment-expand-icon" aria-hidden="true"><FileText size={15} /></span>
-                                </button>
-                              </article>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    );
-                  })}
+                <div className="workspace-filter-panel" role="group" aria-label="Filter assignments">
+                  <GlassSelect label="Course" value={assignmentCourseFilter} onChange={setAssignmentCourseFilter}
+                    options={[{ value: '', label: 'All courses' }, ...courses.map(course => ({ value: course.id, label: course.title }))]} />
+                  <GlassSelect label="Status" value={assignmentStatusFilter} onChange={setAssignmentStatusFilter}
+                    options={[{ value: 'all', label: 'All statuses' }, ...['Upcoming', 'Overdue', 'Submitted', 'No due date'].map(status => ({ value: status, label: status }))]} />
+                  <GlassSelect label="Type" value={assignmentTypeFilter} onChange={setAssignmentTypeFilter}
+                    options={[{ value: 'all', label: 'All types' }, ...assignmentCategoryGroups.map(group => ({ value: group.kind, label: group.label }))]} />
                 </div>
 
+                {workspaceLoading ? <div className="notice" role="status">Loading assignments…</div> : workspaceError ? (
+                  <div className="notice" role="status">{workspaceError}</div>
+                ) : (
+                  <>
+                    <div className="workspace-results">
+                      <p role="status">{matchingAssignments.length} {matchingAssignments.length === 1 ? 'assignment' : 'assignments'}</p>
+                      {assignmentFiltersActive && <button type="button" onClick={clearAssignmentFilters}>Clear filters</button>}
+                    </div>
+                    {matchingAssignments.length ? (
+                      <table className="workspace-data-table workspace-assignments-table" aria-label="Assignments">
+                        <thead><tr><th scope="col">Assignment</th><th scope="col">Module</th><th scope="col">Due date</th><th scope="col">Status</th></tr></thead>
+                        <tbody>
+                          {matchingAssignments.map(item => {
+                            const status = assignmentDeadlineState(item.due_at, item.status);
+                            return (
+                              <tr key={item.id}>
+                                <th scope="row">
+                                  <button type="button" className="workspace-table-action" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
+                                    <span className="workspace-section-icon"><CalendarDays size={19} aria-hidden="true" /></span>
+                                    <span>{item.title}</span>
+                                  </button>
+                                </th>
+                                <td>{item.courses?.title || 'Module'}</td>
+                                <td>{item.due_at ? formatDate(item.due_at) : '—'}</td>
+                                <td><span className={status === 'Overdue' ? 'workspace-record-status overdue' : 'workspace-record-status'}>{status}</span></td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    ) : <p className="workspace-empty">{assignmentFiltersActive ? 'No assignments match these filters.' : 'No assignments have been added yet.'}</p>}
+                  </>
+                )}
               </>
             )}
 
             {page === 'Lecture Library' && (
               <>
-                <div className="sectionhead">
-                  <div><h2>Your lecture library</h2><p>Upload and organise your study materials by course.</p></div>
-                  <span className="pill">{libraryMaterials.length} materials</span>
-                </div>
 {isManager && (
                   <>
                 <section className="library-upload-panel">
@@ -3129,12 +3065,8 @@ export default function App() {
                     </div>
                   ) : (
                     <form className="library-upload-form" onSubmit={uploadLibraryFile}>
-                      <label>Course (optional fallback)
-                        <select className="settings-input" value={uploadCourseId} onChange={event => setUploadCourseId(event.target.value)}>
-                          <option value="">Detect automatically</option>
-                          {courses.map(course => <option key={course.id} value={course.id}>{course.title}</option>)}
-                        </select>
-                      </label>
+                      <GlassSelect label="Course (optional fallback)" value={uploadCourseId} onChange={setUploadCourseId}
+                        options={[{ value: '', label: 'Detect automatically' }, ...courses.map(course => ({ value: course.id, label: course.title }))]} />
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
                       <div className="library-picker-actions">
                         <label className="library-file-picker">Choose documents
@@ -3210,85 +3142,85 @@ export default function App() {
 
                   </>
                 )}
-                <div className="library-search-row">
-                  <label className="library-search"><Search size={17} /><input value={librarySearch} onChange={event => setLibrarySearch(event.target.value)} placeholder="Search your documents…" /></label>
-                  <span className="muted">{libraryMaterials.length} saved</span>
+                <div className="workspace-filter-panel" role="group" aria-label="Filter lecture documents">
+                  <label className="workspace-library-search">
+                    <span>Search documents</span>
+                    <input className="settings-input" type="search" value={librarySearch} onChange={event => setLibrarySearch(event.target.value)} placeholder="Title, topic or week" />
+                  </label>
+                  <GlassSelect label="Module" value={libraryCourseFilter} onChange={setLibraryCourseFilter}
+                    options={[{ value: '', label: 'All modules' }, ...courses.map(course => ({ value: course.id, label: course.title }))]} />
+                  <GlassSelect label="Document type" value={libraryFolderFilter} onChange={setLibraryFolderFilter}
+                    options={[
+                      { value: 'all', label: 'All documents' },
+                      { value: 'notes', label: 'Lecture materials' },
+                      { value: 'assessments', label: 'Assessments' },
+                      { value: 'readings', label: 'Other materials' },
+                    ]} />
                 </div>
-                {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading lecture materials…</div>}
-                {workspaceError && <div className="notice">{workspaceError}</div>}
-                {!workspaceLoading && !workspaceError && libraryMaterials.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><Library /></div><h2>Your library is ready</h2><p>Upload your first lecture document to start building your personal study library.</p></div>
+                {workspaceLoading && <div className="notice" role="status">Loading lecture materials…</div>}
+                {workspaceError && <div className="notice" role="status">{workspaceError}</div>}
+                {!workspaceLoading && !workspaceError && (
+                  <>
+                    <div className="workspace-results workspace-library-results">
+                      <div className="workspace-library-result-count">
+                        <p role="status">{libraryDocuments.length} {libraryDocuments.length === 1 ? 'document' : 'documents'}</p>
+                        {libraryFiltersActive && <button type="button" onClick={clearLibraryFilters}>Reset filters</button>}
+                      </div>
+                      <div className="workspace-view-switch" role="group" aria-label="Library view" data-view={libraryView}>
+                        <button type="button" aria-pressed={libraryView === 'grid'} onClick={() => setLibraryView('grid')}>
+                          <LayoutGrid size={16} aria-hidden="true" /> Grid
+                        </button>
+                        <button type="button" aria-pressed={libraryView === 'table'} onClick={() => setLibraryView('table')}>
+                          <Table2 size={17} aria-hidden="true" /> Table
+                        </button>
+                      </div>
+                    </div>
+                    {!libraryDocuments.length && <p className="workspace-empty">{libraryFiltersActive ? 'No documents match this selection.' : 'No lecture documents have been added yet.'}</p>}
+                  </>
                 )}
-                <div className="library-folder-tabs" aria-label="Document folders">
-                  <button type="button" className={libraryFolderFilter === 'all' ? 'active' : ''} onClick={() => setLibraryFolderFilter('all')}>All documents ({libraryMaterials.length})</button>
-                  <button type="button" className={libraryFolderFilter === 'notes' ? 'active' : ''} onClick={() => setLibraryFolderFilter('notes')}>Lecture notes ({libraryMaterials.filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '')).length})</button>
-                  <button type="button" className={libraryFolderFilter === 'assessments' ? 'active' : ''} onClick={() => setLibraryFolderFilter('assessments')}>Assignments &amp; assessments ({libraryMaterials.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
-                  <button type="button" className={libraryFolderFilter === 'readings' ? 'active' : ''} onClick={() => setLibraryFolderFilter('readings')}>Other materials ({libraryMaterials.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '')).length})</button>
-                </div>
-                <div className="library-course-folders">
-                  {libraryCourseGroups.map(([courseName, courseItems]) => {
-                    const learningItems = courseItems.filter(item => isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || ''));
-                    const assessmentItems = courseItems.filter(item => isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || ''));
-                    const otherItems = courseItems.filter(item => !isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '') && !isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || ''));
-                    const weekGroups = Array.from(learningItems.reduce((groups: Map<string, any[]>, item: any) => {
-                      const week = item.week_label || detectWeekLabel(item.title || '', item.content_text || '') || 'Unassigned week';
-                      const group = groups.get(week) || [];
-                      group.push(item);
-                      groups.set(week, group);
-                      return groups;
-                    }, new Map<string, any[]>()).entries()).sort((a, b) =>
-                      a[0] === 'Unassigned week' ? 1 : b[0] === 'Unassigned week' ? -1 : compareStudyOrder(a[0], b[0])
-                    );
-                    const renderMaterialCard = (item: any) => {
-                      const extension = String(item.title || '').match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase() || String(item.material_type || 'FILE').toUpperCase();
-                      return (
-                        <article className="tile glass-hover library-material-card" key={item.id}
-                          role="button" tabIndex={0}
-                          aria-label={'Open or download ' + item.title}
-                          onClick={() => openLibraryFile(item.id)}
-                          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLibraryFile(item.id); } }}>
-                          <div className="tileicon"><FileText /></div>
-                          <div className="library-file-meta"><span>{extension}</span><span>{item.material_type || 'Course document'}</span></div>
-                          <h3>{item.title}</h3>
-                          {item.content_text && <small className="muted">{item.content_text.slice(0, 180)}{item.content_text.length > 180 ? '…' : ''}</small>}
-                          <span className="card-action-label library-card-action"><Download size={14} /> Open / download</span>
-                          <small className="muted">Processing: {item.processing_status || 'uploaded'}</small>
-                        </article>
-                      );
-                    };
-                    return (
-                      <section className="library-course-folder" key={courseName}>
-                        <header className="library-course-folder-header">
-                          <div><span className="library-folder-eyebrow">COURSE FOLDER</span><h3><BookOpen size={18} /> {courseName}</h3></div>
-                          <span>{courseItems.length} document{courseItems.length === 1 ? '' : 's'}</span>
-                        </header>
-                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'notes') && (
-                          <section className="library-document-category">
-                            <div className="library-category-heading"><div><BookOpen size={16} /><h4>Weekly notes &amp; lecture materials</h4></div><span>{learningItems.length}</span></div>
-                            {weekGroups.length ? weekGroups.map(([week, items]) => (
-                              <section className="library-week-folder" key={week}>
-                                <h5>{week === 'Unassigned week' ? 'Other learning materials' : week}</h5>
-                                <div className="gridcards">{items.sort((a, b) => studyCollator.compare(a.title || '', b.title || '')).map(renderMaterialCard)}</div>
-                              </section>
-                            )) : <p className="library-empty-category">No weekly notes or lecture slides in this course yet.</p>}
-                          </section>
-                        )}
-                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'assessments') && (
-                          <section className="library-document-category">
-                            <div className="library-category-heading"><div><FileText size={16} /><h4>Assignments &amp; coursework</h4></div><span>{assessmentItems.length}</span></div>
-                            {assessmentItems.length ? <div className="gridcards">{assessmentItems.sort((a, b) => compareStudyOrder(a.week_label || a.title, b.week_label || b.title)).map(renderMaterialCard)}</div> : <p className="library-empty-category">No assignment or coursework files in this course yet.</p>}
-                          </section>
-                        )}
-                        {(libraryFolderFilter === 'all' || libraryFolderFilter === 'readings') && (
-                          <section className="library-document-category">
-                            <div className="library-category-heading"><div><Library size={16} /><h4>Additional course materials</h4></div><span>{otherItems.length}</span></div>
-                            {otherItems.length ? <div className="gridcards">{otherItems.sort((a, b) => compareStudyOrder(a.week_label || a.title, b.week_label || b.title)).map(renderMaterialCard)}</div> : <p className="library-empty-category">No additional materials in this course yet.</p>}
-                          </section>
-                        )}
-                      </section>
-                    );
-                  })}
-                </div>
+                {!workspaceLoading && !workspaceError && libraryDocuments.length > 0 && (libraryView === 'grid' ? (
+                  <ul className="workspace-document-grid" aria-label="Lecture documents">
+                    {libraryDocuments.map(({ item, week, type }) => (
+                      <li key={item.id}>
+                        <button type="button" className="workspace-document-card" aria-label={'Open or download ' + item.title} onClick={() => openLibraryFile(item.id)}>
+                          <span className="workspace-document-card-icons">
+                            <span className="workspace-section-icon"><FileText size={19} aria-hidden="true" /></span>
+                            <Download size={16} aria-hidden="true" />
+                          </span>
+                          <strong>{item.title}</strong>
+                          <span className="workspace-document-card-meta">
+                            {!libraryCourseFilter && <span>{item.courses?.title || 'Unassigned module'}</span>}
+                            {week && <span>{week}</span>}
+                            <span>{type}</span>
+                            {isManager && <span>Processing: {item.processing_status || 'uploaded'}</span>}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="workspace-library-table-scroll" role="region" aria-label="Lecture documents table" tabIndex={0}>
+                    <table className="workspace-data-table workspace-library-table" aria-label="Lecture documents">
+                      <thead><tr><th scope="col">Document</th><th scope="col">Module</th><th scope="col">Week</th><th scope="col">Type</th></tr></thead>
+                      <tbody>
+                        {libraryDocuments.map(({ item, week, type }) => (
+                          <tr key={item.id}>
+                            <th scope="row">
+                              <button type="button" className="workspace-table-action" aria-label={'Open or download ' + item.title} onClick={() => openLibraryFile(item.id)}>
+                                <span className="workspace-section-icon"><FileText size={19} aria-hidden="true" /></span>
+                                <span>{item.title}{isManager && <small>Processing: {item.processing_status || 'uploaded'}</small>}</span>
+                                <Download size={15} aria-hidden="true" />
+                              </button>
+                            </th>
+                            <td>{item.courses?.title || 'Unassigned module'}</td>
+                            <td>{week || '—'}</td>
+                            <td>{type}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
               </>
             )}
 
@@ -3298,9 +3230,8 @@ export default function App() {
                   <div className="authicon"><Sparkles /></div>
                   <div><h2>Your revision space</h2><p>Practise key terms and concepts drawn from your own course Master Notes. Your lecturer material stays the source of truth.</p></div>
                 </div>
-                <label className="study-room-course-label">Choose a course
-                  <select className="settings-input" value={selectedStudyCourseId} onChange={event => {
-                    setStudyRoomCourseId(event.target.value);
+                <GlassSelect label="Choose a course" value={selectedStudyCourseId} onChange={value => {
+                    setStudyRoomCourseId(value);
                     setStudyRoomCardIndex(0);
                     setStudyRoomCardRevealed(false);
                     setAiStudyGuide(null);
@@ -3309,11 +3240,8 @@ export default function App() {
                     setAiChatMessages([]);
                     setAiChatInput('');
                     setAiChatError('');
-                  }}>
-                    <option value="">Select a course</option>
-                    {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
-                  </select>
-                </label>
+                  }}
+                  options={[{ value: '', label: 'Select a course' }, ...courses.map(course => ({ value: course.id, label: course.title }))]} />
                 {selectedStudyCourse && !studyRoomLoading && (
                   <>
                   <section className="study-personalization authcard glass-hover">
@@ -3322,26 +3250,18 @@ export default function App() {
                       <div><h3>Make StudyMate teach your way</h3><p>These learning preferences are saved on this device. They do not create a student account.</p></div>
                     </div>
                     <div className="study-preference-grid">
-                      <label className="settings-label">Your current level
-                        <select className="settings-input" value={studyPreferences.level} onChange={event => setStudyPreferences((p: any) => ({ ...p, level: event.target.value }))}>
-                          <option value="beginner">New to the subject</option><option value="intermediate">Know the basics</option><option value="advanced">Confident / advanced</option>
-                        </select>
-                      </label>
-                      <label className="settings-label">How should it explain?
-                        <select className="settings-input" value={studyPreferences.explanation} onChange={event => setStudyPreferences((p: any) => ({ ...p, explanation: event.target.value }))}>
-                          <option value="simple">Simple words</option><option value="step-by-step">Step by step</option><option value="examples">Examples and real-life situations</option><option value="socratic">Ask me guiding questions</option>
-                        </select>
-                      </label>
-                      <label className="settings-label">Main study goal
-                        <select className="settings-input" value={studyPreferences.goal} onChange={event => setStudyPreferences((p: any) => ({ ...p, goal: event.target.value }))}>
-                          <option value="understanding">Understand the subject</option><option value="exam preparation">Prepare for exams</option><option value="assignment support">Understand and plan assignments</option><option value="quick revision">Quick revision</option>
-                        </select>
-                      </label>
-                      <label className="settings-label">Answer detail
-                        <select className="settings-input" value={studyPreferences.detail} onChange={event => setStudyPreferences((p: any) => ({ ...p, detail: event.target.value }))}>
-                          <option value="concise">Short and focused</option><option value="balanced">Balanced</option><option value="detailed">Detailed explanations</option>
-                        </select>
-                      </label>
+                      <GlassSelect label="Your current level" value={studyPreferences.level}
+                        onChange={value => setStudyPreferences((p: any) => ({ ...p, level: value }))}
+                        options={[{ value: 'beginner', label: 'New to the subject' }, { value: 'intermediate', label: 'Know the basics' }, { value: 'advanced', label: 'Confident / advanced' }]} />
+                      <GlassSelect label="How should it explain?" value={studyPreferences.explanation}
+                        onChange={value => setStudyPreferences((p: any) => ({ ...p, explanation: value }))}
+                        options={[{ value: 'simple', label: 'Simple words' }, { value: 'step-by-step', label: 'Step by step' }, { value: 'examples', label: 'Examples and real-life situations' }, { value: 'socratic', label: 'Ask me guiding questions' }]} />
+                      <GlassSelect label="Main study goal" value={studyPreferences.goal}
+                        onChange={value => setStudyPreferences((p: any) => ({ ...p, goal: value }))}
+                        options={[{ value: 'understanding', label: 'Understand the subject' }, { value: 'exam preparation', label: 'Prepare for exams' }, { value: 'assignment support', label: 'Understand and plan assignments' }, { value: 'quick revision', label: 'Quick revision' }]} />
+                      <GlassSelect label="Answer detail" value={studyPreferences.detail}
+                        onChange={value => setStudyPreferences((p: any) => ({ ...p, detail: value }))}
+                        options={[{ value: 'concise', label: 'Short and focused' }, { value: 'balanced', label: 'Balanced' }, { value: 'detailed', label: 'Detailed explanations' }]} />
                     </div>
                   </section>
                   <section className="ai-study-panel">
@@ -3454,7 +3374,7 @@ export default function App() {
             )}
 
             <footer>
-              StudyMate AI <span>•</span> Built for focused learning
+              StudyMate AI
             </footer>
 
           </div>
@@ -3465,13 +3385,12 @@ export default function App() {
         <div className="manager-auth-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setManagerSignInOpen(false); setMessage(''); } }}>
           <section className="manager-auth-card" role="dialog" aria-modal="true" aria-labelledby="manager-auth-title">
             <button type="button" className="manager-auth-close" onClick={() => { setManagerSignInOpen(false); setMessage(''); }} aria-label="Close manager sign in">×</button>
-            <span className="manager-auth-kicker">STUDYMATE ADMINISTRATION</span>
             <div className="manager-auth-icon"><ShieldCheck size={22} /></div>
             <h2 id="manager-auth-title">Manager sign in</h2>
             <p>Students can use the classroom without an account. Sign in here only to manage courses, uploads and Master Notes.</p>
             <form className="manager-auth-form" onSubmit={event => { event.preventDefault(); void auth('in'); }}>
               <label htmlFor="manager-email">Manager email</label>
-              <input id="manager-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
+              <input ref={managerEmailRef} id="manager-email" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required />
               <label htmlFor="manager-password">Password</label>
               <input id="manager-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required />
               <button type="submit" disabled={loading}>{loading ? 'Verifying access…' : 'Sign in securely'} <LogIn size={16} /></button>
@@ -3522,31 +3441,6 @@ export default function App() {
           </section>
         </div>
       )}
-      {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
-        {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
-          <button
-            key={item.name}
-            type="button"
-            onClick={() => navigate(item.name)}
-            className={activeNavPage === item.name ? 'selected' : ''}
-            aria-current={activeNavPage === item.name ? 'page' : undefined}
-            aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
-            title={item.name}
-          >
-            <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
-            <small>
-              {item.name === 'My Courses'
-                ? 'Courses'
-                : item.name === 'Lecture Library'
-                ? 'Library'
-                : item.name === 'Study Room'
-                ? 'Study'
-                : item.name}
-            </small>
-          </button>
-        ))}
-      </nav>
 
     </div>
   );
