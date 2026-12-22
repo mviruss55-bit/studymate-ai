@@ -66,8 +66,9 @@ export default function OAuthConsent() {
     setBusy(true);
     setError('');
     try {
-      const method = approve ? oauthApi.approveAuthorization : oauthApi.denyAuthorization;
-      const { data, error: decisionError } = await method(authorizationId);
+      const { data, error: decisionError } = approve
+        ? await oauthApi.approveAuthorization(authorizationId)
+        : await oauthApi.denyAuthorization(authorizationId);
       if (decisionError || !data?.redirect_url) {
         setError(decisionError?.message || 'Could not complete this authorization decision.');
         setBusy(false);
