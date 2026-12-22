@@ -982,10 +982,18 @@ export default function App() {
   const [courseSelectionDraft, setCourseSelectionDraft] = useState<string[]>([]);
   const [courseSelectionMessage, setCourseSelectionMessage] = useState('');
   const [courseSelectionInitialized, setCourseSelectionInitialized] = useState(false);
-  const visibleCourses = useMemo(() => courses.filter(course => selectedCourseIds.includes(course.id)), [courses, selectedCourseIds]);
+  // Managers work across the full course catalogue; student course choices
+  // remain local to each browser and are never overwritten by manager access.
+  const visibleCourses = useMemo(() => isManager ? courses : courses.filter(course => selectedCourseIds.includes(course.id)), [courses, selectedCourseIds, isManager]);
   const visibleCourseIds = useMemo(() => new Set(visibleCourses.map(course => course.id)), [visibleCourses]);
 
   useEffect(() => {
+    if (isManager) {
+      setCourseSelectionOpen(false);
+      setCourseSelectionMessage('');
+      setCourseSelectionInitialized(true);
+      return;
+    }
     if (!courses.length || courseSelectionInitialized) return;
     const validSaved = selectedCourseIds.filter(id => courses.some(course => course.id === id)).slice(0, 4);
     if (validSaved.length) {
@@ -1000,7 +1008,7 @@ export default function App() {
       setCourseSelectionOpen(true);
       setCourseSelectionInitialized(true);
     }
-  }, [courses, courseSelectionInitialized]);
+  }, [courses, courseSelectionInitialized, isManager]);
   useEffect(() => {
     if (!courseSelectionInitialized || !selectedCourseIds.length) return;
     try { window.localStorage.setItem(COURSE_SELECTION_KEY, JSON.stringify(selectedCourseIds)); } catch {}
