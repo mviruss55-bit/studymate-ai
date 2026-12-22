@@ -80,6 +80,41 @@ Deno.serve(
       withSupabase({ auth: 'user' }),
     ],
     async (req, { supabase }) => {
+      // withSupabase verifies the user token and scopes the client through RLS.
+      // Also enforce the MCP resource audience explicitly: a valid Supabase
+      // token for another API must not be accepted by this resource server.
+      const bearer = req.headers.get('authorization')?.match(/^Bearer\\s+(.+)$/i)?.[1]
+      if (!bearer) {
+        return new Response(JSON.stringify({ error: 'unauthorized' }), {
+          status: 401,
+          headers: {
+            'Content-Type': 'application/json',
+            'WWW-Authenticate': `Bearer resource_metadata="${MCP_URL}/oauth-protected-resource"`,
+          },
+        })
+      }
+      const { data: tokenData, error: tokenError } = await supabase.auth.getClaims(bearer)
+      const claims = tokenData?.claims as Record<string, unknown> | undefined
+      const tokenAudience = claims?.aud
+      const audienceMatches = typeof tokenAudience === 'string'
+        ? tokenAudience === MCP_URL
+        : Array.isArray(tokenAudience) && tokenAudience.includes(MCP_URL)
+      if (
+        tokenError ||
+        claims?.iss !== AUTH_ISSUER ||
+        !audienceMatches ||
+        typeof claims?.client_id !== 'string' ||
+        claims.client_id.length === 0
+      ) {
+        return new Response(JSON.stringify({ error: 'invalid_token' }), {
+          status: 401,
+          headers: {
+            'Content-Type': 'application/json',
+            'WWW-Authenticate': `Bearer resource_metadata="${MCP_URL}/oauth-protected-resource"`,
+          },
+        })
+      }
+
       const handler = createMcpHandler(() => {
         const server = new McpServer({
           name: 'studymate-ai',
