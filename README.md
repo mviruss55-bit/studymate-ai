@@ -3,8 +3,10 @@
 ## What is included
 - Responsive React + TypeScript student workspace with light/dark themes.
 - Supabase Auth sign-in/sign-up wiring.
-- Four course workspaces, assignment tracking, private document uploads and automatic document organisation.
-- Course-specific Master Notes built only from eligible lecturer notes and lecture presentations/slides.
+- Student-owned course workspaces, assignment tracking, private multi-document uploads and automatic document organisation.
+- Course-specific, topic-structured Master Notes built only from eligible lecturer notes and lecture presentations/slides; assessment briefs remain separate.
+- Home reminders for reports, presentations and exams from 15 days before the deadline, plus overdue tracking.
+- A self-guided Study Room with revision cards generated from course Master Notes.
 - Assessment recovery and grouping for Written Reports, Presentations, Exams, Coursework, Essays and Tests.
 - Manual course/document management. External Moodle integration is paused.
 
