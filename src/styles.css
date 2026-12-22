@@ -4626,3 +4626,10 @@ body.dark {
 .dark .master-notes-contents li:before,.dark .master-notes-contents li span,.dark .master-notes-editorial-note,.dark .master-notes-source-line,.dark .master-notes-document-footer{color:#9eafc7}
 .dark .master-notes-learning-overview{border-color:#7898c5;background:rgba(110,143,190,.12)}
 @media(max-width:600px){.master-notes-document{padding:12px;border-radius:17px}.master-notes-cover{min-height:190px;padding:22px 18px}.master-notes-cover h1{font-size:26px}.master-notes-contents{padding:23px 3px 19px}.master-notes-contents li{gap:8px}.master-notes-contents li span{max-width:95px;font-size:9px}.master-notes-learning-overview{padding:16px}.master-notes-chapter{padding:27px 3px 24px}.master-notes-glossary dl>div{grid-template-columns:minmax(0,1fr);gap:3px}}
+
+.master-notes-source-content{margin-top:25px;padding-top:20px;border-top:1px solid #e8edf4}
+.master-notes-source-content h3{margin:0 0 13px;color:#314c70;font:800 14px Manrope,sans-serif}
+.master-notes-source-content p{margin:0 0 12px;color:#465a73;font:400 12px/1.85 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.dark .master-notes-source-content{border-color:rgba(255,255,255,.1)}
+.dark .master-notes-source-content h3{color:#c9dcf8}
+.dark .master-notes-source-content p{color:#c4d1e4}
