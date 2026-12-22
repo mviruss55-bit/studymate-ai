@@ -452,12 +452,18 @@ Deno.serve(async (req: Request) => {
     })).filter((item: any) => item.content) : [];
     const conversationContext = conversationTurns.map((turn: any) => turn.role.toUpperCase() + ": " + turn.content).join("\n");
     const appContext = body?.appContext && typeof body.appContext === "object" ? body.appContext : {};
+    const selectedAssignment = appContext.selectedAssignment && typeof appContext.selectedAssignment === "object" ? appContext.selectedAssignment : null;
     const screenContextText = [
       "Current screen: " + String(appContext.page || "StudyMate").slice(0, 80),
       appContext.courseSection ? "Course workspace section: " + String(appContext.courseSection).slice(0, 80) : "",
       appContext.courseTitle ? "Active course: " + String(appContext.courseTitle).slice(0, 160) : "",
       appContext.courseCode ? "Course code: " + String(appContext.courseCode).slice(0, 80) : "",
       appContext.masterNotesTitle ? "Open Master Notes: " + String(appContext.masterNotesTitle).slice(0, 160) : "",
+      appContext.masterNotesSearch ? "Current Master Notes search: " + String(appContext.masterNotesSearch).slice(0, 180) : "",
+      selectedAssignment ? "Selected assignment: " + String(selectedAssignment.title || "").slice(0, 180) + (selectedAssignment.dueAt ? " · Due " + String(selectedAssignment.dueAt).slice(0, 40) : "") + (selectedAssignment.description ? "\nAssignment details: " + String(selectedAssignment.description).slice(0, 1200) : "") : "",
+      appContext.librarySearch ? "Current Lecture Library search: " + String(appContext.librarySearch).slice(0, 180) : "",
+      appContext.libraryFolder ? "Current Lecture Library filter: " + String(appContext.libraryFolder).slice(0, 80) : "",
+      appContext.studyRoomGoal ? "Study Room goal: " + String(appContext.studyRoomGoal).slice(0, 80) : "",
     ].filter(Boolean).join("\n");
     const selectedStudyContext = body?.studyContext && typeof body.studyContext === "object" ? body.studyContext : {};
     const selectedStudyTitle = String(selectedStudyContext.title || "").slice(0, 180);
