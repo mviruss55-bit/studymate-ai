@@ -1328,9 +1328,12 @@ export default function App() {
 
       setProcessingStep('Uploading your document securely…');
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      storagePath = userId + '/' + crypto.randomUUID() + '-' + safeName;
+      // Stable per-user, per-course, per-content path makes an interrupted upload idempotent.
+      // If the browser closes after Storage succeeds but before the row is saved, retry replaces
+      // the same owned object instead of creating an orphaned duplicate.
+      storagePath = userId + '/' + course.id + '/' + contentHash + '-' + safeName;
       const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, file, {
-        cacheControl: '3600', upsert: false, contentType: uploadMimeType
+        cacheControl: '3600', upsert: true, contentType: uploadMimeType
       });
       if (storageError) throw storageError;
 
