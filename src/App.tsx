@@ -3554,7 +3554,7 @@ export default function App() {
       pdf.setFontSize(11);
       pdf.text('STUDYMATE AI  /  COURSE COMPANION', left, 35);
       pdf.setFontSize(26);
-      const coverTitle = safe(selectedCourse?.title || masterNotes.title || 'Master Notes');
+      const coverTitle = safe(selectedCourse?.title || masterNotes?.title || 'Master Notes');
       const titleLines = pdf.splitTextToSize(coverTitle, width);
       pdf.text(titleLines, left, 82);
       pdf.setFont('helvetica', 'normal');
@@ -3565,7 +3565,7 @@ export default function App() {
       pdf.text(sections.length + ' learning chapters', left, 119);
       const keyIdeaCount = sections.reduce((total: number, section: GeneratedNoteSection) => total + (section.keyPoints?.length || 0), 0);
       pdf.text(keyIdeaCount + ' key ideas', left, 127);
-      pdf.text('Revision ' + String(masterNotes.revision || 1), left, 135);
+      pdf.text('Revision ' + String(masterNotes?.revision || 1), left, 135);
       pdf.text('Generated ' + new Date().toLocaleDateString('en-GB'), left, 143);
 
       pdf.addPage();
@@ -3575,9 +3575,9 @@ export default function App() {
       sections.forEach((section: GeneratedNoteSection, index: number) => {
         writeText((index + 1) + '. ' + safe(section.title || section.sourceTitle), { size: 10.5, gap: 3 });
       });
-      if (Array.isArray(masterNotes.body?.aiStudyGuide?.learningObjectives) && masterNotes.body.aiStudyGuide.learningObjectives.length) {
+      if (Array.isArray(masterNotes?.body?.aiStudyGuide?.learningObjectives) && masterNotes.body.aiStudyGuide.learningObjectives.length) {
         addSectionHeading('Learning objectives', 2);
-        masterNotes.body.aiStudyGuide.learningObjectives.forEach((item: string) => writeText('• ' + item, { indent: 2 }));
+        masterNotes?.body?.aiStudyGuide?.learningObjectives?.forEach((item: string) => writeText('• ' + item, { indent: 2 }));
       }
 
       sections.forEach((section: GeneratedNoteSection, index: number) => {
