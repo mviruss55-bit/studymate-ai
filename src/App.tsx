@@ -103,11 +103,30 @@ async function extractStudyText(file: File): Promise<string> {
 }
 
 
+function looksLikeTeachingMaterial(title = '', text = ''): boolean {
+  const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
+  const sample = String(text || '').slice(0, 16000);
+  const content = sample.toLowerCase();
+  if (/\b(notes?|lecture notes?|class notes?|study notes?|degree notes?|slides?|presentation)\b/.test(name)) return true;
+  if (/degree level course notes|detailed lecture notes|how to use these notes|notes\s+by:|lecture objectives|learning outcomes/.test(content.slice(0, 7000))) return true;
+  const questionAnswerPairs = (sample.match(/(?:^|\n)\s*q\s*:/gi) || []).length;
+  const structuredHeadings = sample.split(/\n+/).filter(line => {
+    const value = line.trim();
+    return value.length >= 4 && value.length <= 85 && !/[.!?]$/.test(value) &&
+      /^[A-Z0-9][A-Za-z0-9 &'(),:/+-]+$/.test(value);
+  }).length;
+  return questionAnswerPairs >= 4 || (sample.length > 1800 && structuredHeadings >= 7 &&
+    !/assignment brief|coursework brief|submission deadline|marking rubric/.test(content.slice(0, 5000)));
+}
+
 function isAssessmentDocument(title = '', materialType = '', text = ''): boolean {
   const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const type = String(materialType || '').toLowerCase();
-  const content = String(text || '').slice(0, 16000).toLowerCase();
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form|answer.?guide|answer.?sheet/.test(name)) return true;
+  const rawText = String(text || '');
+  const content = rawText.slice(0, 16000).toLowerCase();
+  // Explicit assessment names always win; generic assessment language inside teaching notes does not.
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form/.test(name)) return true;
+  if (looksLikeTeachingMaterial(title, rawText)) return false;
   if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
   const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
   const examHeading = /(?:^|\n)\s*(?:examination|exam|test|quiz)\s*(?:paper|questions|\d+)?\s*(?:\n|:)/i.test(content.slice(0, 7000));
@@ -118,8 +137,15 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
 function detectMaterialType(fileName: string, text = ''): string {
   const name = fileName.toLowerCase().replace(/[_-]+/g, ' ');
   const content = text.slice(0, 30000).toLowerCase();
+  // Explicit assignment names are reliable, but notes and teaching resources must not be
+  // misclassified merely because they contain sample questions or an answer guide.
+  if (/past.?paper|exam(ination)? paper|question paper|assignment brief|assessment brief|coursework brief|assignment task|submission form/.test(name)) {
+    return /past.?paper|practice exam|question paper|examination paper/.test(name) ? 'Past paper' : 'Assignment brief';
+  }
+  if (looksLikeTeachingMaterial(fileName, text)) {
+    return /slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name) ? 'Slides' : 'Lecture notes';
+  }
   if (isAssessmentDocument(fileName, '', text)) return /past.?paper|practice exam|question paper|examination paper/.test(name + ' ' + content.slice(0, 5000)) ? 'Past paper' : 'Assignment brief';
-  if (/\b(notes?|lecture notes?|class notes?|study notes?|degree notes?)\b/.test(name)) return 'Lecture notes';
   if (/slide|presentation|lecture.?ppt/.test(name) || /\.pptx?$/i.test(name)) return 'Slides';
   if (/lecture|week|topic|module/.test(name) || /lecture objectives|learning objectives|lecture notes|key concepts|tutorial questions/.test(content)) return 'Lecture notes';
   if (/reading|chapter|article|journal/.test(name)) return 'Reading material';
@@ -185,12 +211,8 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
 function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
   if (isAssessmentDocument(title, materialType, text)) return false;
   const type = String(materialType || '').trim().toLowerCase();
-  const name = String(title || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
-  const notesByName = /\b(notes?|lecture notes?|class notes?|study notes?|degree notes?)\b/.test(name);
-  const notesByType = /^(lecture\s*)?notes?$/.test(type);
-  const slidesByType = /^(lecture\s*)?(slides?|presentation|pptx?)$/.test(type);
-  const lectureContent = /lecture objectives|learning objectives|lecture notes|key concepts|learning outcomes|topic overview|chapter summary/.test(String(text || '').slice(0, 30000).toLowerCase());
-  return notesByName || notesByType || slidesByType || lectureContent;
+  const notesByType = /^(lecture\s*)?(notes?|slides?|presentation|pptx?)$/.test(type);
+  return notesByType || looksLikeTeachingMaterial(title, text);
 }
 
 function detectWeekLabel(fileName: string, text = ''): string | null {
