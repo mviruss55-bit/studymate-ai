@@ -611,6 +611,7 @@ export default function App() {
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
+  const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
@@ -1213,6 +1214,7 @@ export default function App() {
 
     setPage(nextPage);
     setSelectedCourseId(null);
+    setSelectedAssignmentId(null);
   }
 
   function openCourse(course: Course) {
@@ -2040,25 +2042,40 @@ export default function App() {
             {page === 'Assignments' && (
               <>
                 <div className="sectionhead">
-                  <div><h2>Your assignments</h2><p>Open any item to see its type, deadline and progress.</p></div>
+                  <div><h2>Your assignments</h2><p>Choose a course first, then browse its assignments.</p></div>
                   <span className="pill">{allAssignments.length} total</span>
                 </div>
+                <section className="assignment-course-picker" aria-label="Choose a course">
+                  <div className="assignment-picker-heading"><h3>Choose a course</h3><span>{courses.length} courses</span></div>
+                  <div className="assignment-course-options">
+                    <button type="button" className={assignmentCourseFilter === '' ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter('')}>
+                      <span className="assignment-course-option-icon"><GraduationCap size={18} /></span>
+                      <span><strong>All courses</strong><small>Show every assignment</small></span>
+                    </button>
+                    {courses.map(course => (
+                      <button type="button" key={course.id} className={assignmentCourseFilter === course.id ? 'assignment-course-option active' : 'assignment-course-option'} onClick={() => setAssignmentCourseFilter(course.id)}>
+                        <span className="assignment-course-option-icon"><BookOpen size={18} /></span>
+                        <span><strong>{course.title}</strong><small>{course.course_code || 'Course workspace'}</small></span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 {workspaceLoading && <div className="notice"><RefreshCw size={17} /> Loading assignments…</div>}
                 {workspaceError && <div className="notice">{workspaceError}</div>}
-                {!workspaceLoading && !workspaceError && allAssignments.length === 0 && (
-                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>No assignments yet</h2><p>Upload an assignment brief or add your assignments to organise deadlines and progress here.</p></div>
+                {!workspaceLoading && !workspaceError && allAssignments.filter(item => !assignmentCourseFilter || item.course_id === assignmentCourseFilter).length === 0 && (
+                  <div className="authcard glass-hover"><div className="authicon"><CalendarDays /></div><h2>{assignmentCourseFilter ? 'No assignments for this course yet' : 'No assignments yet'}</h2><p>Choose another course or upload an assignment brief to organise your deadlines and progress here.</p></div>
                 )}
                 {!workspaceLoading && allAssignments.length > 0 && (
                   <div className="assignment-summary-row">
-                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today').length}</b> upcoming</span>
-                    <span><b>{allAssignments.filter(item => assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
-                    <span><b>{allAssignments.filter(item => ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && (assignmentDeadlineState(item.due_at, item.status) === 'Upcoming' || assignmentDeadlineState(item.due_at, item.status) === 'Due today')).length}</b> upcoming</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && assignmentDeadlineState(item.due_at, item.status) === 'Overdue').length}</b> overdue</span>
+                    <span><b>{allAssignments.filter(item => (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && ['submitted', 'completed'].includes(String(item.status || '').toLowerCase())).length}</b> submitted</span>
                   </div>
                 )}
                 <div className="assignment-category-list assignment-grid">
                   {assignmentCategoryGroups.map(group => {
                     const groupItems = sortAssignmentsByDeadline(allAssignments.filter(item =>
-                      detectAssignmentKind(item.title, item.description) === group.kind
+                      (!assignmentCourseFilter || item.course_id === assignmentCourseFilter) && detectAssignmentKind(item.title, item.description) === group.kind
                     ));
                     if (!groupItems.length) return null;
                     return (
