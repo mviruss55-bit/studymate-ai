@@ -347,7 +347,9 @@ function assignmentDeadlineState(dueAt: string | null, status: string) {
 function isMasterNotesMaterialType(materialType: string, title = '', text = ''): boolean {
   if (isAssessmentDocument(title, materialType, text)) return false;
   const type = String(materialType || '').trim().toLowerCase();
-  const notesByType = /^(lecture\s*)?(notes?|slides?|presentation|pptx?)$/.test(type);
+  // Include genuine course reading packs, handouts and syllabi as learning sources;
+  // assessment briefs and exam papers are excluded above regardless of their label.
+  const notesByType = /^(lecture\s*)?(notes?|slides?|presentation|pptx?|reading\s*material|study\s*material|course\s*material|handout|syllabus|module\s*guide)$/.test(type);
   return notesByType || looksLikeTeachingMaterial(title, text);
 }
 
@@ -948,6 +950,7 @@ export default function App() {
   const [masterGuideLoading, setMasterGuideLoading] = useState(false);
   const [masterGuideError, setMasterGuideError] = useState('');
   const [masterGuideProgress, setMasterGuideProgress] = useState('');
+  const autoMasterGuideStartedRef = useRef<Set<string>>(new Set());
   const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
@@ -2122,6 +2125,19 @@ export default function App() {
       setMasterGuideError(error instanceof Error ? error.message : 'Could not create the study document. Your previous saved notes have been kept.');
     } finally { setMasterGuideLoading(false); }
   }
+
+  // Build the AI-explained course document automatically the first time an
+  // authorised uploader opens a course's Master Notes. Each course/revision is
+  // attempted once per session; failed generations remain available for manual retry.
+  useEffect(() => {
+    if (!isManager || courseSection !== 'notes' || sectionLoading || !selectedCourseId || !masterNotes?.id) return;
+    const sections = Array.isArray(masterNotes.body?.sections) ? masterNotes.body.sections : [];
+    if (!sections.length || (masterNotes.body?.aiStudyGuide && !masterNotes.body?.aiStudyGuideStale)) return;
+    const generationKey = masterNotes.id + ':' + String(masterNotes.revision || 0) + ':' + String(masterNotes.body?.aiStudyGuideStale || false);
+    if (autoMasterGuideStartedRef.current.has(generationKey)) return;
+    autoMasterGuideStartedRef.current.add(generationKey);
+    void generateMasterNotesDocument();
+  }, [isManager, courseSection, sectionLoading, selectedCourseId, masterNotes?.id, masterNotes?.revision, masterNotes?.body?.aiStudyGuide, masterNotes?.body?.aiStudyGuideStale, masterNotes?.body?.sections?.length]);
 
   async function generateAiStudyGuide() {
     if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
