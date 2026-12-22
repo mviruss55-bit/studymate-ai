@@ -2801,7 +2801,12 @@ export default function App() {
                       <span className="assignment-modal-eyebrow">Your course study document</span>
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
-                      {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                      <div className="master-notes-reader-actions">
+                        <button type="button" className="secondary-button" onClick={() => { setStudyRoomCourseId(selectedCourse?.id || ''); navigate('Study Room'); }}>
+                          <Sparkles size={15} /> Ask AI about this course
+                        </button>
+                        {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                      </div>
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
                         <button type="button" className="primary-button" onClick={generateMasterNotesDocument} disabled={masterGuideLoading || !masterNotes?.body?.sections?.length}>
