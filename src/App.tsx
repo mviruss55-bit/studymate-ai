@@ -9,7 +9,7 @@ import {
   BookOpen, CalendarDays, FileText, GraduationCap,
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
-  Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut,
+  Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
   UploadCloud, FolderPlus, Download, ChevronRight, Send
 } from 'lucide-react';
 
@@ -2816,10 +2816,7 @@ export default function App() {
                       <h2>{masterNotes?.title || 'Master Notes'}</h2>
                       <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
                       <div className="master-notes-reader-actions">
-                        <button type="button" className="secondary-button" onClick={() => { setStudyRoomCourseId(selectedCourse?.id || ''); navigate('Study Room'); }}>
-                          <Sparkles size={15} /> Ask AI about this course
-                        </button>
-                        {masterNotes && <span className="pill">Revision {masterNotes.revision}</span>}
+                        {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
                       </div>
                       {masterSlideChapters.length > 0 && <button type="button" className="secondary-button master-slides-toggle" onClick={() => { setMasterSlidesOpen(value => !value); setMasterSlideIndex(0); }}>{masterSlidesOpen ? 'Close study slides' : 'Open presentation-style study slides'}</button>}
                       {isManager && <div className="master-notes-ai-actions">
@@ -2966,6 +2963,16 @@ export default function App() {
                     ) : (
                       <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>Your Master Notes will appear here</h2><p>No lecturer notes or presentation slides have been saved for this course yet. Upload learning materials in Lecture Library and StudyMate will organise them into chapters, key ideas and terminology. Assignment briefs, coursework and exam papers are kept separate.</p></div>
                     )}
+                    <button
+                      type="button"
+                      className="master-notes-ai-bubble"
+                      onClick={() => { setStudyRoomCourseId(selectedCourse?.id || ''); navigate('Study Room'); }}
+                      aria-label="Open StudyMate AI chat for this course"
+                    >
+                      <span className="master-notes-ai-bubble-icon"><MessageCircle size={21} /></span>
+                      <span className="master-notes-ai-bubble-copy"><strong>Ask StudyMate AI</strong><small>Chat about these notes</small></span>
+                      <Sparkles size={17} className="master-notes-ai-bubble-sparkle" />
+                    </button>
                   </div>
                 )}
 
