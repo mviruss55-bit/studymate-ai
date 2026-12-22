@@ -3814,7 +3814,8 @@ export default function App() {
         </div>
       )}
       {/* MOBILE LIQUID GLASS NAVIGATION */}
-      <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
+      <nav className={`mobile-nav liquid-nav active-${Math.max(0, mobileNav.findIndex(item => item.name === activeNavPage))}`} aria-label="Main navigation">
+        <span className="nav-glider" aria-hidden="true" />
         {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
           <button
             key={item.name}
