@@ -2898,7 +2898,7 @@ export default function App() {
         } as Record<string, string>)[extension] || 'application/octet-stream';
         const id = (typeof crypto !== 'undefined' && 'randomUUID' in crypto) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
         if (mimeType.startsWith('image/')) {
-          if (!/^image\/(jpeg|png|webp|gif|heic|heif|heic|heif)$/i.test(mimeType)) {
+          if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(mimeType)) {
             throw new Error(file.name + ': use a JPG, PNG, WebP, GIF, HEIC or HEIF image.');
           }
           if (file.size > 4 * 1024 * 1024) throw new Error(file.name + ' is larger than the 4 MB image limit.');
@@ -4467,7 +4467,7 @@ export default function App() {
                       <p className="muted">StudyMate first checks the document name and contents to identify the correct course, document type, week/topic and any clearly stated assignment deadline. Choose a course only if automatic matching cannot identify it.</p>
                       <div className="library-picker-actions">
                         <label className="library-file-picker">Choose documents
-                          <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt" multiple onChange={event => {
+                          <input ref={uploadFileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt,.csv,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" multiple onChange={event => {
                             const picked = Array.from(event.target.files || []);
                             if (userId) picked.forEach(file => { void saveUploadForRecovery(userId, file).catch(() => setUploadMessage('This browser could not save a recovery copy. Keep this page open until the upload finishes.')); });
                             setSelectedFiles(current => {
@@ -4483,7 +4483,7 @@ export default function App() {
                           }} />
                         </label>
                         <label className="library-file-picker library-folder-picker">Choose a folder
-                          <input type="file" multiple accept=".pdf,.docx,.pptx,.txt" ref={node => {
+                          <input type="file" multiple accept=".pdf,.docx,.pptx,.txt,.csv,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" ref={node => {
                             if (node) {
                               node.setAttribute('webkitdirectory', '');
                               node.setAttribute('directory', '');
