@@ -3154,7 +3154,7 @@ export default function App() {
           } else if (/^\s*\d+[.)]\s+/.test(raw)) {
             children.push(new Paragraph({ text: raw.trim(), spacing: { after: 70 } }));
           } else if (/^>\s?/.test(raw)) {
-            children.push(new Paragraph({ text: raw.replace(/^>\s?/, ''), italics: true, indent: { left: 360 }, spacing: { after: 90 } }));
+            children.push(new Paragraph({ text: raw.replace(/^>\s?/, ''), indent: { left: 360 }, spacing: { after: 90 } }));
           } else {
             children.push(new Paragraph({ text: cleanExportLine(raw), spacing: { after: 100, line: 340 } }));
           }
