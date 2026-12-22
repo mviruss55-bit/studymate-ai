@@ -1,34 +1,43 @@
 # StudyMate Mini AI
 
-A separately deployable, isolated AI service for StudyMate. It does not replace or modify the production AI route.
+A separately deployable, shared AI service for the StudyMate website and plugin. Both clients use the same API contract and server-side model configuration.
 
 ## Architecture
 
 - Cloudflare Worker: `studymate-mini-ai`
-- Inference: Cloudflare Workers AI, model `@cf/meta/llama-3.1-8b-instruct-fast`
-- Lecturer material: supplied as small, relevant excerpts by the trusted StudyMate backend (retrieval remains in the existing Supabase data layer).
+- Model: `@cf/qwen/qwen3.8-27b` (Qwen 3.8 27B, Workers AI)
+- Lecturer material: relevant excerpts supplied by the trusted StudyMate backend.
 - Authentication: `STUDYMATE_MINI_AI_KEY` secret; never expose it in browser code.
-- Keep the existing Supabase public quota guard in front of this service when integrating it.
+- Keep the existing Supabase quota guard in front when integrating the service.
+- Existing production AI remains unchanged until live integration and quality gates pass.
 
-This is a focused model-backed assistant, not a foundation model trained from scratch. GitHub stores the source; Cloudflare runs inference.
+## Academic capabilities
+
+- Stronger multi-step undergraduate reasoning and critical analysis.
+- Automatic task recognition for explanations, assignments, research, calculations, drafting, quizzes and study guides.
+- Course-aware support for HRM101, ENG101, ICT101, ECO102 and MKT101.
+- Lecturer-note-first answers that preserve source terminology and flag conflicts or missing material.
+- APA 7 safeguards that prohibit invented citations and bibliographic details.
+- Larger relevant source context and longer answer budget for substantial tasks.
+- Safe errors, server-side authentication and no browser-side model credentials.
 
 ## Deploy independently
 
-From this directory, use the repository's existing Wrangler toolchain:
+From the repository root:
 
 ```sh
-npx wrangler secret put STUDYMATE_MINI_AI_KEY
+npx wrangler secret put STUDYMATE_MINI_AI_KEY --config mini-ai/wrangler.jsonc
 npx wrangler deploy --config mini-ai/wrangler.jsonc
 ```
 
-Set `ALLOWED_ORIGIN` as a Worker variable to the production StudyMate origin when browser CORS is needed. Prefer server-to-server calls from Supabase and do not put the secret in the website.
+Set `ALLOWED_ORIGIN` as a Worker variable if browser CORS is required. Prefer server-to-server calls from Supabase; do not put the secret in website or plugin code.
 
 ## API
 
-- `GET /health`: public health/model metadata only.
+- `GET /health`: public health/model/capability metadata.
 - `POST /api/mini-ai/chat`: requires `x-studymate-mini-key`.
 
-Example body:
+The request contract remains compatible with existing clients:
 
 ```json
 {
@@ -43,12 +52,12 @@ Example body:
 }
 ```
 
-## Validation
+Optional task values: `chat`, `explain`, `quiz`, `assignment`, `research`, `analyze`, `calculate`, `draft`, `study`. If omitted or unknown, Mini AI classifies the request automatically.
 
-Run the isolated contract tests with Node 24+:
+## Validation
 
 ```sh
 node --experimental-strip-types --test mini-ai/tests/*.test.ts
 ```
 
-The main StudyMate app continues to use its current AI route until a documented quality, latency, security and failure-recovery test gate is passed.
+The main StudyMate app continues to use its current AI route until model availability, quality, latency, security, quota and failure-recovery tests pass. A passing contract test is not proof of live inference or client integration.
