@@ -242,7 +242,7 @@ ${source}`;
         headers: { "Content-Type": "application/json", "x-studymate-internal-key": cloudflareInternalKey },
         body: JSON.stringify({ action, courseTitle, courseCode, requestBody, stream: action === "chat" && body?.stream === true }),
         // Chat should fail over quickly rather than leaving the student staring at "Thinking…".
-        signal: AbortSignal.timeout(action === "chat" ? 24000 : 30000),
+        signal: AbortSignal.timeout(action === "chat" ? 16000 : 30000),
       });
       if (cfResponse.ok && action === "chat" && body?.stream === true && cfResponse.body && cfResponse.headers.get("content-type")?.includes("text/event-stream")) {
         return new Response(cfResponse.body, {

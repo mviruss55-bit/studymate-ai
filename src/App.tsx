@@ -2722,7 +2722,7 @@ export default function App() {
           if (!raw || raw === '[DONE]') continue;
           try {
             const parsed = JSON.parse(raw);
-            const piece = String(parsed.response ?? parsed.delta ?? parsed.token ?? '');
+            const piece = String(parsed.response ?? parsed.delta ?? parsed.token ?? parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '');
             if (piece) answer += piece;
           } catch { answer += raw; }
           if (!pending) {

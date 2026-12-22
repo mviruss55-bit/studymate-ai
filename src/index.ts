@@ -3,7 +3,7 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   STUDYMATE_INTERNAL_KEY: string;
 }
-const MODEL = "@cf/qwen/qwen3.8-27b";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 
 function classifyReasoning(messages: Array<{ role: string; content: string }>) {
   const latestQuestion = [...messages].reverse().find(message => message.role === "user")?.content || "";
@@ -12,8 +12,9 @@ function classifyReasoning(messages: Array<{ role: string; content: string }>) {
   return {
     greeting,
     complex,
-    reasoning_effort: greeting ? "low" : complex ? "xhigh" : "medium",
-    max_completion_tokens: greeting ? 420 : complex ? 4200 : 2200,
+    // Keep normal chat responsive; reserve extra reasoning for genuine academic tasks.
+    reasoning_effort: "low",
+    max_completion_tokens: greeting ? 256 : complex ? 2600 : 1100,
   };
 }
 export default {
