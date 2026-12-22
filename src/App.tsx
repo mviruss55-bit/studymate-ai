@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
@@ -958,6 +958,7 @@ export default function App() {
   const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
+  const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
@@ -1012,6 +1013,7 @@ export default function App() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [librarySearch, setLibrarySearch] = useState('');
+  const deferredLibrarySearch = useDeferredValue(librarySearch);
   const [libraryFolderFilter, setLibraryFolderFilter] = useState<'all' | 'notes' | 'assessments' | 'readings'>('all');
   const [processingStep, setProcessingStep] = useState('');
 
@@ -1906,7 +1908,7 @@ export default function App() {
 
   const selectedStudyCourseId = studyRoomCourseId || courses[0]?.id || '';
   const filteredLibraryMaterials = useMemo(() => {
-    const term = librarySearch.trim().toLowerCase();
+    const term = deferredLibrarySearch.trim().toLowerCase();
     return libraryMaterials.filter((item: any) => {
       const isNotes = isMasterNotesMaterialType(item.material_type || '', item.title || '', item.content_text || '');
       const isAssessment = isAssessmentDocument(item.title || '', item.material_type || '', item.content_text || '');
@@ -1918,7 +1920,7 @@ export default function App() {
       return !term || [item.title, item.material_type, item.week_label, item.courses?.title, item.content_text]
         .some(value => String(value || '').toLowerCase().includes(term));
     });
-  }, [libraryMaterials, libraryFolderFilter, librarySearch]);
+  }, [libraryMaterials, libraryFolderFilter, deferredLibrarySearch]);
 
   const libraryCourseGroups = useMemo(() => {
     const groups = new Map<string, any[]>();
@@ -2904,10 +2906,10 @@ export default function App() {
                           </label>
                           <ol>
                             {masterNotes.body.aiStudyGuide?.chapters?.length
-                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
+                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
                                   <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>AI study topic</span></li>
                                 ))
-                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
+                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(deferredMasterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
                                   <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                                 ))}
                           </ol>
