@@ -2349,7 +2349,7 @@ export default function App() {
                         <section className="master-notes-contents">
                           <h3>Contents</h3>
                           <ol>
-                            <details className="master-notes-original-chapters" open>
+                            <details className="master-notes-original-chapters" open={!masterNotes.body.aiStudyGuide}>
                           <summary>View source-by-source lecturer notes</summary>
                         {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                               <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
