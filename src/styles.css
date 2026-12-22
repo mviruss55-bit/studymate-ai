@@ -8605,7 +8605,20 @@ html, body {
   background:rgba(20,22,28,.78); border-color:rgba(255,255,255,.12);
   box-shadow:0 16px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);
 }
-.lg-dock.is-shrunk { transform:translate3d(0,4px,0) scale(.86); }
+.lg-dock.is-shrunk {
+  transform:translate3d(0,7px,0) scale(.82);
+  box-shadow:0 9px 24px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.82);
+}
+.lg-dock.is-shrunk .lg-dock-tab { gap:0; }
+.lg-dock.is-shrunk .lg-dock-tab[aria-selected="true"] {
+  background:rgba(255,255,255,.98);
+  box-shadow:0 3px 12px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.96);
+}
+.dark.app .lg-dock.is-shrunk .lg-dock-tab[aria-selected="true"],
+.dark .lg-dock.is-shrunk .lg-dock-tab[aria-selected="true"],
+:root[data-theme="dark"] .lg-dock.is-shrunk .lg-dock-tab[aria-selected="true"] {
+  background:rgba(255,255,255,.19);
+}
 .lg-dock-tab {
   position:relative; isolation:isolate; display:inline-flex; flex:1 1 0;
   flex-direction:column; align-items:center; justify-content:center; gap:2px;
@@ -8627,7 +8640,10 @@ html, body {
   display:block; max-width:72px; opacity:1; overflow:hidden; white-space:nowrap;
   line-height:1.1; font-size:9px; transition:opacity 180ms ease,transform 180ms var(--sm-motion-tap);
 }
-.lg-dock.is-shrunk .lg-dock-label { opacity:0; transform:translate3d(0,3px,0); pointer-events:none; }
+.lg-dock.is-shrunk .lg-dock-label {
+  opacity:0; transform:translate3d(0,5px,0) scale(.82);
+  pointer-events:none; visibility:hidden;
+}
 .lg-dock-tab::after {
   content:""; position:absolute; inset:0; border-radius:inherit; opacity:0; pointer-events:none;
   background:radial-gradient(75px circle at var(--press-x,50%) var(--press-y,50%),rgba(255,255,255,.3),transparent 72%);

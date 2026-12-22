@@ -855,8 +855,9 @@ export default function App() {
     };
   }, []);
 
-  // Center-locked dock controller: shrink on sustained downward scroll,
-  // expand on upward scroll, and restore at the top. RAF-throttled.
+  // Instagram-style dock response: a short downward gesture tucks the dock
+  // into an icon-only pill; reversing direction brings labels back. The
+  // outer wrapper never moves, and RAF keeps scroll work off the hot path.
   useEffect(() => {
     const scroller = document.querySelector<HTMLElement>('.main');
     const target: HTMLElement | Window = scroller || window;
@@ -865,28 +866,26 @@ export default function App() {
     let anchorY = lastY;
     let direction = 0;
     let frame = 0;
-
     const onScroll = () => {
       if (frame) return;
       frame = window.requestAnimationFrame(() => {
         frame = 0;
         const y = Math.max(0, getY());
         const diff = y - lastY;
-        if (y <= 16) {
+        if (y <= 10) {
           direction = 0;
           anchorY = y;
           setDockCollapsed(false);
-        } else if (diff > 0.5) {
+        } else if (diff > 0.6) {
           if (direction !== 1) { direction = 1; anchorY = y; }
-          if (y - anchorY >= 18) setDockCollapsed(true);
-        } else if (diff < -0.5) {
+          if (y - anchorY >= 12) setDockCollapsed(true);
+        } else if (diff < -0.6) {
           if (direction !== -1) { direction = -1; anchorY = y; }
-          if (anchorY - y >= 18) setDockCollapsed(false);
+          if (anchorY - y >= 9) setDockCollapsed(false);
         }
         lastY = y;
       });
     };
-
     target.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       target.removeEventListener('scroll', onScroll);
