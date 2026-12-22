@@ -68,7 +68,7 @@ jobs:
           const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const send = async (message, courseId = null) => {
+          const send = async (message, courseId = null, history = []) => {
             const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
               method: 'POST',
               headers: {
@@ -77,7 +77,7 @@ jobs:
                 'Content-Type': 'application/json',
                 Accept: 'text/event-stream',
               },
-              body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), stream: true }),
+              body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), history, stream: true }),
               signal: AbortSignal.timeout(45000),
             });
             const contentType = response.headers.get('content-type') || '';
@@ -114,7 +114,18 @@ jobs:
           if (academic.libraryDocuments < 3 || academic.libraryChunks < 25) {
             throw new Error(`Full-library retrieval failed: expected the ENG101 brief, report-writing and referencing documents; got ${academic.libraryDocuments} documents and ${academic.libraryChunks} chunks.`);
           }
-          console.log(`Supabase greeting and full ENG101 library retrieval passed (${academic.libraryDocuments} docs, ${academic.libraryChunks} chunks).`);
+          const followUp = await send(
+            "Topic 1 it is. Can you check the brief and continue from what we already discussed? Please do not ask me to upload it again.",
+            courses[0].id,
+            [
+              { role: 'assistant', content: 'I checked the ENG101 assignment brief. Task 2 has two topic options, with the written-report requirements and rubric in that same brief.' },
+              { role: 'user', content: 'Topic 1 it is. That is my choice.' },
+            ]
+          );
+          if (followUp.libraryDocuments < 3 || followUp.libraryChunks < 25) {
+            throw new Error(`Follow-up lost the active assignment context: retrieved ${followUp.libraryDocuments} documents and ${followUp.libraryChunks} chunks.`);
+          }
+          console.log(`Supabase greeting, full ENG101 retrieval and follow-up continuity passed (${followUp.libraryDocuments} docs, ${followUp.libraryChunks} chunks).`);
           NODE
       - name: Validate Cloudflare Workers configuration
         run: npx wrangler deploy --dry-run
