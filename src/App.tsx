@@ -124,6 +124,14 @@ function detectMaterialType(fileName: string, text = ''): string {
   return 'Reading material';
 }
 function detectAssignmentKind(title = '', description = ''): string {
+  const titleValue = title.toLowerCase();
+  // A component's own title is more reliable than a brief description that may list several tasks.
+  if (/in[\s-]?class\s+essay|essay/.test(titleValue)) return 'In-class essay';
+  if (/presentation|presenting|powerpoint|\bpptx?\b|slides/.test(titleValue)) return 'Presentation';
+  if (/written\s+report|report writing|research report|individual report|group report|\breport\b/.test(titleValue)) return 'Written report';
+  if (/coursework/.test(titleValue)) return 'Coursework';
+  if (/test|quiz|mid.?term|final exam|examination/.test(titleValue)) return 'Test';
+
   const value = (title + ' ' + description).toLowerCase();
   const hasPresentation = /presentation|presenting|powerpoint|\bpptx?\b|slides/.test(value);
   const hasReport = /written report|report writing|research report|individual report|group report|essay/.test(value);
@@ -133,9 +141,9 @@ function detectAssignmentKind(title = '', description = ''): string {
   if (hasPresentation) return 'Presentation';
   if (hasReport) return 'Written report';
   if (hasTest) return 'Test';
+  if (/coursework/.test(value)) return 'Coursework';
   return 'Assignment';
 }
-
 function assignmentDeadlineState(dueAt: string | null, status: string) {
   if (['submitted', 'completed'].includes(String(status || '').toLowerCase())) return 'Submitted';
   if (!dueAt) return 'No due date';
@@ -421,21 +429,13 @@ export default function App() {
           : deadline.label === 'Coursework' ? /coursework/i
           : deadline.label === 'Test' ? /test|quiz|exam/i
           : /assignment/i;
-        let candidate = assignmentRows.find(row =>
+        const canMatchRow = (row: any) =>
           row.course_id === material.course_id &&
           (!row.source_material_id || row.source_material_id === material.id) &&
-          !usedAssignmentIds.has(row.id) &&
-          row.due_at && String(row.due_at).slice(0, 10) === dateKey
-        );
-        if (!candidate) {
-          candidate = assignmentRows.find(row =>
-            row.course_id === material.course_id &&
-            (!row.source_material_id || row.source_material_id === material.id) &&
-            !usedAssignmentIds.has(row.id) &&
-            labelPattern.test(String(row.title || ''))
-          );
-        }
-        if (!candidate && linkedAssignment && !usedAssignmentIds.has(linkedAssignment.id)) {
+          !usedAssignmentIds.has(row.id);
+        let candidate = assignmentRows.find(row => canMatchRow(row) && labelPattern.test(String(row.title || '')));
+        if (!candidate && linkedAssignment && canMatchRow(linkedAssignment) &&
+            linkedAssignment.due_at && String(linkedAssignment.due_at).slice(0, 10) === dateKey) {
           candidate = linkedAssignment;
         }
 
