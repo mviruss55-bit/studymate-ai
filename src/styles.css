@@ -4044,3 +4044,323 @@ button:disabled { cursor: not-allowed; }
   .assignment-course-options { grid-template-columns:1fr; }
   .assignment-course-option { min-height:58px; }
 }
+
+
+/* =========================================
+   STUDYMATE GLOBAL LIQUID GLASS LAYER
+   Shared finish for every workspace surface
+========================================= */
+:root {
+  --liquid-surface: rgba(255,255,255,.56);
+  --liquid-surface-strong: rgba(255,255,255,.76);
+  --liquid-line: rgba(255,255,255,.82);
+  --liquid-highlight: rgba(255,255,255,.92);
+  --liquid-shadow: 0 14px 42px rgba(37,58,96,.09), inset 0 1px rgba(255,255,255,.82);
+  --liquid-blur: 24px;
+  --liquid-radius: 22px;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% -8%, rgba(180,205,255,.42), transparent 42%),
+    radial-gradient(ellipse at 96% 34%, rgba(180,235,228,.30), transparent 37%),
+    radial-gradient(ellipse at 48% 110%, rgba(218,224,255,.28), transparent 45%),
+    #f4f7fc;
+  background-attachment: fixed;
+}
+.app {
+  isolation: isolate;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom-color: rgba(255,255,255,.58);
+  background: rgba(247,250,255,.56);
+  box-shadow: 0 1px 0 rgba(255,255,255,.42);
+}
+.profile-menu,
+.reminders-panel,
+.reminders-expanded-list,
+.auth-panel,
+.auth-panel-wrap,
+.library-upload-panel,
+.library-create-course,
+.library-course-tools,
+.library-search-row,
+.settings-card,
+.settings-stack,
+.master-note-section,
+.master-notes-reader-header,
+.assignment-modal,
+.course-workspace-window,
+.assignment-course-picker,
+.assignment-category-group,
+.assignment-summary-row,
+.sectiongrid button,
+.connect,
+.notice,
+.authcard,
+.tile {
+  border-color: rgba(255,255,255,.72);
+  box-shadow: var(--liquid-shadow);
+}
+.profile-menu,
+.reminders-panel,
+.reminders-expanded-list,
+.auth-panel,
+.library-upload-panel,
+.library-create-course,
+.library-course-tools,
+.library-search-row,
+.settings-card,
+.master-note-section,
+.master-notes-reader-header,
+.assignment-category-group,
+.assignment-summary-row {
+  background: linear-gradient(145deg,rgba(255,255,255,.72),rgba(242,247,255,.43));
+  backdrop-filter: blur(var(--liquid-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--liquid-blur)) saturate(175%);
+}
+.tile,
+.authcard,
+.connect,
+.notice,
+.sectiongrid button,
+.assignment-course-option,
+.library-material-card,
+.course-assignment-card,
+.assignment-card {
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+.tile,
+.authcard,
+.connect,
+.sectiongrid button,
+.library-upload-panel,
+.settings-card,
+.assignment-course-picker,
+.assignment-category-group {
+  position: relative;
+}
+.tile::after,
+.authcard::after,
+.connect::after,
+.library-upload-panel::after,
+.settings-card::after,
+.assignment-category-group::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(125deg,rgba(255,255,255,.20),transparent 38%,rgba(255,255,255,.06));
+}
+.tile > *,
+.authcard > *,
+.connect > *,
+.library-upload-panel > *,
+.settings-card > *,
+.assignment-category-group > * {
+  position: relative;
+  z-index: 1;
+}
+.search,
+.iconbtn,
+.profile,
+.settings-input,
+.library-search,
+.authcard input,
+.library-file-picker,
+.primary-button,
+.secondary-button,
+.primary,
+.secondary,
+.settings-save,
+.assignment-modal-close,
+.assignment-modal-header,
+.course-workspace-window-header,
+.reminder-open-button {
+  border-color: rgba(255,255,255,.78);
+  box-shadow: inset 0 1px rgba(255,255,255,.78), 0 5px 16px rgba(44,65,105,.055);
+}
+.search,
+.settings-input,
+.library-search,
+.authcard input,
+.library-file-picker {
+  background: rgba(255,255,255,.55);
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+}
+.settings-input,
+.library-search,
+.authcard input {
+  border-radius: 15px;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.settings-input:focus,
+.library-search:focus-within,
+.authcard input:focus {
+  border-color: rgba(100,143,218,.66);
+  background: rgba(255,255,255,.78);
+  box-shadow: 0 0 0 4px rgba(90,132,207,.11), inset 0 1px rgba(255,255,255,.9);
+  outline: none;
+}
+.primary-button,
+.primary {
+  border: 1px solid rgba(255,255,255,.52);
+  background: linear-gradient(135deg,#779be9,#4d76d0 58%,#426ac1);
+  box-shadow: inset 0 1px rgba(255,255,255,.34), 0 8px 22px rgba(69,105,184,.23);
+}
+.secondary-button,
+.secondary {
+  background: linear-gradient(145deg,rgba(255,255,255,.82),rgba(232,239,251,.62));
+}
+button:not(:disabled) {
+  transition-property: transform,background,border-color,box-shadow,color;
+  transition-duration: .22s;
+  transition-timing-function: cubic-bezier(.2,.8,.2,1);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(91,132,208,.72);
+  outline-offset: 3px;
+}
+.assignment-modal-backdrop,
+.course-workspace-backdrop {
+  background: rgba(24,36,58,.34);
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.assignment-modal,
+.course-workspace-window {
+  border: 1px solid rgba(255,255,255,.78);
+  background: linear-gradient(145deg,rgba(255,255,255,.91),rgba(239,245,255,.82));
+  box-shadow: 0 32px 100px rgba(20,34,62,.24), inset 0 1px rgba(255,255,255,.96);
+  backdrop-filter: blur(36px) saturate(185%);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+}
+.assignment-modal-header,
+.course-workspace-window-header {
+  background: linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.28));
+  border-bottom: 1px solid rgba(255,255,255,.62);
+}
+.pill,
+.assignment-status,
+.assignment-deadline-state {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+@media (hover:hover) {
+  .tile:hover,
+  .authcard.glass-hover:hover,
+  .settings-card.glass-hover:hover,
+  .library-material-card:hover,
+  .assignment-card:hover {
+    border-color: rgba(255,255,255,.96);
+    box-shadow: 0 19px 48px rgba(46,69,112,.13), inset 0 1px rgba(255,255,255,.96);
+  }
+}
+.dark {
+  --liquid-surface: rgba(30,43,63,.70);
+  --liquid-surface-strong: rgba(34,48,70,.86);
+  --liquid-line: rgba(255,255,255,.13);
+  --liquid-highlight: rgba(255,255,255,.18);
+  --liquid-shadow: 0 16px 44px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.10);
+}
+.dark body,
+body.dark {
+  background:
+    radial-gradient(ellipse at 12% -8%,rgba(65,94,148,.28),transparent 42%),
+    radial-gradient(ellipse at 96% 34%,rgba(43,105,112,.18),transparent 37%),
+    #101827;
+}
+.dark header {
+  background: rgba(18,29,45,.70);
+  border-bottom-color: rgba(255,255,255,.10);
+}
+.dark .profile-menu,
+.dark .reminders-panel,
+.dark .reminders-expanded-list,
+.dark .auth-panel,
+.dark .library-upload-panel,
+.dark .library-create-course,
+.dark .library-course-tools,
+.dark .library-search-row,
+.dark .settings-card,
+.dark .master-note-section,
+.dark .master-notes-reader-header,
+.dark .assignment-category-group,
+.dark .assignment-summary-row {
+  color: #e7edf8;
+  border-color: rgba(255,255,255,.13);
+  background: linear-gradient(145deg,rgba(38,53,76,.84),rgba(22,34,52,.78));
+  box-shadow: 0 16px 44px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.10);
+}
+.dark .tile,
+.dark .authcard,
+.dark .connect,
+.dark .notice,
+.dark .sectiongrid button {
+  color: #e7edf8;
+  border-color: rgba(255,255,255,.13);
+  background: linear-gradient(145deg,rgba(43,59,84,.78),rgba(25,38,58,.72));
+}
+.dark .search,
+.dark .settings-input,
+.dark .library-search,
+.dark .authcard input,
+.dark .library-file-picker,
+.dark .secondary-button,
+.dark .secondary,
+.dark .iconbtn,
+.dark .profile {
+  color: #e7edf8;
+  border-color: rgba(255,255,255,.15);
+  background: rgba(255,255,255,.075);
+  box-shadow: inset 0 1px rgba(255,255,255,.08);
+}
+.dark .assignment-modal,
+.dark .course-workspace-window {
+  color: #e7edf8;
+  border-color: rgba(255,255,255,.18);
+  background: linear-gradient(145deg,rgba(37,52,75,.97),rgba(19,31,49,.96));
+}
+.dark .assignment-modal-header,
+.dark .course-workspace-window-header {
+  background: linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.025));
+  border-bottom-color: rgba(255,255,255,.10);
+}
+@media (max-width:700px) {
+  header {
+    background: rgba(247,250,255,.68);
+    backdrop-filter: blur(26px) saturate(175%);
+    -webkit-backdrop-filter: blur(26px) saturate(175%);
+  }
+  .content { padding-top: 28px; }
+  .tile,
+  .authcard,
+  .connect,
+  .library-upload-panel,
+  .settings-card,
+  .assignment-course-picker {
+    border-radius: 21px;
+  }
+  .assignment-modal,
+  .course-workspace-window {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  }
+}
+@supports not ((backdrop-filter: blur(1px))) {
+  .sidebar, header, .tile, .authcard, .connect, .assignment-modal,
+  .course-workspace-window, .profile-menu, .reminders-panel {
+    background: rgba(245,248,253,.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
