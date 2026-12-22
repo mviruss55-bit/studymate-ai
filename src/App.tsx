@@ -455,14 +455,14 @@ export default function App() {
             const { error } = await supabase.from('assignments').update({
               ...(needsDate ? { due_at: deadline.dueAt } : {}),
               ...(needsCourse ? { course_id: material.course_id } : {}),
-              ...(!linkedAssignment && !candidate.source_material_id ? { source_material_id: material.id } : {}),
+              ...(!candidate.source_material_id ? { source_material_id: material.id } : {}),
               ...(needsTitle && candidate.id === linkedAssignment?.id ? { title: taskTitle } : {}),
               ...(needsDescription ? { description: baseDescription } : {})
             }).eq('id', candidate.id).eq('user_id', targetUserId);
             if (error) throw error;
             if (needsDate) candidate.due_at = deadline.dueAt;
             if (needsCourse) candidate.course_id = material.course_id;
-            if (!linkedAssignment && !candidate.source_material_id) candidate.source_material_id = material.id;
+            if (!candidate.source_material_id) candidate.source_material_id = material.id;
             if (needsTitle && candidate.id === linkedAssignment?.id) candidate.title = taskTitle;
             if (needsDescription) candidate.description = baseDescription;
             assignmentsRepaired++;
@@ -474,7 +474,7 @@ export default function App() {
         const { data, error } = await supabase.from('assignments').insert({
           user_id: targetUserId,
           course_id: material.course_id,
-          source_material_id: shouldLinkSource ? material.id : null,
+          source_material_id: material.id,
           title: taskTitle,
           description: 'Separate ' + deadline.label.toLowerCase() + ' deadline extracted from the original brief. Open the original brief in Lecture Library to review the full requirements.',
           due_at: deadline.dueAt,
@@ -890,7 +890,7 @@ export default function App() {
           if (componentReadError) throw componentReadError;
           if (componentExists) continue;
           const { error: componentInsertError } = await supabase.from('assignments').insert({
-            user_id: userId, course_id: course.id, source_material_id: null,
+            user_id: userId, course_id: course.id, source_material_id: material.id,
             title: componentTitle,
             description: 'Separate ' + component.label.toLowerCase() + ' deadline extracted from the original uploaded brief. Open the original brief in Lecture Library to review the full requirements.',
             due_at: component.dueAt, status: 'not_started'
