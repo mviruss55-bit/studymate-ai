@@ -39,7 +39,7 @@ type AiChatAttachment = {
   previewUrl?: string;
   sizeBytes?: number;
 };
-type AiChatAttachmentPreview = Pick<AiChatAttachment, 'id' | 'name' | 'mimeType' | 'kind' | 'previewUrl'>;
+type AiChatAttachmentPreview = Pick<AiChatAttachment, 'id' | 'name' | 'mimeType' | 'kind' | 'previewUrl'> & Pick<AiChatAttachment, 'extractedText'>;
 type AiChatMessage = {
   role: 'user' | 'assistant';
   content: string;
@@ -2669,6 +2669,7 @@ export default function App() {
             name: String(file?.name || 'Attachment'),
             mimeType: String(file?.mimeType || ''),
             kind: file?.kind === 'image' ? 'image' as const : 'document' as const,
+            extractedText: String(file?.extractedText || '').slice(0, 3500),
           })) : [],
         })) : [];
         setAiChatMessages(restored);
@@ -2878,10 +2879,17 @@ export default function App() {
       remainingContext -= content.length;
       return { title: section.title, sourceTitle: section.sourceTitle, content };
     }).filter(section => section.content.length > 0);
-    const compactHistory = (Array.isArray(payload.history) ? payload.history : []).slice(-12).map((item: any) => ({
-      role: item?.role === 'assistant' ? 'assistant' : 'user',
-      content: String(item?.content || '').slice(0, 1000)
-    })).filter(item => item.content.trim());
+    const compactHistory = (Array.isArray(payload.history) ? payload.history : []).slice(-12).map((item: any) => {
+      const earlierFileContext = (Array.isArray(item?.attachments) ? item.attachments : [])
+        .filter((file: any) => String(file?.extractedText || '').trim())
+        .slice(0, 3)
+        .map((file: any) => '[Earlier attachment: ' + String(file?.name || 'file').slice(0, 120) + ']\n' + String(file?.extractedText || '').slice(0, 1800))
+        .join('\n\n');
+      return {
+        role: item?.role === 'assistant' ? 'assistant' : 'user',
+        content: [String(item?.content || '').slice(0, 900), earlierFileContext].filter(Boolean).join('\n\n').slice(0, 3000)
+      };
+    }).filter(item => item.content.trim());
     const safePayload: Record<string, unknown> = {
       ...payload,
       message: messageText.slice(0, 4000),
@@ -3446,7 +3454,14 @@ export default function App() {
     const archiveEnd = Math.max(0, messages.length - 16);
     if (archiveEnd <= previouslyArchivedCount) return previousSummary.slice(-10000);
     const newlyArchived = messages.slice(previouslyArchivedCount, archiveEnd)
-      .map(item => (item.role === 'user' ? 'Student: ' : 'StudyMate: ') + String(item.content || '').trim())
+      .map(item => {
+        const files = (item.attachments || []).map(file =>
+          '[Earlier attachment: ' + file.name + '] ' + String(file.extractedText || '').slice(0, 1600)
+        ).join('\n');
+        return (item.role === 'user' ? 'Student: ' : 'StudyMate: ')
+          + String(item.content || '').trim()
+          + (files ? '\n' + files : '');
+      })
       .filter(line => line.length > 10)
       .join('\n');
     return [previousSummary, newlyArchived].filter(Boolean).join('\n').slice(-10000);
@@ -3485,7 +3500,11 @@ export default function App() {
     const isQuickGreeting = pendingFiles.length === 0 && /^(hi|hello|hey|heya|hiya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-16);
     const exportFormats = requestedAiExportFormats(question);
-    const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl }) => ({ id, name, mimeType, kind, previewUrl }));
+    const attachmentPreviews: AiChatAttachmentPreview[] = pendingFiles.map(({ id, name, mimeType, kind, previewUrl, extractedText }) => ({
+      id, name, mimeType, kind, previewUrl,
+      // Keep a short extract for later follow-ups, never the original binary.
+      extractedText: String(extractedText || '').slice(0, 3500),
+    }));
     const userConversation: AiChatMessage[] = [
       ...previousMessages,
       { role: 'user', content: question, attachments: attachmentPreviews },
