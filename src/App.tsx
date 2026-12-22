@@ -4233,7 +4233,6 @@ export default function App() {
                   )}
                   {aiChatMessages.map((message, index) => (
                     <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
-                      <small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small>
                       <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}

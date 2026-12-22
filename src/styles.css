@@ -705,15 +705,6 @@ footer span {
   }
 }
 
-/* =========================================
-   PAGE TRANSITIONS
-========================================= */
-
-.page-motion {
-  animation: pageEnter 600ms var(--spring) both;
-  transform-origin: center top;
-}
-
 @keyframes pageEnter {
   from {
     opacity: 0;
@@ -1003,35 +994,6 @@ footer span {
     );
   }
 
-  /* Moving active glass pill */
-
-  .nav-glider {
-    position: absolute;
-    z-index: -1;
-    top: 6px;
-    bottom: 6px;
-    width: 20%;
-    border-radius: 21px;
-    pointer-events: none;
-
-    background: linear-gradient(
-      145deg,
-      rgba(255,255,255,.95),
-      rgba(218,231,255,.62)
-    );
-
-    border: 1px solid rgba(255,255,255,.95);
-
-    box-shadow:
-      0 5px 18px rgba(72,108,180,.14),
-      inset 0 1px 2px white;
-
-    transition:
-      left 650ms var(--bounce),
-      background 300ms ease,
-      box-shadow 300ms ease;
-  }
-
   .mobile-nav button {
     position: relative;
     z-index: 1;
@@ -1096,15 +1058,6 @@ footer span {
     box-shadow:
       0 18px 45px rgba(0,0,0,.3),
       inset 0 1px 1px rgba(255,255,255,.2);
-  }
-
-  .dark .nav-glider {
-    background: linear-gradient(
-      145deg,
-      rgba(110,135,180,.42),
-      rgba(75,100,145,.25)
-    );
-    border-color: rgba(255,255,255,.22);
   }
 
   .dark .mobile-nav button.selected {
@@ -2783,13 +2736,6 @@ select:focus-visible {
     box-sizing: border-box;
     width: 100%;
   }
-  .content > .page-motion {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 1180px;
-    margin-left: auto;
-    margin-right: auto;
-  }
   .moodle-home-layout,
   .reminders-panel,
   .moodle-guide-disclosure {
@@ -2833,11 +2779,6 @@ select:focus-visible {
 /* Keep all workspace pages centred in the available content column.
    The sidebar is already accounted for by .main; no fixed horizontal offset. */
 @media (orientation: landscape) and (min-width: 650px) {
-  .main .content > .page-motion {
-    position: relative;
-    left: auto;
-    min-width: 0;
-  }
 }
 
 /* Compact, clean Moodle instructions: plain text, no nested instruction boxes. */
@@ -3623,13 +3564,6 @@ select:focus-visible {
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { min-width: 320px; }
-.content, .page-motion, .gridcards, .tile, .authcard, .connect,
-.library-upload-panel, .library-create-course, .assignment-modal,
-.assignment-modal-body, .master-notes-view, .master-note-section {
-  min-width: 0;
-  max-width: 100%;
-}
-.content > .page-motion { width: 100%; }
 .tile h3, .tile p, .assignment-card-main strong, .master-note-section,
 .library-material-card h3, .library-material-card p {
   overflow-wrap: anywhere;
@@ -3663,7 +3597,6 @@ select:focus-visible, textarea:focus-visible, summary:focus-visible {
 button:disabled { cursor: not-allowed; }
 @media (min-width: 701px) {
   .content { width: 100%; }
-  .content > .page-motion { max-width: 1180px; margin-inline: auto; }
   .gridcards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
   .master-notes-view { padding-inline: clamp(24px, 4vw, 72px); }
   .master-note-section { width: min(100%, 1040px); margin-inline: auto; }
@@ -4865,20 +4798,6 @@ body.dark {
     pointer-events:none;
     background:linear-gradient(118deg,rgba(255,255,255,.17),transparent 42%,rgba(255,255,255,.08));
   }
-  .mobile-nav .nav-glider {
-    position:absolute;
-    z-index:1;
-    top:7px;
-    bottom:7px;
-    left:7px;
-    width:calc((100% - 22px) / 5);
-    border:1px solid rgba(255,255,255,.96);
-    border-radius:16px;
-    pointer-events:none;
-    background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(214,229,251,.78));
-    box-shadow:0 5px 17px rgba(61,93,151,.13),inset 0 1px 2px rgba(255,255,255,1);
-    transition:left .34s cubic-bezier(.2,.85,.25,1),background .25s ease,box-shadow .25s ease;
-  }
   .mobile-nav button {
     position:relative;
     z-index:3;
@@ -4935,7 +4854,6 @@ body.dark {
 /* Use each selected navigation button as its own glass lens.
    This avoids fragile percentage arithmetic in the old moving glider. */
 @media (max-width:700px) {
-  .mobile-nav .nav-glider { display:none !important; }
   .mobile-nav button.selected {
     background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(211,228,251,.72)) !important;
     border:1px solid rgba(255,255,255,.92);
@@ -5093,7 +5011,6 @@ body { min-height:100dvh; overflow-x:hidden; }
   max-width:100%;
   overflow-x:clip;
 }
-.main, .content, .page-motion { min-width:0; max-width:100%; }
 .content { padding-left:clamp(14px,3vw,34px); padding-right:clamp(14px,3vw,34px); }
 .main > header { min-width:0; }
 .main > header > * { min-width:0; }
@@ -5116,7 +5033,6 @@ button,input,select,textarea { max-width:100%; }
   .content { width:100%; min-width:0; }
   .main > header { gap:8px; }
   .main > header .search { min-width:0; }
-  .page-motion { width:100%; }
   .assignment-modal-backdrop,.course-workspace-backdrop {
     align-items:center;
     padding: max(10px,env(safe-area-inset-top,0px)) 10px max(10px,env(safe-area-inset-bottom,0px));
@@ -5308,7 +5224,6 @@ button,input,select,textarea { max-width:100%; }
     margin:0 auto;
     padding:clamp(26px,3vw,46px) clamp(22px,3vw,52px) 60px;
   }
-  .page-motion { width:100%; min-width:0; }
   .gridcards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.3vw,20px); }
   .sectiongrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .tile,.sectiongrid button,.library-course-folder { min-width:0; }
@@ -5359,7 +5274,6 @@ button,input,select,textarea { max-width:100%; }
     padding-top: clamp(30px,3.2vw,52px);
     padding-bottom: 72px;
   }
-  .content > .page-motion { max-width: 100%; }
   .content h1 { font-size: clamp(32px,2.5vw,44px); }
   .content .sub { max-width: 760px; font-size: 14px; }
   .gridcards > *, .sectiongrid > *, .study-preference-grid > *,
@@ -5444,10 +5358,6 @@ button,input,select,textarea { max-width:100%; }
   .sidebottom { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-motion, .glass-hover, .tile, .navitem, .master-slide-progress span {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 
@@ -7395,9 +7305,6 @@ body{
 .mobile-nav.liquid-nav button:active{transform:scale(.94)}
 .mobile-nav.liquid-nav button:focus-visible{outline:2px solid rgba(59,112,211,.8);outline-offset:-4px}
 .main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-
-/* Crisp page entrances: opacity/transform only, no expensive animated blur filter. */
-.page-motion{animation:sm-page-enter .28s var(--sm-glass-spring) both!important;transform-origin:50% 0;backface-visibility:hidden}
 @keyframes sm-page-enter{from{opacity:0;transform:translate3d(0,9px,0) scale(.996)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 button,.navitem,.glass-hover,.iconbtn,.profile,.glass-back{-webkit-tap-highlight-color:transparent}
 
@@ -7433,7 +7340,6 @@ button,.navitem,.glass-hover,.iconbtn,.profile,.glass-back{-webkit-tap-highlight
 @media(max-width:700px) and (hover:none){
   .mobile-nav.liquid-nav{-webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%)}
   .sidebar,.main>header,.tile,.authcard,.connect{-webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%)}
-  .page-motion{animation-duration:.24s!important}
 }
 @media(max-width:380px){
   .mobile-nav.liquid-nav{left:8px;right:8px;min-height:72px}
@@ -7442,7 +7348,6 @@ button,.navitem,.glass-hover,.iconbtn,.profile,.glass-back{-webkit-tap-highlight
 }
 @media(min-width:701px){.main{padding-bottom:0}}
 @media(prefers-reduced-motion:reduce){
-  .page-motion{animation:none!important}
 }
 @media(prefers-reduced-transparency:reduce){
   .mobile-nav.liquid-nav{background:rgba(247,249,253,.97)!important}
@@ -7624,11 +7529,6 @@ body{
   transition:transform .55s var(--sm-lg-fluid),box-shadow .35s ease,filter .35s ease!important;
 }
 .global-ai-chat-bubble:active{transform:scale(.9)!important;filter:brightness(1.12)}
-/* Fluid page changes: preserve content and animate only GPU-friendly properties. */
-.page-motion{
-  animation:sm-lg-content-enter .38s var(--sm-lg-motion) both!important;
-  backface-visibility:hidden;
-}
 @keyframes sm-lg-content-enter{
   from{opacity:0;transform:translate3d(0,14px,0) scale(.992)}
   to{opacity:1;transform:translate3d(0,0,0) scale(1)}
@@ -7724,7 +7624,6 @@ body{
   .tile,.authcard,.connect,.sectiongrid>button{-webkit-backdrop-filter:blur(9px) saturate(135%)!important;backdrop-filter:blur(9px) saturate(135%)!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .page-motion{animation:none!important}
 }
 @media(prefers-reduced-transparency:reduce){
   .mobile-nav.liquid-nav{background:rgba(240,245,252,.96)!important}
@@ -7793,11 +7692,6 @@ body{
     inset 1px 0 1px rgba(255,255,255,.42),
     inset -1px 0 1px rgba(255,255,255,.28)!important;
 }
-/* Do not animate large blur/filter layers; reserve motion for composited transforms and opacity. */
-.page-motion{
-  animation:sm-lg-content-enter .28s var(--sm-lg-ease) both!important;
-  filter:none!important;
-}
 @keyframes sm-lg-content-enter{
   from{opacity:0;transform:translate3d(0,8px,0) scale(.997)}
   to{opacity:1;transform:translate3d(0,0,0) scale(1)}
@@ -7855,7 +7749,6 @@ body{
     -webkit-backdrop-filter:blur(25px) saturate(195%) contrast(1.08)!important;
     backdrop-filter:blur(25px) saturate(195%) contrast(1.08)!important;
   }
-  .page-motion{animation-duration:.22s!important}
   .floating-ai-chat{ -webkit-backdrop-filter:blur(18px) saturate(165%)!important;backdrop-filter:blur(18px) saturate(165%)!important }
 }
 @media(prefers-reduced-motion:reduce){
@@ -8502,20 +8395,6 @@ html, body {
 
 /* Desktop keeps the AI action, while the five-tab mobile dock stays mobile-only. */
 @media (min-width:701px) {
-  .lg-dock-wrap {
-    left:auto;
-    right:24px;
-    bottom:24px;
-    width:auto;
-    padding:0;
-    transform:none;
-  }
-  .lg-dock { display:none !important; }
-}
-
-/* View transition: opacity + gentle movement, reduced motion disables blur. */
-.sm-view-enter,.page-motion {
-  animation:smViewEnter 280ms var(--spring-tap) both;
 }
 @keyframes smViewEnter {
   from { opacity:0; filter:blur(4px); transform:translate3d(0,6px,0); }
@@ -8584,15 +8463,10 @@ html, body {
 }
 .sm-chat-backdrop.is-open { opacity: 1; pointer-events: auto; }
 @keyframes smChatBackdropIn { from { opacity: 0; } to { opacity: 1; } }
-.sm-chat-sheet { transform-origin: bottom center; will-change: transform,opacity; }
-.sm-chat-sheet.is-open { animation: smChatDesktopIn 320ms var(--sm-ease-sheet) both !important; }
 @keyframes smChatDesktopIn {
   from { opacity: 0; filter: blur(5px); transform: translate(-50%,-50%) scale(.97); }
   to { opacity: 1; filter: blur(0); transform: translate(-50%,-50%) scale(1); }
 }
-.sm-msg { animation: smMsgIn 340ms var(--sm-ease-spring) both; transform-origin: bottom center; }
-.sm-msg--user { transform-origin: bottom right; }
-.sm-msg--ai { transform-origin: bottom left; }
 @keyframes smMsgIn {
   from { opacity: 0; filter: blur(6px); transform: translate3d(0,12px,0) scale(.96); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0,0,0) scale(1); }
@@ -8623,36 +8497,12 @@ html, body {
 
 /* Compact mobile drawer, aligned to the real visual viewport above the keyboard. */
 @media (max-width:700px) {
-  .sm-chat-sheet.floating-ai-chat {
-    top: var(--studymate-visual-top,0px) !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: calc(100dvh - var(--studymate-visual-top,0px) - var(--studymate-visual-height,100dvh)) !important;
-    width: 100vw !important;
-    width: 100dvw !important;
-    height: auto !important;
-    max-height: min(88dvh,var(--studymate-visual-height,100dvh)) !important;
-    min-height: min(40dvh,320px);
-    border-radius: 32px 32px 0 0 !important;
-    animation: smChatSheetIn 460ms var(--sm-ease-spring) both !important;
-  }
-  .sm-chat-sheet .floating-ai-chat-messages {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-  }
 }
 @keyframes smChatSheetIn {
   from { opacity: 0; filter: blur(6px); transform: translate3d(0,100%,0); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0,0,0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lg-pressable,.sm-chat-backdrop,.sm-chat-sheet,.sm-msg,.sm-typing span,.sm-send-btn {
-    transition: opacity 140ms ease !important;
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .sm-chat-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -8661,7 +8511,6 @@ html, body {
 
 /* Keep the scrim above the floating dock and the chat sheet above the scrim. */
 .sm-chat-backdrop { z-index: 1400 !important; }
-.sm-chat-sheet { z-index: 1410 !important; }
 
 
 /* Siri-inspired AI state: a restrained animated rim, live voice waveform and stream entrance. */
@@ -8741,10 +8590,8 @@ html, body {
  .sm-mic-btn:not(.is-listening) .sm-wave i { animation:none; opacity:.55; }
 .sm-wave i:nth-child(2){animation-delay:.15s}.sm-wave i:nth-child(3){animation-delay:.3s}.sm-wave i:nth-child(4){animation-delay:.45s}
 @keyframes smWave { 0%,100%{height:5px;opacity:.5}50%{height:16px;opacity:1} }
-.sm-msg--ai .chat-markdown > * { animation:smAiTextSettle 260ms ease-out both; }
 @keyframes smAiTextSettle { from{opacity:.78;filter:blur(2px)}to{opacity:1;filter:blur(0)} }
 @media (prefers-reduced-motion:reduce) {
-  .sm-siri-shell::before,.sm-siri-thinking,.sm-siri-orb,.sm-siri-thinking-wave i,.sm-wave i,.sm-msg--ai .chat-markdown > * {animation:none!important;filter:none!important;transition:none!important}
 }
 @media (min-width:701px) {
 }
@@ -8763,115 +8610,87 @@ html, body {
   --sm-motion-tap-ms: 180ms;
   --sm-motion-ui-ms: 420ms;
 }
+@media (min-width:701px) {
+}
+@media (max-width:700px) {
+  .main { padding-bottom:calc(148px + env(safe-area-inset-bottom,0px)) !important; }
+}
+@media (max-width:360px) {
+}
+@keyframes smUnifiedViewEnter {
+  from { opacity:0; transform:translate3d(0,6px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes smUnifiedChatIn {
+  from { opacity:0; transform:translate3d(0,14px,0) scale(.985); }
+  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes smUnifiedMessageIn {
+  from { opacity:0; transform:translate3d(0,6px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion:reduce) {
+}
+
+
+/* Unified dock and motion system — one source of truth. */
+:root {
+  --sm-motion-tap: cubic-bezier(0.22, 1, 0.36, 1);
+  --sm-motion-ui: cubic-bezier(0.19, 1, 0.22, 1);
+}
 .lg-dock-wrap {
-  position:fixed;
-  inset-inline:0;
-  bottom:calc(12px + env(safe-area-inset-bottom, 0px));
-  z-index:1300;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  width:auto;
-  padding:0 14px;
-  pointer-events:none;
+  position:fixed; inset-inline:0; bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  z-index:1300; display:flex; justify-content:center; align-items:center;
+  width:auto; padding:0 14px; pointer-events:none;
 }
 .lg-dock {
-  position:relative;
-  display:inline-flex;
-  flex:0 1 auto;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  width:max-content;
-  max-width:calc(100vw - 28px);
-  min-width:0;
-  padding:4px;
-  border:1px solid rgba(255,255,255,.28);
-  border-radius:9999px;
+  position:relative; display:inline-flex; flex:0 1 auto; align-items:center; justify-content:center;
+  gap:3px; width:max-content; max-width:calc(100vw - 28px); min-width:0; padding:4px;
+  border:1px solid rgba(255,255,255,.28); border-radius:9999px;
   background:rgba(255,255,255,.78);
-  -webkit-backdrop-filter:blur(22px) saturate(180%);
-  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%);
   box-shadow:0 12px 30px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.9);
-  transform-origin:50% 100%;
-  transform:translate3d(0,0,0) scale(1);
-  transition:transform var(--sm-motion-ui-ms) var(--sm-motion-ui),opacity var(--sm-motion-ui-ms) var(--sm-motion-ui);
-  will-change:transform;
-  pointer-events:auto;
+  transform-origin:50% 100%; transform:translate3d(0,0,0) scale(1);
+  transition:transform 420ms var(--sm-motion-ui),opacity 420ms var(--sm-motion-ui);
+  will-change:transform; pointer-events:auto;
 }
 .dark.app .lg-dock,.dark .lg-dock,:root[data-theme="dark"] .lg-dock {
-  background:rgba(20,22,28,.78);
-  border-color:rgba(255,255,255,.12);
+  background:rgba(20,22,28,.78); border-color:rgba(255,255,255,.12);
   box-shadow:0 16px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);
 }
 .lg-dock.is-shrunk { transform:translate3d(0,4px,0) scale(.86); }
 .lg-dock-tab {
-  position:relative;
-  isolation:isolate;
-  display:inline-flex;
-  flex:1 1 0;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:2px;
-  min-width:48px;
-  height:48px;
-  padding:0 8px;
-  border:0;
-  border-radius:9999px;
-  background:transparent;
-  color:#64748b;
-  font-size:10px;
-  font-weight:550;
-  white-space:nowrap;
-  transition:transform var(--sm-motion-tap-ms) var(--sm-motion-tap),opacity var(--sm-motion-tap-ms) ease,background-color 260ms var(--sm-motion-ui),color 220ms ease;
+  position:relative; isolation:isolate; display:inline-flex; flex:1 1 0;
+  flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  min-width:48px; height:48px; padding:0 8px; border:0; border-radius:9999px;
+  background:transparent; color:#64748b; font-size:10px; font-weight:550; white-space:nowrap;
+  transition:transform 180ms var(--sm-motion-tap),opacity 180ms ease,background-color 260ms var(--sm-motion-ui),color 220ms ease;
 }
 .lg-dock-tab[aria-selected="true"] {
-  border-radius:9999px;
-  background:rgba(255,255,255,.96);
-  color:#0f172a;
+  border-radius:9999px; background:rgba(255,255,255,.96); color:#0f172a;
   box-shadow:0 2px 8px rgba(15,23,42,.09),inset 0 1px 0 rgba(255,255,255,.95);
 }
 .dark.app .lg-dock-tab,.dark .lg-dock-tab,:root[data-theme="dark"] .lg-dock-tab { color:#a1a1aa; }
 .dark.app .lg-dock-tab[aria-selected="true"],.dark .lg-dock-tab[aria-selected="true"],:root[data-theme="dark"] .lg-dock-tab[aria-selected="true"] {
-  background:rgba(255,255,255,.16);
-  color:#fff;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+  background:rgba(255,255,255,.16); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
 }
 .lg-dock-tab:active,.lg-dock-tab.is-pressing { transform:scale(.95); }
 .lg-dock-tab.is-holding { transform:translate3d(0,-4px,0) scale(1.03); }
 .lg-dock-label {
-  display:block;
-  max-width:72px;
-  opacity:1;
-  overflow:hidden;
-  white-space:nowrap;
-  line-height:1.1;
-  font-size:9px;
-  transition:opacity 180ms ease,transform 180ms var(--sm-motion-tap);
+  display:block; max-width:72px; opacity:1; overflow:hidden; white-space:nowrap;
+  line-height:1.1; font-size:9px; transition:opacity 180ms ease,transform 180ms var(--sm-motion-tap);
 }
 .lg-dock.is-shrunk .lg-dock-label { opacity:0; transform:translate3d(0,3px,0); pointer-events:none; }
 .lg-dock-tab::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  opacity:0;
-  pointer-events:none;
+  content:""; position:absolute; inset:0; border-radius:inherit; opacity:0; pointer-events:none;
   background:radial-gradient(75px circle at var(--press-x,50%) var(--press-y,50%),rgba(255,255,255,.3),transparent 72%);
   transition:opacity 180ms ease;
 }
 .lg-dock-tab.is-pressing::after,.lg-dock-tab.is-holding::after { opacity:1; }
 .lg-ai-fab {
-  position:fixed !important;
-  left:auto;
-  top:auto;
-  right:16px !important;
-  bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;
-  z-index:1350 !important;
-  touch-action:none !important;
-  cursor:grab;
-  user-select:none;
-  -webkit-user-select:none;
+  position:fixed !important; left:auto; top:auto; right:16px !important;
+  bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important; z-index:1350 !important;
+  touch-action:none !important; cursor:grab; user-select:none; -webkit-user-select:none;
   transition:transform 180ms var(--sm-motion-tap),opacity 180ms ease,box-shadow 220ms ease;
 }
 .lg-ai-fab:active { transform:scale(.95); }
@@ -8887,35 +8706,18 @@ html, body {
   .main { padding-bottom:calc(148px + env(safe-area-inset-bottom,0px)) !important; }
 }
 @media (max-width:360px) {
-  .lg-dock-wrap { padding-inline:6px; }
-  .lg-dock { gap:1px; }
+  .lg-dock-wrap { padding-inline:6px; } .lg-dock { gap:1px; }
   .lg-dock-tab { min-width:44px; padding-inline:5px; }
-  .lg-dock-tab svg { width:17px; height:17px; }
-  .lg-dock-label { font-size:8px; }
+  .lg-dock-tab svg { width:17px; height:17px; } .lg-dock-label { font-size:8px; }
 }
-.page-motion,.sm-view-enter {
-  animation:smUnifiedViewEnter 320ms var(--sm-motion-ui) both;
-  backface-visibility:hidden;
-}
-@keyframes smUnifiedViewEnter {
-  from { opacity:0; transform:translate3d(0,6px,0); }
-  to { opacity:1; transform:translate3d(0,0,0); }
-}
+.page-motion,.sm-view-enter { animation:smUnifiedViewEnter 320ms var(--sm-motion-ui) both; backface-visibility:hidden; }
+@keyframes smUnifiedViewEnter { from { opacity:0; transform:translate3d(0,6px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 .sm-chat-sheet.is-open { animation:smUnifiedChatIn 360ms var(--sm-motion-ui) both !important; }
-@keyframes smUnifiedChatIn {
-  from { opacity:0; transform:translate3d(0,14px,0) scale(.985); }
-  to { opacity:1; transform:translate3d(0,0,0) scale(1); }
-}
+@keyframes smUnifiedChatIn { from { opacity:0; transform:translate3d(0,14px,0) scale(.985); } to { opacity:1; transform:translate3d(0,0,0) scale(1); } }
 .sm-msg { animation:smUnifiedMessageIn 240ms var(--sm-motion-ui) both; }
-@keyframes smUnifiedMessageIn {
-  from { opacity:0; transform:translate3d(0,6px,0); }
-  to { opacity:1; transform:translate3d(0,0,0); }
-}
+@keyframes smUnifiedMessageIn { from { opacity:0; transform:translate3d(0,6px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 @media (prefers-reduced-motion:reduce) {
   .lg-dock,.lg-dock-tab,.lg-dock-label,.lg-ai-fab,.page-motion,.sm-view-enter,.sm-chat-sheet,.sm-msg {
-    transition:none !important;
-    animation:none !important;
-    transform:none !important;
-    filter:none !important;
+    transition:none !important; animation:none !important; transform:none !important; filter:none !important;
   }
 }
