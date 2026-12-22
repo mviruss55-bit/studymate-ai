@@ -2857,18 +2857,20 @@ export default function App() {
       {/* MOBILE LIQUID GLASS NAVIGATION */}
       <nav className="mobile-nav liquid-nav" aria-label="Main navigation">
         {mobileIndex >= 0 && (
-          <span className="nav-glider" style={{ left: `calc(7px + ${mobileIndex} * ((100% - 26px) / 5))` }} aria-hidden="true" />
+          <span className="nav-glider" style={{ left: `calc(7px + ${mobileIndex} * ((100% - 12px) / 5))` }} aria-hidden="true" />
         )}
 
         {mobileNav.map(item => (
           <button
             key={item.name}
+            type="button"
             onClick={() => navigate(item.name)}
             className={activeNavPage === item.name ? 'selected' : ''}
             aria-current={activeNavPage === item.name ? 'page' : undefined}
-            aria-label={item.name}
+            aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
+            title={item.name}
           >
-            <item.icon size={19} />
+            <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
             <small>
               {item.name === 'My Courses'
                 ? 'Courses'
