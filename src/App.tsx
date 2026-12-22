@@ -953,6 +953,7 @@ export default function App() {
   const autoMasterGuideStartedRef = useRef<Set<string>>(new Set());
   const [masterSlidesOpen, setMasterSlidesOpen] = useState(false);
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
+  const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
@@ -2819,16 +2820,22 @@ export default function App() {
                           <div className="master-notes-cover-meta"><span>{masterNotes.body.sections.length} learning chapters</span><span>{masterNotes.body.sections.reduce((total: number, section: GeneratedNoteSection) => total + (section.keyPoints?.length || 0), 0)} key ideas</span></div>
                         </header>
                         <section className="master-notes-contents">
-                          <h3>Contents</h3>
+                          <div className="master-notes-contents-heading"><div><h3>Contents & quick find</h3><p>Search topics, concepts or lecturer source titles, then jump straight to that part.</p></div><span>{masterNotes.body.sections.length} chapters</span></div>
+                          <label className="master-notes-search">
+                            <Search size={17} aria-hidden="true" />
+                            <input type="search" value={masterNotesSearch} onChange={event => setMasterNotesSearch(event.target.value)} placeholder="Find a topic, keyword or concept…" aria-label="Search Master Notes" />
+                            {masterNotesSearch && <button type="button" onClick={() => setMasterNotesSearch('')} aria-label="Clear Master Notes search">Clear</button>}
+                          </label>
                           <ol>
                             {masterNotes.body.aiStudyGuide?.chapters?.length
-                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => (
-                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>Study topic</span></li>
+                              ? masterNotes.body.aiStudyGuide.chapters.map((chapter: any, index: number) => ({ chapter, index })).filter(({chapter}: any) => !masterNotesSearch.trim() || (String(chapter.title || '') + ' ' + String(chapter.explanation || '') + ' ' + (chapter.keyConcepts || []).join(' ')).toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({chapter, index}: any) => (
+                                  <li key={index}><a href={`#master-notes-ai-chapter-${index}`}>{chapter.title}</a><span>AI study topic</span></li>
                                 ))
-                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
+                              : masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => ({section,index})).filter(({section}: any) => !masterNotesSearch.trim() || [section.title,section.sourceTitle,section.weekLabel,section.summary,section.content,...(section.keyPoints || []),...(section.glossary || []).flatMap((item:any) => [item.term,item.definition])].join(' ').toLowerCase().includes(masterNotesSearch.trim().toLowerCase())).map(({section,index}: any) => (
                                   <li key={section.sourceMaterialId || index}><a href={`#master-note-chapter-${index}`}>{section.title || section.sourceTitle}</a><span>{section.weekLabel || section.materialType}</span></li>
                                 ))}
                           </ol>
+                          {masterNotesSearch.trim() && <p className="master-notes-search-hint">Showing matching chapter links. Clear the search to restore the full contents.</p>}
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
                         {masterSlidesOpen && masterSlideChapters.length > 0 && (
