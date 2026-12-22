@@ -45,7 +45,7 @@ jobs:
               'Content-Type': 'application/json',
               Accept: 'text/event-stream',
             },
-            body: JSON.stringify({ action: 'chat', message: 'hi', stream: true }),
+            body: JSON.stringify({ action: 'chat', message: 'YO', stream: true }),
             signal: AbortSignal.timeout(20000),
           });
           const contentType = response.headers.get('content-type') || '';
