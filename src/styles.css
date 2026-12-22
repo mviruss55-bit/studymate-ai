@@ -7547,3 +7547,10 @@ button,.navitem,.glass-hover,.iconbtn,.profile,.glass-back{-webkit-tap-highlight
   .dark.app .mobile-nav.liquid-nav{background:rgba(28,39,57,.98)!important}
   .dark.app .mobile-nav.liquid-nav .nav-glider{background:rgba(83,109,151,.98)!important}
 }
+
+
+/* Keep the floating five-tab dock on phones only; desktop uses the sidebar. */
+@media (min-width:701px) {
+  .mobile-nav.liquid-nav { display:none !important; }
+  .main { padding-bottom:0 !important; }
+}
