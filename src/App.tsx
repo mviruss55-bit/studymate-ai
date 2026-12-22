@@ -1391,7 +1391,7 @@ export default function App() {
         setStudyRoomNotes([]);
       } else {
         setStudyRoomNotes(data ?? []);
-        if (!studyRoomCourseId && data?.length) setStudyRoomCourseId(data[0].course_id);
+        setStudyRoomCourseId(current => data?.some(note => note.course_id === current) ? current : data?.[0]?.course_id || '');
       }
       setStudyRoomLoading(false);
     }
