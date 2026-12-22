@@ -614,6 +614,8 @@ export default function App() {
   const [assignmentCourseFilter, setAssignmentCourseFilter] = useState<string>('');
   const assignmentModalRef = useRef<HTMLElement | null>(null);
   const assignmentModalCloseRef = useRef<HTMLButtonElement | null>(null);
+  const courseWorkspaceRef = useRef<HTMLElement | null>(null);
+  const courseWorkspaceCloseRef = useRef<HTMLButtonElement | null>(null);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -635,6 +637,50 @@ export default function App() {
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
   const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? assignments.find(item => item.id === selectedAssignmentId) ?? null;
+
+  // Keep the course window keyboard-accessible and prevent background scrolling.
+  useEffect(() => {
+    if (page !== 'Course Workspace' || !selectedCourseId) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    courseWorkspaceCloseRef.current?.focus();
+
+    const handleCourseDialogKeyDown = (event: KeyboardEvent) => {
+      // The assignment dialog is layered above this one; let its own handler manage keys.
+      if (selectedAssignmentId) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeCourseWorkspace();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = courseWorkspaceRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !courseWorkspaceRef.current?.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !courseWorkspaceRef.current?.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleCourseDialogKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleCourseDialogKeyDown);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [page, selectedCourseId, selectedAssignmentId]);
 
   // Keep assignment details keyboard-accessible: focus the dialog, trap Tab, and close on Escape.
   useEffect(() => {
@@ -1233,6 +1279,15 @@ export default function App() {
     setPage('Course Workspace');
   }
 
+  function closeCourseWorkspace() {
+    if (window.history.state?.studyMatePage === 'Course Workspace') {
+      window.history.back();
+      return;
+    }
+    setSelectedCourseId(null);
+    setPage('My Courses');
+  }
+
   function goBack() {
     if (page !== 'Home') {
       window.history.back();
@@ -1807,15 +1862,15 @@ export default function App() {
 
             {/* COURSE WORKSPACE */}
             {page === 'Course Workspace' && selectedCourse && (
-              <div className="course-workspace-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) navigate('My Courses'); }}>
-                <section className="course-workspace-window" role="dialog" aria-modal="true" aria-labelledby="course-workspace-title">
+              <div className="course-workspace-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCourseWorkspace(); }}>
+                <section ref={courseWorkspaceRef} className="course-workspace-window" role="dialog" aria-modal="true" aria-labelledby="course-workspace-title">
                   <header className="course-workspace-window-header">
                     <div className="course-workspace-window-heading">
                       <span className="assignment-modal-eyebrow">Course workspace</span>
                       <h2 id="course-workspace-title">{selectedCourse.title}</h2>
                       <p>{selectedCourse.course_code || 'Your course'}</p>
                     </div>
-                    <button type="button" className="assignment-modal-close" onClick={() => navigate('My Courses')} aria-label="Close course workspace">×</button>
+                    <button ref={courseWorkspaceCloseRef} type="button" className="assignment-modal-close" onClick={closeCourseWorkspace} aria-label="Close course workspace">×</button>
                   </header>
                   <div className="course-workspace-window-content">
                     <>
