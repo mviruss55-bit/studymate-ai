@@ -41,6 +41,73 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+type LongPressOptions = {
+  holdDelay?: number;
+  moveTolerance?: number;
+  onLongPress?: (event: PointerEvent) => void;
+};
+
+/** Adds Liquid Glass touch/hold feedback without replacing React click handlers. */
+function bindLongPress(
+  element: HTMLElement,
+  { holdDelay = 420, moveTolerance = 10, onLongPress }: LongPressOptions = {}
+): () => void {
+  let timer = 0;
+  let startX = 0;
+  let startY = 0;
+  let pointerId: number | null = null;
+  const reset = () => {
+    window.clearTimeout(timer);
+    timer = 0;
+    pointerId = null;
+    element.classList.remove('is-pressing', 'is-holding');
+  };
+  const onDown = (event: PointerEvent) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+    const rect = element.getBoundingClientRect();
+    element.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
+    element.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
+    element.classList.remove('is-holding');
+    element.classList.add('is-pressing');
+    timer = window.setTimeout(() => {
+      if (pointerId !== event.pointerId) return;
+      element.classList.remove('is-pressing');
+      element.classList.add('is-holding');
+      if (typeof navigator !== 'undefined') navigator.vibrate?.(12);
+      onLongPress?.(event);
+    }, holdDelay);
+  };
+  const onMove = (event: PointerEvent) => {
+    if (pointerId !== event.pointerId) return;
+    const rect = element.getBoundingClientRect();
+    element.style.setProperty('--press-x', `${event.clientX - rect.left}px`);
+    element.style.setProperty('--press-y', `${event.clientY - rect.top}px`);
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) > moveTolerance) reset();
+  };
+  const onUp = (event: PointerEvent) => {
+    if (pointerId === event.pointerId) reset();
+  };
+  const onCancel = () => reset();
+  const blockMenu = (event: Event) => event.preventDefault();
+  element.addEventListener('pointerdown', onDown);
+  element.addEventListener('pointermove', onMove, { passive: true });
+  element.addEventListener('pointerup', onUp);
+  element.addEventListener('pointercancel', onCancel);
+  element.addEventListener('contextmenu', blockMenu);
+  return () => {
+    reset();
+    element.removeEventListener('pointerdown', onDown);
+    element.removeEventListener('pointermove', onMove);
+    element.removeEventListener('pointerup', onUp);
+    element.removeEventListener('pointercancel', onCancel);
+    element.removeEventListener('contextmenu', blockMenu);
+  };
+}
+
+
 type StudyTopicBlock = { title: string; paragraphs: string[] };
 type GeneratedNoteSection = { title: string; sourceTitle: string; materialType: string; weekLabel: string | null; summary: string; content?: string; topicBlocks?: StudyTopicBlock[]; structureVersion?: number; keyPoints: string[]; glossary: { term: string; definition: string }[]; sourceMaterialId: string; createdAt: string; };
 
@@ -748,6 +815,27 @@ export default function App() {
       window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
   });
   const [dockCollapsed, setDockCollapsed] = useState(false);
+
+  // Watch portal and page content so dynamically rendered controls get the same hold physics.
+  useEffect(() => {
+    const bindings = new Map<HTMLElement, () => void>();
+    const bindAvailable = () => {
+      document.querySelectorAll<HTMLElement>('.lg-pressable').forEach(element => {
+        if (!bindings.has(element)) bindings.set(element, bindLongPress(element));
+      });
+      for (const [element, dispose] of bindings) {
+        if (!element.isConnected) { dispose(); bindings.delete(element); }
+      }
+    };
+    bindAvailable();
+    const observer = new MutationObserver(bindAvailable);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      bindings.forEach(dispose => dispose());
+      bindings.clear();
+    };
+  }, []);
 
   // RAF-throttled scroll-direction controller for the floating mobile dock.
   useEffect(() => {
@@ -3108,7 +3196,7 @@ export default function App() {
 
                 <div className="gridcards home-actions-stack">
 
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
+                  <article className="tile glass-hover home-action-card lg-pressable" role="button" tabIndex={0} aria-label="Open My Courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
                     <div className="tileicon"><GraduationCap /></div>
                     <span className="home-card-kicker">YOUR LEARNING</span>
                     <h3>My Courses</h3>
@@ -3116,7 +3204,7 @@ export default function App() {
                     <span className="card-action-label">Explore courses <BookOpen size={14} aria-hidden="true" /></span>
                   </article>
 
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
+                  <article className="tile glass-hover home-action-card lg-pressable" role="button" tabIndex={0} aria-label="Open Assignments" onClick={() => navigate('Assignments')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('Assignments'); } }}>
                     <div className="tileicon"><CalendarDays /></div>
                     <span className="home-card-kicker">STAY ON TRACK</span>
                     <h3>Assignments</h3>
@@ -3124,7 +3212,7 @@ export default function App() {
                     <span className="card-action-label">View deadlines <CalendarDays size={14} aria-hidden="true" /></span>
                   </article>
 
-                  <article className="tile glass-hover home-action-card" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
+                  <article className="tile glass-hover home-action-card lg-pressable" role="button" tabIndex={0} aria-label="Open Master Notes courses" onClick={() => navigate('My Courses')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('My Courses'); } }}>
                     <div className="tileicon"><NotebookPen /></div>
                     <span className="home-card-kicker">YOUR KNOWLEDGE HUB</span>
                     <h3>Master Notes</h3>
@@ -3227,7 +3315,7 @@ export default function App() {
 
                 <div className="gridcards course-picker-stack">
                   {visibleCourses.map(course => (
-                    <article className="tile glass-hover course-picker-card" key={course.id} role="button" tabIndex={0} aria-label={`Open ${course.title} workspace`} onClick={() => openCourse(course)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCourse(course); } }}>
+                    <article className="tile glass-hover course-picker-card lg-pressable" key={course.id} role="button" tabIndex={0} aria-label={`Open ${course.title} workspace`} onClick={() => openCourse(course)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openCourse(course); } }}>
                       <div className="tileicon"><BookOpen /></div>
                       <h3>{course.title}</h3>
                       <p>
@@ -3882,7 +3970,7 @@ export default function App() {
                   key={item.name}
                   type="button"
                   onClick={() => navigate(item.name)}
-                  className={activeNavPage === item.name ? 'selected lg-dock-tab' : 'lg-dock-tab'}
+                  className={activeNavPage === item.name ? 'selected lg-dock-tab lg-pressable' : 'lg-dock-tab lg-pressable'}
                   aria-selected={activeNavPage === item.name}
                   aria-current={activeNavPage === item.name ? 'page' : undefined}
                   aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
@@ -3904,7 +3992,7 @@ export default function App() {
                   <button
                   ref={aiChatBubbleRef}
                   type="button"
-                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
+                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface lg-pressable${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
                   onPointerDown={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
@@ -3926,9 +4014,15 @@ export default function App() {
                   </button>
                 </div>
 {aiChatBubbleOpen && (
+              <>
+              <div
+                className="sm-chat-backdrop is-open"
+                aria-hidden="true"
+                onClick={() => setAiChatBubbleOpen(false)}
+              />
               <section
                 id="studymate-floating-chat"
-                className="floating-ai-chat"
+                className="floating-ai-chat sm-chat-sheet is-open"
                 role="dialog"
                 aria-modal="true"
                 aria-label="StudyMate AI chat"
@@ -3936,7 +4030,7 @@ export default function App() {
                 <header className="floating-ai-chat-header">
                   <div className="floating-ai-chat-avatar"><MessageCircle size={19} /></div>
                   <div><strong>StudyMate AI</strong><small>{selectedStudyCourse?.title || selectedCourse?.title || 'Course companion'}</small></div>
-                  <button type="button" className="floating-ai-chat-close" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
+                  <button type="button" className="floating-ai-chat-close lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close chat">×</button>
                 </header>
                 <div ref={aiChatMessagesRef} className="floating-ai-chat-messages" aria-live="polite">
                   {aiChatMessages.length === 0 && (
@@ -3949,7 +4043,7 @@ export default function App() {
                           { label: 'Practice quiz', prompt: 'Make me a short practice quiz from my course notes, if they are available.' },
                           { label: 'Just chat', prompt: 'I just feel like chatting for a bit.' }
                         ].map(item => (
-                          <button key={item.label} type="button" onClick={() => { setAiChatInput(item.prompt); aiChatInputRef.current?.focus(); }}>
+                          <button key={item.label} type="button" className="lg-pressable" onClick={() => { setAiChatInput(item.prompt); aiChatInputRef.current?.focus(); }}>
                             {item.label}
                           </button>
                         ))}
@@ -3957,12 +4051,12 @@ export default function App() {
                     </div>
                   )}
                   {aiChatMessages.map((message, index) => (
-                    <article className={`floating-ai-chat-message ${message.role}`} key={index}>
+                    <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
                       <small>{message.role === 'assistant' ? 'STUDYMATE AI' : 'YOU'}</small>
                       <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                     </article>
                   ))}
-                  {aiChatLoading && <p className="floating-ai-chat-thinking"><RefreshCw size={14} className="spin" /> Thinking…</p>}
+                  {aiChatLoading && <div className="floating-ai-chat-thinking sm-typing lg-surface" role="status" aria-label="StudyMate AI is thinking"><span /><span /><span /></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
@@ -3983,9 +4077,10 @@ export default function App() {
                     autoCapitalize="sentences"
                     enterKeyHint="enter"
                   />
-                  <button type="submit" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
+                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || !aiChatInput.trim()} aria-label="Send message" title="Send message"><Send size={18} /><span>Send</span></button>
                 </form>
               </section>
+              </>
             )}
 
               </>
