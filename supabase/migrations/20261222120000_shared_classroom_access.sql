@@ -28,7 +28,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $function$
   select exists (
     select 1
     from auth.users u
@@ -37,7 +37,7 @@ as $
     where u.id = (select auth.uid())
       and u.confirmed_at is not null
   );
-$;
+$function$;
 revoke all on function private.is_studymate_manager() from public, anon;
 grant execute on function private.is_studymate_manager() to authenticated;
 
@@ -47,9 +47,9 @@ language sql
 stable
 security invoker
 set search_path = ''
-as $
+as $function$
   select private.is_studymate_manager();
-$;
+$function$;
 revoke all on function public.is_studymate_manager() from public, anon;
 grant execute on function public.is_studymate_manager() to authenticated;
 
@@ -73,7 +73,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $function$$
 declare
   v_window_start timestamptz;
   v_count integer;
