@@ -1474,7 +1474,8 @@ export default function App() {
   useEffect(() => {
     const panel = aiChatMessagesRef.current;
     if (!panel) return;
-    panel.scrollTo({ top: panel.scrollHeight, behavior: 'smooth' });
+    // Avoid a new smooth-scroll animation on every streamed token.
+    panel.scrollTo({ top: panel.scrollHeight, behavior: aiChatLoading ? 'auto' : 'smooth' });
   }, [aiChatMessages, aiChatLoading, aiChatError]);
   useEffect(() => {
     if (aiBubblePosition) { try { window.localStorage.setItem('studymate-ai-bubble-position-v1', JSON.stringify(aiBubblePosition)); } catch {} }
@@ -4359,7 +4360,7 @@ export default function App() {
                       </article>
                     );
                   })}
-                  {aiChatLoading && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
+                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
