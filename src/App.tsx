@@ -2676,7 +2676,7 @@ export default function App() {
 
   async function streamAiChatReply(payload: Record<string, unknown>, onText: (text: string) => void): Promise<{ answer: string; model?: string }> {
     const messageText = String(payload.message || '').trim();
-    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(messageText);
+    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(messageText);
     // Avoid reading or refreshing the Supabase session for a no-model greeting.
     const accessToken = isQuickGreeting
       ? supabaseAnonKey
@@ -2813,7 +2813,7 @@ export default function App() {
     const alreadyQueued = aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
     const previousMessages = alreadyQueued ? aiChatMessages.slice(0, -1) : aiChatMessages;
-    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
+    const isQuickGreeting = /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
     const history = isQuickGreeting ? [] : previousMessages.slice(-10);
     setAiChatInput('');
     setAiChatError('');

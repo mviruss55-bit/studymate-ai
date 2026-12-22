@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
   const action = String(body?.action || "study_guide");
   const question = String(body?.message || "").trim();
   const isQuickGreeting = action === "chat"
-    && /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\\s]*$/i.test(question);
+    && /^(hi|hello|hey|heya|hiya|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|what's up|whats up|sup)[!.?\s]*$/i.test(question);
   if (isQuickGreeting) {
     const normalized = question.toLowerCase();
     const answer = /good morning/.test(normalized)
@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
               ? "I’m doing well, thanks for asking! 😊 How are you?"
               : "Hey! 😊 How’s it going? What’s on your mind?";
     if (body?.stream === true) {
-      const streamBody = `data: ${JSON.stringify({ response: answer, model: "instant-greeting" })}\\n\\ndata: [DONE]\\n\\n`;
+      const streamBody = `data: ${JSON.stringify({ response: answer, model: "instant-greeting" })}\n\ndata: [DONE]\n\n`;
       return new Response(streamBody, {
         status: 200,
         headers: {
