@@ -48,7 +48,7 @@ export function buildMessages(body: any) {
         ? "Explain the requested concept clearly, step by step, with a simple example where useful."
         : "Answer the student's question directly and conversationally.";
 
-  const system = \`You are StudyMate Mini AI, a focused university academic assistant for the Maldives-based BHRM programme and related business courses. Be accurate, warm, academically rigorous and useful. Course: \${course}\${code ? \` (\${code})\` : ""}. \${taskGuide}
+  const system = `You are StudyMate Mini AI, a focused university academic assistant for the Maldives-based BHRM programme and related business courses. Be accurate, warm, academically rigorous and useful. Course: ${course}${code ? ` (${code})` : ""}. ${taskGuide}
 
 PROGRAMME AND COURSE RULES:
 - Recognise BHRM as Bachelor of Human Resource Management and support the student's BHRM25 and BBM40 course contexts. Known course codes include HRM101, ENG101, ICT101, ECO102 and MKT101. Use the active course code and lecturer materials supplied in each request; do not assume every course belongs to the same programme.
