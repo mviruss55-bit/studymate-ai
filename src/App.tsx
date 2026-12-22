@@ -309,86 +309,205 @@ export default function App() {
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
 
-    const [materialsResult, assignmentsResult, notesResult] = await Promise.all([
+    const [coursesResult, materialsResult, assignmentsResult, notesResult] = await Promise.all([
+      supabase.from('courses').select('id, title, course_code, description, source').eq('user_id', targetUserId),
       supabase.from('course_materials')
-        .select('id, course_id, title, material_type, week_label, content_text')
+        .select('id, course_id, title, material_type, week_label, content_text, processing_status, processing_error, detected_metadata')
         .eq('user_id', targetUserId),
       supabase.from('assignments')
-        .select('id, source_material_id, description')
+        .select('id, course_id, source_material_id, title, description, due_at, status')
         .eq('user_id', targetUserId),
       supabase.from('master_notes')
         .select('id, course_id, title, body, revision')
         .eq('user_id', targetUserId)
     ]);
+    if (coursesResult.error) throw coursesResult.error;
     if (materialsResult.error) throw materialsResult.error;
     if (assignmentsResult.error) throw assignmentsResult.error;
     if (notesResult.error) throw notesResult.error;
 
+    const courses = coursesResult.data ?? [];
     const materials = materialsResult.data ?? [];
     const assignmentRows = assignmentsResult.data ?? [];
-    const existingSourceIds = new Set(assignmentRows.map(row => row.source_material_id).filter(Boolean));
+    const notesRows = [...(notesResult.data ?? [])];
     let assignmentsAdded = 0;
+    let assignmentsRepaired = 0;
+    let coursesCorrected = 0;
     let notesCleaned = 0;
+    let notesAdded = 0;
+    let processingRecovered = 0;
 
+    // Re-check course and document classification from the extracted source text.
     for (const material of materials) {
-      if (!isAssessmentDocument(material.title, material.material_type || '', material.content_text || '')) continue;
-      const kind = detectAssignmentKind(material.title, material.content_text || '');
-      const detectedDueAt = detectExplicitDueDate(material.content_text || '');
-      const description = 'Uploaded assignment brief saved. Type: ' + kind + '. ' +
-        (detectedDueAt
-          ? 'A possible deadline was found in the document. Please verify it against the official brief.'
-          : 'The official deadline could not be confirmed from the extracted text. Open the original brief and enter the deadline when confirmed.');
-      const existingAssignment = assignmentRows.find(row => row.source_material_id === material.id);
-      if (existingAssignment) {
-        const previousDescription = String(existingAssignment.description || '');
-        if (/document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document/i.test(previousDescription)) {
-          const { error: updateError } = await supabase.from('assignments').update({
-            title: material.title,
-            description
-          }).eq('id', existingAssignment.id).eq('user_id', targetUserId);
-          if (updateError) throw updateError;
-        }
-        continue;
+      const text = String(material.content_text || '');
+      const matchedCourse = detectCourseMatch(material.title || '', text, courses).course;
+      if (matchedCourse && matchedCourse.id !== material.course_id) {
+        const { error } = await supabase.from('course_materials').update({ course_id: matchedCourse.id })
+          .eq('id', material.id).eq('user_id', targetUserId);
+        if (error) throw error;
+        material.course_id = matchedCourse.id;
+        coursesCorrected++;
       }
-      const { error } = await supabase.from('assignments').insert({
-        user_id: targetUserId,
-        course_id: material.course_id,
-        source_material_id: material.id,
-        title: material.title,
-        description,
-        due_at: detectedDueAt,
-        status: 'not_started'
+
+      const detectedType = detectMaterialType(material.title || '', text);
+      if (detectedType === 'Assignment brief' && material.material_type !== detectedType) {
+        const { error } = await supabase.from('course_materials').update({ material_type: detectedType })
+          .eq('id', material.id).eq('user_id', targetUserId);
+        if (error) throw error;
+        material.material_type = detectedType;
+      }
+
+      if (!isAssessmentDocument(material.title || '', material.material_type || '', text)) continue;
+
+      const deadlines = detectAssignmentDeadlines(text);
+      const orderedDeadlines = [...deadlines].sort((a, b) => {
+        const rank = (item: AssignmentDeadline) => item.label === 'Written Report' ? 0 : item.label === 'Coursework' ? 1 : item.label === 'Presentation' ? 2 : 3;
+        return rank(a) - rank(b);
       });
-      if (error) throw error;
-      existingSourceIds.add(material.id);
-      assignmentsAdded++;
+      const primary = orderedDeadlines[0] || null;
+      const existingAssignment = assignmentRows.find(row => row.source_material_id === material.id);
+      const componentTitle = orderedDeadlines.length > 1 && primary
+        ? material.title + ' — ' + primary.label
+        : material.title;
+      const description = 'Recovered from the original uploaded assignment brief. ' +
+        (orderedDeadlines.length > 1
+          ? 'Separate deadlines were identified for ' + orderedDeadlines.map(item => item.label).join(' and ') + '. Please verify each date against the original brief.'
+          : primary
+            ? 'A possible official deadline was extracted. Please verify it against the original brief.'
+            : 'No unambiguous official deadline was extracted. Open the original brief and enter the confirmed date.');
+
+      if (existingAssignment) {
+        const oldDescription = String(existingAssignment.description || '');
+        const isOldProcessorMessage = /document processor failed|imported from your uploaded assignment brief|automatically recovered from an uploaded assessment document|no single unambiguous deadline was detected/i.test(oldDescription);
+        const shouldFillDeadline = !existingAssignment.due_at && !!primary?.dueAt;
+        if (isOldProcessorMessage || shouldFillDeadline) {
+          const { error } = await supabase.from('assignments').update({
+            title: isOldProcessorMessage ? componentTitle : existingAssignment.title,
+            description: isOldProcessorMessage ? description : existingAssignment.description,
+            ...(shouldFillDeadline ? { due_at: primary?.dueAt } : {})
+          }).eq('id', existingAssignment.id).eq('user_id', targetUserId);
+          if (error) throw error;
+          assignmentsRepaired++;
+        }
+      } else {
+        const { data, error } = await supabase.from('assignments').insert({
+          user_id: targetUserId,
+          course_id: material.course_id,
+          source_material_id: material.id,
+          title: componentTitle,
+          description,
+          due_at: primary?.dueAt || null,
+          status: 'not_started'
+        }).select('id, course_id, source_material_id, title, description, due_at, status').single();
+        if (error) throw error;
+        if (data) assignmentRows.push(data);
+        assignmentsAdded++;
+      }
+
+      // One uploaded brief can contain distinct report and presentation deadlines.
+      // Only the first assignment keeps the unique source_material_id; the other
+      // components remain linked by title and the description of the original brief.
+      for (const component of orderedDeadlines.slice(1)) {
+        const componentTitleForRow = material.title + ' — ' + component.label;
+        const alreadyExists = assignmentRows.some(row =>
+          row.course_id === material.course_id && String(row.title || '').toLowerCase() === componentTitleForRow.toLowerCase()
+        );
+        if (alreadyExists) continue;
+        const { data, error } = await supabase.from('assignments').insert({
+          user_id: targetUserId,
+          course_id: material.course_id,
+          source_material_id: null,
+          title: componentTitleForRow,
+          description: 'Separate ' + component.label.toLowerCase() + ' deadline extracted from the original uploaded brief. Open the original brief in Lecture Library to review the full requirements.',
+          due_at: component.dueAt,
+          status: 'not_started'
+        }).select('id, course_id, source_material_id, title, description, due_at, status').single();
+        if (error) throw error;
+        if (data) assignmentRows.push(data);
+        assignmentsAdded++;
+      }
+
+      if (material.processing_status !== 'completed' || material.processing_error) {
+        const { error } = await supabase.from('course_materials').update({
+          processing_status: 'completed',
+          processing_error: null
+        }).eq('id', material.id).eq('user_id', targetUserId);
+        if (error) throw error;
+        material.processing_status = 'completed';
+        material.processing_error = null;
+        processingRecovered++;
+      }
     }
 
     const materialById = new Map(materials.map(material => [material.id, material] as const));
-    for (const note of notesResult.data ?? []) {
+    const notesByCourse = new Map(notesRows.map(note => [note.course_id, note] as const));
+
+    // Remove any old assessment sections and sections attached to the wrong course.
+    for (const note of notesRows) {
       const body = note.body && typeof note.body === 'object' ? note.body as any : {};
       const sections = Array.isArray(body.sections) ? body.sections : [];
       const keptSections = sections.filter((section: any) => {
         const source = materialById.get(String(section.sourceMaterialId || ''));
-        if (source) return isMasterNotesMaterialType(source.material_type || '', source.title || '', source.content_text || '');
+        if (source) {
+          return source.course_id === note.course_id &&
+            isMasterNotesMaterialType(source.material_type || '', source.title || '', source.content_text || '');
+        }
         return isMasterNotesMaterialType(section.materialType || '', section.sourceTitle || section.title || '', '');
       });
       if (keptSections.length === sections.length) continue;
-      const cleanedBody = {
-        ...body,
-        generatedAt: new Date().toISOString(),
-        sourceCount: keptSections.length,
-        sections: keptSections
-      };
+      const cleanedBody = { ...body, generatedAt: new Date().toISOString(), sourceCount: keptSections.length, sections: keptSections };
       const { error } = await supabase.from('master_notes').update({
         body: cleanedBody,
         revision: (note.revision || 0) + 1
       }).eq('id', note.id).eq('user_id', targetUserId);
       if (error) throw error;
+      note.body = cleanedBody;
+      note.revision = (note.revision || 0) + 1;
       notesCleaned += sections.length - keptSections.length;
     }
 
-    return { assignmentsAdded, notesCleaned };
+    // Restore missing lecture-note and lecture-presentation sections after an interrupted upload.
+    for (const material of materials) {
+      const text = String(material.content_text || '');
+      if (text.length < 40 || !isMasterNotesMaterialType(material.material_type || '', material.title || '', text)) continue;
+      const existingNote = notesByCourse.get(material.course_id);
+      const existingBody = existingNote?.body && typeof existingNote.body === 'object' ? existingNote.body as any : {};
+      const sections = Array.isArray(existingBody.sections) ? existingBody.sections as GeneratedNoteSection[] : [];
+      if (sections.some(section => section.sourceMaterialId === material.id)) continue;
+      const newSection = buildStudyNotes(text, material.title, material.material_type, material.week_label || null, material.id);
+      const mergedSections = [...sections, newSection].sort(compareNoteSections);
+      const noteBody = {
+        format: 'studymate-master-notes-v1',
+        generatedAt: new Date().toISOString(),
+        sourceCount: mergedSections.length,
+        sections: mergedSections
+      };
+      if (existingNote) {
+        const { error } = await supabase.from('master_notes').update({
+          body: noteBody,
+          revision: (existingNote.revision || 0) + 1
+        }).eq('id', existingNote.id).eq('user_id', targetUserId);
+        if (error) throw error;
+        existingNote.body = noteBody;
+        existingNote.revision = (existingNote.revision || 0) + 1;
+      } else {
+        const { data, error } = await supabase.from('master_notes').insert({
+          user_id: targetUserId,
+          course_id: material.course_id,
+          title: (courses.find(course => course.id === material.course_id)?.title || 'Course') + ' — Master Notes',
+          body: noteBody,
+          revision: 1
+        }).select('id, course_id, title, body, revision').single();
+        if (error) throw error;
+        if (data) {
+          notesByCourse.set(material.course_id, data);
+          notesRows.push(data);
+        }
+      }
+      notesAdded++;
+    }
+
+    return { assignmentsAdded, assignmentsRepaired, coursesCorrected, notesCleaned, notesAdded, processingRecovered };
   }
 
   async function refreshWorkspace() {
