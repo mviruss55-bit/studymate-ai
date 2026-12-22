@@ -379,7 +379,7 @@ export default function App() {
   const [masterNotes, setMasterNotes] = useState<any | null>(null);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
-  const [expandedAssignmentId, setExpandedAssignmentId] = useState<string | null>(null);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -401,6 +401,7 @@ export default function App() {
 
   const selectedCourse =
     courses.find(course => course.id === selectedCourseId) ?? null;
+  const selectedAssignment = allAssignments.find(item => item.id === selectedAssignmentId) ?? null;
 
   // Restore and monitor the Supabase login session.
   useEffect(() => {
@@ -1690,41 +1691,53 @@ export default function App() {
                   }).map(item => {
                     const kind = detectAssignmentKind(item.title, item.description);
                     const deadlineState = assignmentDeadlineState(item.due_at, item.status);
-                    const isExpanded = expandedAssignmentId === item.id;
                     return (
-                      <article className={`tile glass-hover assignment-card ${isExpanded ? 'is-expanded' : ''}`} key={item.id}>
-                        <button type="button" className="assignment-card-toggle" aria-expanded={isExpanded} onClick={() => setExpandedAssignmentId(isExpanded ? null : item.id)}>
+                      <article className="tile glass-hover assignment-card" key={item.id}>
+                        <button type="button" className="assignment-card-toggle" aria-haspopup="dialog" onClick={() => setSelectedAssignmentId(item.id)}>
                           <span className="tileicon"><CalendarDays /></span>
                           <span className="assignment-card-main">
                             <strong>{item.title}</strong>
                             <small>{item.courses?.title || 'Course'} · {kind}</small>
                             <span className={`assignment-deadline-state state-${deadlineState.toLowerCase().replace(/\s+/g, '-')}`}>{deadlineState} · {formatDate(item.due_at)}</span>
                           </span>
-                          <span className="assignment-expand-icon">{isExpanded ? '−' : '+'}</span>
+                          <span className="assignment-expand-icon" aria-hidden="true">↗</span>
                         </button>
-                        {isExpanded && (
-                          <div className="assignment-detail">
-                            <div className="assignment-detail-row"><span>Type</span><b>{kind}</b></div>
-                            <div className="assignment-detail-row"><span>Course</span><b>{item.courses?.title || 'Course'}</b></div>
-                            <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(item.due_at)}</b></div>
-                            <div className="assignment-detail-row"><span>Deadline status</span><b>{deadlineState}</b></div>
-                            {item.description && <p>{item.description}</p>}
-                            <label className="settings-label">Correct deadline
-                              <input className="settings-input" type="date" value={item.due_at ? new Date(item.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(item.id, event.target.value)} />
-                            </label>
-                            <label className="settings-label" htmlFor={`assignment-${item.id}`}>Progress</label>
-                            <select id={`assignment-${item.id}`} className="settings-input assignment-status" value={item.status || 'not_started'} onChange={event => updateAssignmentStatus(item.id, event.target.value)}>
-                              <option value="not_started">Not started</option>
-                              <option value="in_progress">In progress</option>
-                              <option value="submitted">Submitted</option>
-                              <option value="completed">Completed</option>
-                            </select>
-                          </div>
-                        )}
                       </article>
                     );
                   })}
                 </div>
+                {selectedAssignment && (
+                  <div className="assignment-modal-backdrop" role="presentation" onMouseDown={event => {
+                    if (event.target === event.currentTarget) setSelectedAssignmentId(null);
+                  }}>
+                    <section className="assignment-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title">
+                      <div className="assignment-modal-header">
+                        <div>
+                          <span className="assignment-modal-eyebrow">Assignment details</span>
+                          <h2 id="assignment-modal-title">{selectedAssignment.title}</h2>
+                        </div>
+                        <button type="button" className="assignment-modal-close" onClick={() => setSelectedAssignmentId(null)} aria-label="Close assignment details">×</button>
+                      </div>
+                      <div className="assignment-modal-body">
+                        <div className="assignment-detail-row"><span>Course</span><b>{selectedAssignment.courses?.title || 'Course'}</b></div>
+                        <div className="assignment-detail-row"><span>Type</span><b>{detectAssignmentKind(selectedAssignment.title, selectedAssignment.description)}</b></div>
+                        <div className="assignment-detail-row"><span>Deadline</span><b>{formatDate(selectedAssignment.due_at)}</b></div>
+                        <div className="assignment-detail-row"><span>Deadline status</span><b>{assignmentDeadlineState(selectedAssignment.due_at, selectedAssignment.status)}</b></div>
+                        {selectedAssignment.description && <p className="assignment-modal-description">{selectedAssignment.description}</p>}
+                        <label className="settings-label">Correct deadline
+                          <input className="settings-input" type="date" value={selectedAssignment.due_at ? new Date(selectedAssignment.due_at).toISOString().slice(0,10) : ''} onChange={event => updateCourseAssignmentDueDate(selectedAssignment.id, event.target.value)} />
+                        </label>
+                        <label className="settings-label" htmlFor={`assignment-${selectedAssignment.id}`}>Progress</label>
+                        <select id={`assignment-${selectedAssignment.id}`} className="settings-input assignment-status" value={selectedAssignment.status || 'not_started'} onChange={event => updateAssignmentStatus(selectedAssignment.id, event.target.value)}>
+                          <option value="not_started">Not started</option>
+                          <option value="in_progress">In progress</option>
+                          <option value="submitted">Submitted</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </div>
+                    </section>
+                  </div>
+                )}
               </>
             )}
 
