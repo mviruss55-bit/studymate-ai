@@ -2218,9 +2218,31 @@ export default function App() {
                             event.target.value = '';
                           }} />
                         </label>
-
+                        <label className="library-file-picker library-folder-picker">Choose a folder
+                          <input type="file" multiple accept=".pdf,.docx,.pptx,.txt" ref={node => {
+                            if (node) {
+                              node.setAttribute('webkitdirectory', '');
+                              node.setAttribute('directory', '');
+                            }
+                          }} onChange={event => {
+                            const picked = Array.from(event.target.files || []);
+                            const supported = picked.filter(file => /\\.(pdf|docx|pptx|txt)$/i.test(file.name));
+                            setSelectedFiles(current => {
+                              const combined = [...current];
+                              for (const file of supported) {
+                                const exists = combined.some(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified);
+                                if (!exists) combined.push(file);
+                              }
+                              return combined;
+                            });
+                            setUploadMessage(supported.length
+                              ? `${supported.length} supported document${supported.length === 1 ? '' : 's'} added from the selected folder.`
+                              : 'No supported PDF, DOCX, PPTX or TXT files were found in that folder.');
+                            event.target.value = '';
+                          }} />
+                        </label>
                       </div>
-                      <p className="muted">If Safari only allows one file per picker action, tap Add documents again. Each selection is added to the same batch; existing queued files stay there.</p>
+                      <p className="muted">On iPhone, try Choose a folder to add the documents together. If folder selection is unavailable in Safari, use Choose documents; each selection is added to the same upload queue.</p>
                       {selectedFiles.length > 0 && (
                         <div className="library-selected-files">
                           <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
