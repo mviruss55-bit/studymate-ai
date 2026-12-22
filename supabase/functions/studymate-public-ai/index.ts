@@ -132,6 +132,14 @@ ${source}`;
         if (response.ok) {
           const output = extractText(result);
           if (!output) return json({ error: "Gemini returned no text. Please try again." }, 502);
+          // Some overload responses arrive as a successful text payload rather than
+          // an HTTP error. Treat Google's exact high-demand notice as retryable so
+          // chat and structured guides can fall through to the backup model.
+          if (/this model is currently experiencing high demand|spikes in demand are usually temporary/i.test(output)) {
+            lastProviderMessage = "Gemini reported temporary high demand.";
+            lastProviderStatus = 503;
+            continue;
+          }
           if (action === "chat") return json({ answer: output, model });
           try {
             const guide = JSON.parse(output);
@@ -163,7 +171,7 @@ ${source}`;
         clearTimeout(requestTimeout);
       }
 
-      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 650));
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1000 + Math.floor(Math.random() * 300)));
     }
   }
 
