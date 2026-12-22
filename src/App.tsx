@@ -141,9 +141,23 @@ async function restoreUploadRecovery(userId: string): Promise<{ files: File[]; h
       request.onsuccess = () => resolve((request.result || []).filter((item: PersistedUpload) => item.userId === userId));
       request.onerror = () => reject(request.error || new Error('Could not restore the saved upload queue.'));
     });
+    // Only an upload that was actively in progress is recovered after a reload.
+    // Files merely selected or left in the failed retry queue are not resurrected
+    // after the site is closed; this prevents stale selections from lingering forever.
+    const pendingEntries = entries.filter(entry => entry.status === 'pending');
+    const staleEntries = entries.filter(entry => entry.status !== 'pending');
+    if (staleEntries.length) {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction(STUDYMATE_UPLOAD_STORE, 'readwrite');
+        const store = transaction.objectStore(STUDYMATE_UPLOAD_STORE);
+        staleEntries.forEach(entry => store.delete(entry.id));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error || new Error('Could not clear stale upload selections.'));
+      });
+    }
     return {
-      files: entries.map(entry => new File([entry.blob], entry.name, { type: entry.type, lastModified: entry.lastModified })),
-      hasPending: entries.some(entry => entry.status === 'pending')
+      files: pendingEntries.map(entry => new File([entry.blob], entry.name, { type: entry.type, lastModified: entry.lastModified })),
+      hasPending: pendingEntries.length > 0
     };
   } finally { db.close(); }
 }
@@ -1448,9 +1462,10 @@ export default function App() {
       const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
       const contentHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
       // Duplicate detection is global across courses: the same exact file can only be stored once.
-      const { data: duplicate, error: duplicateError } = await supabase.from('course_materials')
-        .select('id, course_id').eq('content_hash', contentHash).maybeSingle();
+      const { data: duplicateRows, error: duplicateError } = await supabase.from('course_materials')
+        .select('id, course_id').eq('content_hash', contentHash).limit(1);
       if (duplicateError) throw duplicateError;
+      const duplicate = duplicateRows?.[0] || null;
       if (duplicate) {
         const originalCourse = courses.find(item => item.id === duplicate.course_id);
         setSelectedFiles(current => current.filter(item => item !== file));
