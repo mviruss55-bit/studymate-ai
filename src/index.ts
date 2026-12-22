@@ -52,7 +52,7 @@ export default {
     if (url.pathname === "/api/transcribe") {
       const dataUrl = String(body?.audioDataUrl || "");
       const match = dataUrl.match(/^data:audio\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/i);
-      if (!match || match[1].length > 10 * 1024 * 1024) {
+      if (!match || match[1].length > 11.5 * 1024 * 1024) {
         return Response.json({ error: "The audio recording is invalid or too large." }, { status: 400 });
       }
       try {
