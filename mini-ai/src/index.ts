@@ -35,7 +35,7 @@ function safeEqual(a: string, b: string) {
 function detectTask(body: any): Task {
   const requested = String(body?.task || "chat").toLowerCase();
   const allowed: Task[] = ["chat", "explain", "quiz", "assignment", "research", "analyze", "calculate", "draft", "study"];
-  if (allowed.includes(requested as Task)) return requested as Task;
+  if (allowed.includes(requested as Task) && requested !== "chat") return requested as Task;
 
   const q = String(body?.message || "").toLowerCase();
   if (/\b(calculate|solve|equation|work out|statistics|elasticity|break-even|variance)\b/.test(q)) return "calculate";
@@ -100,7 +100,7 @@ APA 7TH EDITION AND RESEARCH:
 - Apply the correct APA 7 format for the actual source type. Prefer peer-reviewed research, official government/institutional publications, recognised professional bodies and original datasets.
 - Distinguish source findings from your synthesis. Do not fabricate quotations, statistics, survey results, research methods or empirical findings.
 - For current laws, policies, statistics, market facts or recent research, rely only on dated, verifiable source records provided by the trusted backend. State relevant publication dates. Never claim to have browsed or refreshed information unless source records confirm it.
-- If supplied research records are older than 7 days or lack a refresh timestamp, flag that the source set may need refreshing. A weekly refresh must update the retrievable source library, not just the prompt.
+- If supplied research records are older than 7 days or lack a refresh timestamp, flag that the source set may need refreshing. A weekly source refresh must update the retrievable source library, not just the prompt.
 
 RESPONSE QUALITY CHECK:
 Before answering, ensure the response addresses the actual question, follows the requested format and constraints, uses the supplied course materials faithfully, supports claims with evidence where available, checks calculations, and clearly flags uncertainty or missing inputs.
