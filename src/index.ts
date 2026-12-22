@@ -56,11 +56,9 @@ export default {
         return Response.json({ error: "The audio recording is invalid or too large." }, { status: 400 });
       }
       try {
-        const decoded = atob(match[1]);
-        const audio = new Array<number>(decoded.length);
-        for (let index = 0; index < decoded.length; index += 1) audio[index] = decoded.charCodeAt(index);
         const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
-          audio,
+          // Workers AI Whisper accepts base64-encoded audio in its audio field.
+          audio: match[1],
           task: "transcribe",
           ...(typeof body?.language === "string" && /^[a-z]{2}$/i.test(body.language) ? { language: body.language.toLowerCase() } : {}),
           condition_on_previous_text: false,
