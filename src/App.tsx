@@ -1254,32 +1254,94 @@ export default function App() {
   }
 
   async function processUploadQueue(files: File[]) {
-    if (!files.length || uploadingFile || !userId) return;
+    if (!files.length || uploadingFile || !userId || !supabase) return;
     setUploadingFile(true);
     setUploadMessage('');
     let completed = 0;
     const failedFiles: string[] = [];
     const duplicateFiles: string[] = [];
+    const maxArchiveBytes = 22 * 1024 * 1024;
+    const archiveGroups: File[][] = [];
+    let currentGroup: File[] = [];
+    let currentBytes = 0;
+    for (const file of files) {
+      if (currentGroup.length && currentBytes + file.size > maxArchiveBytes) {
+        archiveGroups.push(currentGroup);
+        currentGroup = [];
+        currentBytes = 0;
+      }
+      currentGroup.push(file);
+      currentBytes += file.size;
+    }
+    if (currentGroup.length) archiveGroups.push(currentGroup);
+
     try {
-      for (let index = 0; index < files.length; index += 1) {
-        const file = files[index];
-        setProcessingStep(files.length > 1
-          ? `Checking document ${index + 1} of ${files.length}: ${file.name}`
-          : 'Checking your document…');
-        try { await setUploadRecoveryStatus(userId, file, 'pending'); } catch { /* The active upload can still proceed if browser storage is unavailable. */ }
-        const result = await uploadSingleLibraryFile(file);
-        if (result === 'uploaded') completed += 1;
-        else if (result === 'duplicate') duplicateFiles.push(file.name);
-        else {
-          const reason = result.startsWith('failed:') ? result.slice(7) : 'The upload did not complete.';
-          failedFiles.push(file.name + ' — ' + reason);
-          try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Keep the file in the visible retry queue. */ }
+      for (let groupIndex = 0; groupIndex < archiveGroups.length; groupIndex += 1) {
+        const group = archiveGroups[groupIndex];
+        const archive = new JSZip();
+        const entries = new Map<File, string>();
+        group.forEach((file, index) => {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const entry = 'materials/' + String(index + 1).padStart(3, '0') + '-' + safeName;
+          entries.set(file, entry);
+          archive.file(entry, file);
+        });
+        setProcessingStep('Packing upload archive ' + (groupIndex + 1) + ' of ' + archiveGroups.length + '…');
+        let archiveBlob: Blob;
+        try {
+          archiveBlob = await archive.generateAsync({
+            type: 'blob',
+            compression: 'DEFLATE',
+            compressionOptions: { level: 6 }
+          });
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : 'Could not prepare the archive.';
+          for (const file of group) {
+            failedFiles.push(file.name + ' — ' + detail);
+            try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Preserve visible retry state. */ }
+          }
+          continue;
+        }
+        if (archiveBlob.size > 25 * 1024 * 1024) {
+          for (const file of group) {
+            failedFiles.push(file.name + ' — this archive exceeds the 25 MB storage limit; upload fewer documents in one batch.');
+            try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Preserve visible retry state. */ }
+          }
+          continue;
+        }
+        const digest = await crypto.subtle.digest('SHA-256', await archiveBlob.arrayBuffer());
+        const archiveHash = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('');
+        const archivePath = userId + '/archives/' + archiveHash + '.zip';
+        setProcessingStep('Uploading one compressed archive for ' + group.length + ' document' + (group.length === 1 ? '' : 's') + '…');
+        const { error: archiveError } = await supabase.storage.from('studymate-files').upload(archivePath, archiveBlob, {
+          cacheControl: '3600', upsert: true, contentType: 'application/zip'
+        });
+        if (archiveError) {
+          for (const file of group) {
+            failedFiles.push(file.name + ' — archive upload failed: ' + archiveError.message);
+            try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Preserve visible retry state. */ }
+          }
+          continue;
+        }
+
+        for (let index = 0; index < group.length; index += 1) {
+          const file = group[index];
+          setProcessingStep('Processing document ' + (index + 1) + ' of ' + group.length + ': ' + file.name);
+          try { await setUploadRecoveryStatus(userId, file, 'pending'); } catch { /* Upload can proceed without local recovery status. */ }
+          const result = await uploadSingleLibraryFile(file, archivePath, entries.get(file) || '');
+          if (result === 'uploaded') completed += 1;
+          else if (result === 'duplicate') duplicateFiles.push(file.name);
+          else {
+            const reason = result.startsWith('failed:') ? result.slice(7) : 'The upload did not complete.';
+            failedFiles.push(file.name + ' — ' + reason);
+            try { await setUploadRecoveryStatus(userId, file, 'selected'); } catch { /* Keep retry copy. */ }
+          }
         }
       }
       const messages: string[] = [];
-      if (completed) messages.push(`Successfully uploaded ${completed} document${completed === 1 ? '' : 's'}.`);
-      if (duplicateFiles.length) messages.push(`Already uploaded — not uploaded again: ${duplicateFiles.join(', ')}. Choose a different file.`);
-      if (failedFiles.length) messages.push(`Could not upload: ${failedFiles.join('; ')}. The original file is saved in the retry queue; fix the issue and retry.`);
+      if (completed) messages.push('Successfully archived and added ' + completed + ' document' + (completed === 1 ? '' : 's') + '. Original files are preserved inside the archive and can be opened from the Library.');
+      if (duplicateFiles.length) messages.push('Already uploaded — not added again: ' + duplicateFiles.join(', ') + '.');
+      if (failedFiles.length) messages.push('Could not finish: ' + failedFiles.join('; ') + '. The original files remain in the retry queue.');
       if (!messages.length) messages.push('No new documents were uploaded.');
       setUploadMessage(messages.join(' '));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
@@ -1289,7 +1351,7 @@ export default function App() {
     }
   }
 
-  async function uploadSingleLibraryFile(file: File): Promise<string> {
+  async function uploadSingleLibraryFile(file: File, archivePath: string, archiveEntry: string): Promise<string> {
     if (!supabase || !isManager || !userId) return 'failed:Please sign in with an authorised uploader account.';
     const extension = file.name.split('.').pop()?.toLowerCase();
     if (!['pdf', 'docx', 'pptx', 'txt'].includes(extension || '')) return 'failed:Please choose a PDF, DOCX, PPTX or TXT document.';
@@ -1355,16 +1417,9 @@ export default function App() {
         return 'duplicate';
       }
 
-      setProcessingStep('Uploading your document securely…');
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      // Stable per-user, per-course, per-content path makes an interrupted upload idempotent.
-      // If the browser closes after Storage succeeds but before the row is saved, retry replaces
-      // the same owned object instead of creating an orphaned duplicate.
-      storagePath = userId + '/' + course.id + '/' + contentHash + '-' + safeName;
-      const { error: storageError } = await supabase.storage.from('studymate-files').upload(storagePath, file, {
-        cacheControl: '3600', upsert: true, contentType: uploadMimeType
-      });
-      if (storageError) throw storageError;
+      // Every material in this batch points to its original entry inside one uploaded ZIP.
+      // The original bytes are preserved; previews extract the entry on demand.
+      storagePath = archivePath;
 
       const { data: material, error: recordError } = await supabase.from('course_materials').insert({
         user_id: userId, course_id: course.id, title: documentTitle, material_type: detectedMaterialType,
@@ -1374,7 +1429,7 @@ export default function App() {
         detected_metadata: {
           originalFileName: file.name, mimeType: uploadMimeType, source: 'manual_upload',
           classification: 'filename_and_content', courseDetection: 'matched', courseTitle: course.title,
-          courseCode: course.course_code, characterCount: extractedText.length,
+          courseCode: course.course_code, archiveEntry, archived: true, characterCount: extractedText.length,
           wordCount: extractedText.split(/\s+/).filter(Boolean).length
         }
       }).select('id').single();
@@ -1485,7 +1540,7 @@ export default function App() {
         return 'duplicate';
       }
       if (materialId) await supabase.from('course_materials').update({ processing_status: 'needs_review', processing_error: errorMessage }).eq('id', materialId).eq('user_id', userId);
-      if (storagePath && !materialId) await supabase.storage.from('studymate-files').remove([storagePath]);
+      // The archive can contain other successfully saved materials; never remove it on one row's failure.
       setSyncRevision(value => value + 1);
       return 'failed:' + errorMessage;
     } finally {
@@ -2932,10 +2987,10 @@ export default function App() {
                           }} />
                         </label>
                       </div>
-                      <p className="muted">On iPhone, try Choose a folder to add the documents together. If folder selection is unavailable in Safari, use Choose documents; each selection is added to the same upload queue.</p>
+                      <p className="muted">StudyMate packs each batch into a ZIP archive and keeps each original file intact for later opening. PDF, Word and PowerPoint files are read for Master Notes. On iPhone, try Choose a folder to add the documents together. If folder selection is unavailable in Safari, use Choose documents; each selection is added to the same upload queue.</p>
                       {selectedFiles.length > 0 && (
                         <div className="library-selected-files">
-                          <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued for one upload batch</p>
+                          <p className="library-selected-file"><FileText size={15} /> {selectedFiles.length} document{selectedFiles.length === 1 ? '' : 's'} queued to be packed into compressed archive batch{selectedFiles.length === 1 ? '' : 'es'}</p>
                           <ul>{selectedFiles.map((file, index) => <li key={file.name + file.size + file.lastModified}>{file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB <button type="button" className="secondary-button" disabled={uploadingFile} onClick={() => {
                             const file = selectedFiles[index];
                             setSelectedFiles(current => current.filter((_, itemIndex) => itemIndex !== index));
