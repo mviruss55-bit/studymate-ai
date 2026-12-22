@@ -7190,3 +7190,18 @@ body.dark {
   .master-notes-window.is-expanded .master-notes-topic h4,
   .master-notes-window .master-notes-topic h4{margin-left:0!important;margin-right:0!important;}
 }
+
+
+/* Global AI chat is portalled to body so app stacking contexts cannot cover it. */
+.global-ai-chat-bubble {
+  z-index: 2147483646 !important;
+}
+.floating-ai-chat {
+  z-index: 2147483647 !important;
+}
+@media (max-width: 600px) {
+  .global-ai-chat-bubble {
+    right: max(16px, env(safe-area-inset-right)) !important;
+    bottom: calc(108px + env(safe-area-inset-bottom)) !important;
+  }
+}
