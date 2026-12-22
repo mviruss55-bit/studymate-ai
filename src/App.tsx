@@ -107,7 +107,7 @@ function isAssessmentDocument(title = '', materialType = '', text = ''): boolean
   const name = String(title || '').toLowerCase().replace(/[_-]+/g, ' ');
   const type = String(materialType || '').toLowerCase();
   const content = String(text || '').slice(0, 16000).toLowerCase();
-  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assignment\\s*\\d+|assessment task|submission form|answer.?guide|answer.?sheet/.test(name)) return true;
+  if (/past.?paper|exam(ination)? paper|question paper|mid.?term|final exam|final examination|exam schedule|assignment brief|assessment brief|coursework brief|assignment task|assignment\s*\d+|assessment task|submission form|answer.?guide|answer.?sheet/.test(name)) return true;
   if (/^(assignment brief|assessment brief|coursework|past paper|exam|examination|question paper|answer guide)$/.test(type.trim())) return true;
   const assessmentHeading = /(?:^|\n)\s*(?:assignment|assessment|coursework)\s*(?:brief|task|\d+|requirements)\s*(?:\n|:)/i.test(content.slice(0, 7000));
   const examHeading = /(?:^|\n)\s*(?:examination|exam|test|quiz)\s*(?:paper|questions|\d+)?\s*(?:\n|:)/i.test(content.slice(0, 7000));
