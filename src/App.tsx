@@ -750,6 +750,10 @@ export default function App() {
   const [studyRoomError, setStudyRoomError] = useState('');
   const [studyRoomCardIndex, setStudyRoomCardIndex] = useState(0);
   const [studyRoomCardRevealed, setStudyRoomCardRevealed] = useState(false);
+  const [aiStudyGuide, setAiStudyGuide] = useState<any | null>(null);
+  const [aiStudyLoading, setAiStudyLoading] = useState(false);
+  const [aiStudyError, setAiStudyError] = useState('');
+
   const [libraryMaterials, setLibraryMaterials] = useState<any[]>([]);
   const [workspaceLoading, setWorkspaceLoading] = useState(false);
   const [workspaceError, setWorkspaceError] = useState('');
@@ -1408,6 +1412,38 @@ export default function App() {
       ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
     ]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
+
+  async function generateAiStudyGuide() {
+    if (!supabase || !selectedStudyNotes || !selectedStudyCourse) return;
+    setAiStudyLoading(true);
+    setAiStudyError('');
+    setAiStudyGuide(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('studymate-ai', {
+        body: {
+          courseTitle: selectedStudyCourse.title,
+          courseCode: selectedStudyCourse.course_code || '',
+          sections: selectedStudyNotes.body?.sections || [],
+        },
+      });
+      if (error) {
+        let message = error.message || 'Could not generate the AI study guide.';
+        try {
+          const detail = await (error as any).context?.json?.();
+          if (detail?.error) message = detail.error;
+        } catch { /* Keep the SDK error when no JSON body is available. */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(data.error);
+      if (!data?.guide) throw new Error('The AI response did not contain a study guide.');
+      setAiStudyGuide(data.guide);
+    } catch (error) {
+      setAiStudyError(error instanceof Error ? error.message : 'Something went wrong while generating your study guide.');
+    } finally {
+      setAiStudyLoading(false);
+    }
+  }
+
 
   // Keep the full-screen assignment reader from scrolling the page behind it.
   useEffect(() => {
@@ -2559,11 +2595,43 @@ export default function App() {
                     setStudyRoomCourseId(event.target.value);
                     setStudyRoomCardIndex(0);
                     setStudyRoomCardRevealed(false);
+                    setAiStudyGuide(null);
+                    setAiStudyError('');
                   }}>
                     <option value="">Select a course</option>
                     {courses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
                   </select>
                 </label>
+                {!studyRoomLoading && !studyRoomError && selectedStudyNotes && (
+                  <section className="ai-study-panel">
+                    <div className="ai-study-panel-heading">
+                      <div><span className="study-flashcard-kicker">POWERED BY CHATGPT</span><h3>AI Study Guide</h3><p>Turn your lecturer's Master Notes into explanations, examples, revision questions and flashcards.</p></div>
+                      <span className="ai-study-mark"><Sparkles size={19} /></span>
+                    </div>
+                    <button type="button" className="primary-button ai-study-generate" onClick={generateAiStudyGuide} disabled={aiStudyLoading || !(selectedStudyNotes.body?.sections?.length)}>
+                      {aiStudyLoading ? <><RefreshCw size={15} className="spin" /> Creating your study guide…</> : <><Sparkles size={15} /> {aiStudyGuide ? 'Regenerate study guide' : 'Generate with ChatGPT'}</>}
+                    </button>
+                    {aiStudyError && <p className="ai-study-error" role="alert">{aiStudyError}</p>}
+                    {aiStudyGuide && (
+                      <div className="ai-study-guide" aria-live="polite">
+                        <div className="ai-study-overview"><h4>Course overview</h4><p>{aiStudyGuide.courseOverview}</p></div>
+                        {aiStudyGuide.learningObjectives?.length > 0 && <section><h4>What you should understand</h4><ul>{aiStudyGuide.learningObjectives.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                        {(aiStudyGuide.chapters || []).map((chapter: any, index: number) => (
+                          <article className="ai-study-chapter" key={index}>
+                            <span className="study-flashcard-kicker">CHAPTER {index + 1}</span><h4>{chapter.title}</h4><p>{chapter.explanation}</p>
+                            {chapter.keyConcepts?.length > 0 && <><h5>Key concepts</h5><ul>{chapter.keyConcepts.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                            {chapter.workedExample && <div className="ai-study-example"><b>Worked example</b><p>{chapter.workedExample}</p></div>}
+                            {chapter.examFocus?.length > 0 && <><h5>Revision focus</h5><ul>{chapter.examFocus.map((item: string, i: number) => <li key={i}>{item}</li>)}</ul></>}
+                          </article>
+                        ))}
+                        {aiStudyGuide.revisionQuestions?.length > 0 && <section className="ai-study-questions"><h4>Test your understanding</h4>{aiStudyGuide.revisionQuestions.map((item: any, index: number) => <details key={index}><summary>{index + 1}. {item.question} <small>{item.difficulty}</small></summary><p>{item.answer}</p></details>)}</section>}
+                        {aiStudyGuide.flashcards?.length > 0 && <section className="ai-study-flashcards"><h4>AI revision flashcards</h4>{aiStudyGuide.flashcards.map((item: any, index: number) => <details key={index}><summary>{item.front}</summary><p>{item.back}</p></details>)}</section>}
+                        {aiStudyGuide.studyTips?.length > 0 && <section><h4>Study tips</h4><ul>{aiStudyGuide.studyTips.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></section>}
+                        <p className="ai-study-disclaimer">Generated from the selected course Master Notes. Check important details against your lecturer's original materials.</p>
+                      </div>
+                    )}
+                  </section>
+                )}
                 {studyRoomLoading && <div className="notice"><RefreshCw size={16} className="spin" /> Loading your revision material…</div>}
                 {studyRoomError && <div className="notice">Could not load Master Notes: {studyRoomError}</div>}
                 {!studyRoomLoading && !studyRoomError && selectedStudyCourse && selectedStudyNotes && (
