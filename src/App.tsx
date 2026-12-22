@@ -1769,9 +1769,54 @@ export default function App() {
 
   async function invokeStudyMateAI(body: Record<string, unknown>) {
     if (!supabase) throw new Error('StudyMate AI is not connected.');
+
+    // Master Notes contain rich UI metadata (topic blocks, glossary, source IDs,
+    // timestamps, etc.). Send only compact learning text to the Edge Function;
+    // otherwise a normal course can exceed the function's 40 KB request limit.
+    const action = String(body.action || 'study_guide');
+    const compactSections = (Array.isArray(body.sections) ? body.sections : [])
+      .slice(0, 10)
+      .map((section: any) => {
+        const topicText = Array.isArray(section?.topicBlocks)
+          ? section.topicBlocks.map((block: any) =>
+              [block?.title, ...(Array.isArray(block?.paragraphs) ? block.paragraphs : [])].filter(Boolean).join('\n')
+            ).join('\n\n')
+          : '';
+        const supportingText = [
+          section?.content,
+          section?.summary,
+          topicText,
+          ...(Array.isArray(section?.keyPoints) ? section.keyPoints : []),
+          ...(Array.isArray(section?.glossary) ? section.glossary.map((item: any) => [item?.term, item?.definition].filter(Boolean).join(': ')) : [])
+        ].filter(value => typeof value === 'string' && value.trim()).join('\n\n');
+        return {
+          title: String(section?.title || section?.sourceTitle || 'Course topic').slice(0, 140),
+          sourceTitle: String(section?.sourceTitle || section?.title || 'Course material').slice(0, 140),
+          content: supportingText.slice(0, 2200)
+        };
+      })
+      .filter(section => section.content.length > 0);
+
+    const safeBody: Record<string, unknown> = {
+      ...body,
+      sections: compactSections,
+      ...(action === 'chat' ? {
+        message: String(body.message || '').slice(0, 1600),
+        history: (Array.isArray(body.history) ? body.history : []).slice(-6).map((item: any) => ({
+          role: item?.role === 'assistant' ? 'assistant' : 'user',
+          content: String(item?.content || '').slice(0, 700)
+        }))
+      } : {})
+    };
+
+    const encodedSize = new TextEncoder().encode(JSON.stringify(safeBody)).length;
+    if (encodedSize > 36000) {
+      throw new Error('This course contains too much material for one AI request. Please try again after selecting fewer or shorter topics.');
+    }
+
     let lastMessage = 'Could not contact StudyMate AI.';
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const { data, error } = await supabase.functions.invoke('studymate-public-ai', { body });
+      const { data, error } = await supabase.functions.invoke('studymate-public-ai', { body: safeBody });
       if (!error && !data?.error) return data;
       let status: number | undefined;
       let retryableFromServer = false;
