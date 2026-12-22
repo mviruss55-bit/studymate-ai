@@ -1032,7 +1032,7 @@ export default function App() {
   }, [authReady, userId, syncRevision]);
 
 
-  async function createManualCourse(event: React.FormEvent<HTMLFormElement>)
+  async function createManualCourse(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !isManager || !userId || !newCourseTitle.trim()) return;
     setCreatingCourse(true);
