@@ -3007,24 +3007,15 @@ export default function App() {
                           {masterNotesSearch.trim() && <p className="master-notes-search-hint">Showing matching chapter links. Clear the search to restore the full contents.</p>}
                           <p className="master-notes-editorial-note">These chapters are compiled from your uploaded lecture notes and presentations. Coursework briefs, assignments and exam papers are kept separate.</p>
                         </section>
-                        <section className="master-notes-learning-overview">
-                          <span className="master-notes-section-kicker">HOW TO USE THIS DOCUMENT</span>
-                          <h3>Study in connected topics</h3>
-                          <p>Read each chapter in order, use the key ideas to revise the main concepts, and check the key terms to strengthen your understanding. Return to the original lecturer material whenever you need the full explanation or an example.</p>
-                        </section>
-                        <details className="master-notes-original-chapters" open={!masterNotes.body.aiStudyGuide}>
-                          <summary>View source-by-source lecturer notes</summary>
                         {masterNotes.body.sections.map((section: GeneratedNoteSection, index: number) => (
                           <section className="master-notes-chapter" id={`master-note-chapter-${index}`} key={section.sourceMaterialId || index}>
                             <div className="master-notes-chapter-number">CHAPTER {String(index + 1).padStart(2, '0')}</div>
                             <h2>{cleanMasterNoteText(section.title || section.sourceTitle)}</h2>
                             <p className="master-notes-source-line">Based on {section.sourceTitle}{section.weekLabel ? ' · ' + section.weekLabel : ''}</p>
                             <div className="master-notes-chapter-body">
-                              <h3>Topic overview</h3>
-                              <p>{cleanMasterNoteText(section.summary)}</p>
                               {Array.isArray(section.topicBlocks) && section.topicBlocks.length > 0 ? (
                                 <div className="master-notes-topic-blocks">
-                                  <h3>Learning topics</h3>
+                                  <h3>Lecturer content</h3>
                                   {section.topicBlocks.map((topic: StudyTopicBlock, topicIndex: number) => (
                                     <section className="master-notes-topic" key={topicIndex}>
                                       <h4>{cleanMasterNoteText(topic.title)}</h4>
@@ -3042,17 +3033,16 @@ export default function App() {
                                 <details className="master-notes-original-source">
                                   <summary>View original extracted source text</summary>
                                   {section.content.split(/\n{2,}/).map((paragraph: string, paragraphIndex: number) => paragraph.trim() ? <p key={paragraphIndex}>{paragraph.trim()}</p> : null)}
-                                </details>
-                              )}
+                                      )}
                               {section.keyPoints?.length > 0 && (
                                 <div className="master-notes-key-ideas">
-                                  <h3>Key ideas to understand</h3>
+                                  <h3>Key ideas from this material</h3>
                                   <ol>{section.keyPoints.map((point: string, pointIndex: number) => <li key={pointIndex}>{point}</li>)}</ol>
                                 </div>
                               )}
                               {section.glossary?.length > 0 && (
                                 <div className="master-notes-glossary">
-                                  <h3>Important terminology</h3>
+                                  <h3>Terms and definitions</h3>
                                   <dl>{section.glossary.map((item: {term:string;definition:string}, termIndex: number) => <div key={termIndex}><dt>{cleanMasterNoteText(item.term)}</dt><dd>{cleanMasterNoteText(item.definition)}</dd></div>)}</dl>
                                 </div>
                               )}
