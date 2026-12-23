@@ -159,7 +159,7 @@ export default function AcademicTools({
     setSaving(true);
     try {
       await requestTool({ action: 'save_state', toolKey, scopeKey: courseId || 'global', payload });
-      setNotice('Saved privately on this device profile.');
+      setNotice('Saved to this browser profile.');
     } finally {
       setSaving(false);
     }
@@ -663,7 +663,7 @@ export default function AcademicTools({
       </div>}
       <p className="at-hint">Speech recognition depends on browser support and microphone permission. Audio is transcribed by your browser; only the text you submit is sent to StudyMate.</p>
     </div>}
-    <footer className="at-footer"><span><ShieldCheckIcon /> Private practice data</span><span>{saving ? 'Saving' : 'Progress saved when you choose Save or complete an activity'}</span></footer>
+    <footer className="at-footer"><span><ShieldCheckIcon /> Browser-profile study data</span><span>{saving ? 'Saving' : 'Progress is scoped to this browser profile'}</span></footer>
   </section>;
 }
 
