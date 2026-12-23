@@ -1431,6 +1431,8 @@ export default function App() {
   const activePptPreviewSlide = pptPreviewSlides[pptPreviewIndex] || null;
   const activePptPreviewVisual = activePptPreviewSlide?.visual || null;
   const activePptPreviewVisualItems = activePptPreviewVisual?.items || [];
+  const activePptPreviewBars = activePptPreviewVisual?.bars || [];
+  const maxPptPreviewBarValue = Math.max(1, ...activePptPreviewBars.map(bar => bar.value));
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
   const [aiChatMemoryStatus, setAiChatMemoryStatus] = useState<'ready' | 'loading' | 'saving' | 'saved' | 'error'>('ready');
@@ -3520,7 +3522,42 @@ export default function App() {
             bullet: { indent: 16 }, margin: 0.12, valign: 'top', fit: 'shrink'
           });
 
-          if (hasVisual) {
+          if (hasVisual && item.visual?.type === 'bars' && item.visual.bars?.length) {
+            const bars = item.visual.bars;
+            const visualX = selectedTheme.style === 'split' ? 4.72 : 0.9;
+            const visualW = selectedTheme.style === 'split' ? 7.95 : 11.35;
+            const labelW = selectedTheme.style === 'split' ? 1.35 : 2.1;
+            const valueW = 0.78;
+            const trackX = visualX + labelW;
+            const trackW = visualW - labelW - valueW - 0.12;
+            const visualY = 5.28;
+            const rowH = bars.length > 3 ? 0.25 : 0.3;
+            const maxValue = Math.max(1, ...bars.map(bar => bar.value));
+            bars.forEach((bar, barIndex) => {
+              const y = visualY + barIndex * rowH;
+              slide.addText(bar.label, {
+                x: visualX, y, w: labelW - 0.08, h: rowH - 0.025,
+                fontFace: 'Aptos', fontSize: selectedTheme.style === 'split' ? 7 : 8.5,
+                color: selectedTheme.text, bold: true, fit: 'shrink', margin: 0,
+                valign: 'middle', breakLine: false
+              });
+              slide.addShape(pptx.ShapeType.rect, {
+                x: trackX, y: y + 0.055, w: trackW, h: rowH - 0.12,
+                line: { color: selectedTheme.muted, transparency: 100 },
+                fill: { color: selectedTheme.muted, transparency: 78 }
+              });
+              slide.addShape(pptx.ShapeType.rect, {
+                x: trackX, y: y + 0.055, w: Math.max(0.015, trackW * bar.value / maxValue), h: rowH - 0.12,
+                line: { color: selectedTheme.accent, transparency: 100 },
+                fill: { color: selectedTheme.accent }
+              });
+              slide.addText(String(bar.value) + bar.unit, {
+                x: trackX + trackW + 0.05, y, w: valueW - 0.05, h: rowH - 0.025,
+                fontFace: 'Aptos', fontSize: 8, color: selectedTheme.text,
+                bold: true, align: 'right', valign: 'middle', margin: 0, fit: 'shrink'
+              });
+            });
+          } else if (hasVisual) {
             const visualX = selectedTheme.style === 'split' ? 4.72 : 0.9;
             const visualW = selectedTheme.style === 'split' ? 7.95 : 11.35;
             const visualY = 5.42;
@@ -5605,8 +5642,21 @@ export default function App() {
                             <h2 style={{ color: '#' + activePptTheme.title }}>{activePptPreviewSlide?.title}</h2>
                             <div className="sm-ppt-slide-rule" style={{ background: '#' + (activePptTheme.style === 'top-band' || activePptTheme.style === 'split' ? activePptTheme.accent2 : activePptTheme.accent) }}/>
                             <ul style={{ color: '#' + activePptTheme.text }}>{(activePptPreviewSlide?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
-                            {activePptPreviewVisualItems.length >= 2 && (
-                              <div className={'sm-ppt-visual-row sm-ppt-visual-row-' + activePptPreviewVisual?.type || 'process'} style={{ '--ppt-accent': '#' + activePptTheme.accent, '--ppt-surface': '#' + activePptTheme.surface, '--ppt-text': '#' + activePptTheme.text, '--ppt-accent2': '#' + activePptTheme.accent2 } as React.CSSProperties}>
+                            {activePptPreviewVisualItems.length >= 2 && activePptPreviewVisual?.type === 'bars' && activePptPreviewBars.length >= 2 && (
+                              <div className="sm-ppt-bar-chart">
+                                {activePptPreviewBars.map((bar, index) => (
+                                  <div className="sm-ppt-bar-preview" key={index}>
+                                    <span className="sm-ppt-bar-label">{bar.label}</span>
+                                    <div className="sm-ppt-bar-track">
+                                      <i style={{ width: (bar.value / maxPptPreviewBarValue * 100) + '%', background: '#' + activePptTheme.accent }}/>
+                                    </div>
+                                    <b className="sm-ppt-bar-value">{bar.value}{bar.unit}</b>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {activePptPreviewVisualItems.length >= 2 && activePptPreviewVisual?.type !== 'bars' && (
+                              <div className={'sm-ppt-visual-row sm-ppt-visual-row-' + (activePptPreviewVisual?.type || 'process')} style={{ '--ppt-accent': '#' + activePptTheme.accent, '--ppt-surface': '#' + activePptTheme.surface, '--ppt-text': '#' + activePptTheme.text, '--ppt-accent2': '#' + activePptTheme.accent2 } as React.CSSProperties}>
                                 {activePptPreviewVisualItems.map((item, index, items) => (
                                   <React.Fragment key={index}>
                                     <span>{item}</span>
