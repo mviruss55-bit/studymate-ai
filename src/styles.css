@@ -10377,3 +10377,41 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   .sm-ppt-nav-button,.sm-ppt-download-button{min-height:36px;padding:0 8px;font-size:10px}
   .sm-ppt-download-button{margin-left:auto}
 }
+
+
+/* Word/PDF content preview uses a clean document sheet inside the StudyMate viewer.
+   The generated download remains a separate, real DOCX or PDF file. */
+.sm-doc-preview-content{
+  flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:clamp(12px,3vw,28px);background:rgba(224,232,243,.64);
+}
+.sm-doc-preview-page{
+  width:min(100%,760px);min-height:72%;margin:0 auto;padding:clamp(22px,5vw,54px);
+  border:1px solid rgba(65,91,127,.12);border-radius:7px;background:#fff;
+  color:#27364b;box-shadow:0 10px 30px rgba(33,51,78,.1);
+}
+.sm-doc-preview-file-label{
+  margin-bottom:22px;padding-bottom:10px;border-bottom:1px solid #e5eaf1;
+  color:#8292a8;font-size:9px;font-weight:850;letter-spacing:.13em;
+}
+.sm-doc-preview-markdown{color:#27364b;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.sm-doc-preview-markdown h1{margin:0 0 18px;color:#24436e;font-size:25px;line-height:1.2}
+.sm-doc-preview-markdown h2{margin:22px 0 9px;color:#2d527f;font-size:18px;line-height:1.25}
+.sm-doc-preview-markdown h3,.sm-doc-preview-markdown h4{margin:17px 0 7px;color:#365d88;font-size:15px}
+.sm-doc-preview-markdown p{margin:0 0 11px}
+.sm-doc-preview-markdown ul,.sm-doc-preview-markdown ol{margin:6px 0 14px;padding-left:23px}
+.sm-doc-preview-markdown li{margin:0 0 5px;padding-left:2px}
+.sm-doc-preview-markdown blockquote{margin:12px 0;padding:9px 13px;border-left:3px solid #78a0d4;background:#f4f7fc;color:#50647f}
+.sm-doc-preview-markdown table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px}
+.sm-doc-preview-markdown th,.sm-doc-preview-markdown td{padding:7px 8px;border:1px solid #dfe6ef;text-align:left}
+.sm-doc-preview-markdown th{background:#f1f5fb;color:#34557e}
+.sm-doc-preview-dialog .sm-ppt-preview-footer{justify-content:space-between}
+.dark .sm-doc-preview-content{background:#19283c}
+.dark .sm-doc-preview-page{background:#fdfefe;color:#27364b;border-color:rgba(190,210,240,.2)}
+@media(max-width:600px){
+  .sm-doc-preview-content{padding:10px}
+  .sm-doc-preview-page{width:100%;min-height:100%;padding:20px 17px;border-radius:5px}
+  .sm-doc-preview-markdown{font-size:12px;line-height:1.58}
+  .sm-doc-preview-markdown h1{font-size:21px}
+  .sm-doc-preview-markdown h2{font-size:16px}
+}
