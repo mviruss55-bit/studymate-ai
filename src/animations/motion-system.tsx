@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import type { PropsWithChildren, RefObject } from 'react';
 import { animate, stagger } from 'motion';
 import { MotionConfig, useReducedMotion } from 'motion/react';
 
-export const MOTION_EASE = [0.22, 1, 0.36, 1] as const;
+export const MOTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const MOTION_TRANSITIONS = {
   page: { duration: 0.34, ease: MOTION_EASE },
