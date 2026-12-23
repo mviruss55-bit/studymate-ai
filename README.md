@@ -16,6 +16,13 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 - This is retrieval and grounded generation, not fine-tuning Gemini's model weights. Do not claim StudyMate has been trained on the entire internet. External sources are retrieved on demand and cited when the provider returns citation metadata.
 - Light/dark appearance and responsive mobile/desktop layouts with a Liquid Glass visual system.
 
+## BHRM programme knowledge map
+- The service-only `studymate_bhrm_module_catalog` stores the 24 module titles listed on Zikura's public BHRM programme page, with learning outcomes, topic maps, applied skills, cross-module relationships and research starting points.
+- The student's current shared `MKT101` Marketing course is included as supplementary BBM40 context; it is not represented as an official BHRM module. Zikura lists Marketing Management separately in the BHRM programme.
+- Suggested Year 1/2/3 progression is explicitly indicative, derived from the candidate module-code prefixes in the development catalogue. Zikura's public programme page does not publish official year/semester placement; the current module guide and lecturer instructions take precedence.
+- The AI uses the map as programme-level context alongside the actual uploaded lecturer library and assignment briefs. The map is not fine-tuning and is not a substitute for full module materials.
+- Reference URLs are curated starting points, not proof that a page or textbook has been retrieved. Live Google Search grounding remains disabled by default until Gemini paid-tier access and a usage budget are confirmed.
+
 ## Run locally
 1. Install Node.js 20 or later.
 2. Copy .env.example to .env.
