@@ -56,12 +56,40 @@ jobs:
             ['Personal drafts and quiz state are stored server-side, never via direct public table access', ui.includes('studymate-academic-tools') && edge.includes('studymate_academic_tool_state')],
             ['Academic state table has RLS and denies direct anon/authenticated access', migration.includes('enable row level security') && migration.includes('using (false)') && migration.includes('revoke all')],
             ['Academic tools styling has mobile breakpoints and reduced-motion support', styles.includes('@media(max-width:700px)') && styles.includes('prefers-reduced-motion')],
-            ['Master Notes content remains outside the academic tools personal-state table', !migration.includes('master_notes') && ui.includes('Your lecturer material stays the source of truth')]
+            ['Master Notes content remains outside the academic tools personal-state table', !migration.includes('master_notes') && app.includes('Your lecturer material stays the source of truth')]
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
             if (!ok) throw new Error('Academic tools regression: ' + label);
           }
+          NODE
+      - name: Smoke-test private academic tools state service
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('src/supabase.ts', 'utf8');
+          const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
+          const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
+          if (!url || !key) throw new Error('Supabase public client configuration was not found.');
+          const clientId = crypto.randomUUID();
+          const call = async (action, extra = {}) => {
+            const response = await fetch(url + '/functions/v1/studymate-academic-tools', {
+              method: 'POST',
+              headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action, clientId, toolKey: 'companion', scopeKey: 'global', ...extra }),
+              signal: AbortSignal.timeout(15000),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error('Academic tools ' + action + ' failed (HTTP ' + response.status + '): ' + (data.error || 'unknown error'));
+            return data;
+          };
+          const marker = 'ci-check-' + crypto.randomUUID();
+          await call('save_state', { payload: { history: [{ role: 'assistant', text: marker }] } });
+          const loaded = await call('load_state');
+          if (loaded.payload?.history?.[0]?.text !== marker) {
+            throw new Error('Academic tools private state did not round-trip through the server-only table.');
+          }
+          console.log('Academic tools private state save/load and Edge Function access passed.');
           NODE
       - name: Verify generated PowerPoint module and Worker asset headers
         run: |
