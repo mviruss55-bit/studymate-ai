@@ -16,7 +16,7 @@
         try {
           const mode = localStorage.getItem('studymate-theme') === 'dark' ? 'dark' : 'light';
           const root = document.documentElement;
-          const themeColor = mode === 'dark' ? '#080A0F' : '#F2F4F8';
+          const themeColor = mode === 'dark' ? '#000000' : '#F2F4F8';
           root.dataset.theme = mode;
           root.dataset.studymateTheme = mode;
           root.classList.toggle('dark', mode === 'dark');
@@ -30,7 +30,7 @@
             statusMeta.name = 'apple-mobile-web-app-status-bar-style';
             document.head.appendChild(statusMeta);
           }
-          statusMeta.content = mode === 'dark' ? 'black' : 'default';
+          statusMeta.content = mode === 'dark' ? 'black-translucent' : 'default';
         } catch {
           // Keep the default light appearance if browser storage is unavailable.
         }
