@@ -10445,7 +10445,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
 .sm-ppt-slide-canvas{isolation:isolate}
 .sm-ppt-slide-canvas>*{position:relative;z-index:1}
 .sm-ppt-slide-layout-top-band:before{
-  content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:34%;
+  content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:19.8%;
   background:var(--ppt-accent);
 }
 .sm-ppt-slide-layout-top-band .sm-ppt-slide-brand,
@@ -10454,22 +10454,22 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
 .sm-ppt-slide-layout-split h2{color:#fff!important}
 .sm-ppt-slide-layout-top-band ul{margin-top:5%;color:var(--ppt-text)!important}
 .sm-ppt-slide-layout-split:before{
-  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:35%;
+  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:31.1%;
   background:var(--ppt-accent);
 }
-.sm-ppt-slide-layout-split h2{width:31%;margin-top:12%;font-size:clamp(13px,2.1vw,23px)}
+.sm-ppt-slide-layout-split h2{width:24%;margin-top:11.3%;font-size:clamp(13px,2.1vw,23px)}
 .sm-ppt-slide-layout-split .sm-ppt-slide-rule{margin-left:0}
 .sm-ppt-slide-layout-split ul{
-  position:absolute;left:39%;right:5%;top:23%;max-height:62%;
+  position:absolute;left:35.4%;right:5%;top:12.7%;max-height:70%;
   color:var(--ppt-text)!important;font-size:clamp(9px,1.2vw,14px)
 }
 .sm-ppt-slide-layout-left-rail:before{
-  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:2.2%;
+  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:1.65%;
   background:var(--ppt-accent);
 }
 .sm-ppt-slide-layout-left-rail h2{padding-left:3%}
 .sm-ppt-slide-layout-card:before{
-  content:"";position:absolute;z-index:0;left:4%;right:4%;top:28%;bottom:7%;
+  content:"";position:absolute;z-index:0;left:4%;right:4%;top:20.3%;bottom:8%;
   border:1px solid color-mix(in srgb,var(--ppt-muted) 35%,transparent);
   border-radius:9px;background:var(--ppt-surface);
 }
@@ -10479,6 +10479,15 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   content:"";position:absolute;z-index:0;inset:3% 2%;
   border-top:4px solid var(--ppt-accent);border-bottom:4px solid var(--ppt-accent2);
   pointer-events:none;
+}
+.sm-ppt-slide-layout-dark:before{
+  content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:1.6%;
+  background:var(--ppt-accent);
+}
+.sm-ppt-slide-layout-dark:after{
+  content:"";position:absolute;z-index:0;right:11.9%;top:9.6%;width:5.4%;aspect-ratio:1;
+  border:1px solid color-mix(in srgb,var(--ppt-accent2) 55%,transparent);
+  border-radius:50%;background:color-mix(in srgb,var(--ppt-accent2) 28%,transparent);
 }
 .sm-ppt-slide-layout-dark .sm-ppt-slide-brand{color:var(--ppt-muted)!important}
 .sm-ppt-slide-layout-dark h2{color:var(--ppt-title)!important}
@@ -10497,5 +10506,5 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   .sm-ppt-theme-card-name{font-size:9px}
   .sm-ppt-theme-card-description{font-size:7px;min-height:17px}
   .sm-ppt-slide-layout-split h2{font-size:clamp(10px,2.8vw,18px)}
-  .sm-ppt-slide-layout-split ul{top:24%;font-size:clamp(8px,2vw,12px)}
+  .sm-ppt-slide-layout-split ul{top:13.5%;font-size:clamp(8px,2vw,12px)}
 }
