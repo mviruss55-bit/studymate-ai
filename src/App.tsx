@@ -4362,48 +4362,87 @@ export default function App() {
     });
   }
 
-  // Send one advance browser notification when an assignment enters the 15-day deadline window.
+  // iOS Home Screen web apps display notifications through an active service worker.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.isSecureContext || !('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      // Other browsers can still use the Notifications API fallback below.
+    });
+  }, []);
+
+  // Send one advance notification when an assignment enters the 15-day deadline window.
   useEffect(() => {
     if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const noticeEnd = new Date(today);
-    noticeEnd.setDate(noticeEnd.getDate() + 15);
-    const readNotificationHistory = (key: string): string[] => {
-      try {
-        const value = JSON.parse(window.localStorage.getItem(key) || '[]');
-        return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-      } catch {
-        return [];
+    let cancelled = false;
+
+    const sendUpcomingDeadlineNotifications = async () => {
+      let serviceWorkerRegistration: ServiceWorkerRegistration | null = null;
+      if ('serviceWorker' in navigator) {
+        try {
+          serviceWorkerRegistration = await navigator.serviceWorker.ready;
+        } catch {
+          // Use the standard Notification constructor when service workers are unavailable.
+        }
+      }
+      if (cancelled) return;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const noticeEnd = new Date(today);
+      noticeEnd.setDate(noticeEnd.getDate() + 15);
+      const readNotificationHistory = (key: string): string[] => {
+        try {
+          const value = JSON.parse(window.localStorage.getItem(key) || '[]');
+          return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+        } catch {
+          return [];
+        }
+      };
+      // Merge the old mismatched key so deadlines already notified are not announced again.
+      const notified: string[] = [...new Set([
+        ...readNotificationHistory('studymate-15-day-deadline-notifications-v1'),
+        ...readNotificationHistory('studymate-30-day-deadline-notifications-v1')
+      ])];
+      const notifiedSet = new Set(notified);
+      const newlyNotified: string[] = [];
+
+      for (const item of visibleAssignments) {
+        if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) continue;
+        const due = new Date(item.due_at as string);
+        due.setHours(0, 0, 0, 0);
+        const key = String(item.id) + ':' + String(item.due_at).slice(0, 10);
+        if (!Number.isFinite(due.getTime()) || due < today || due > noticeEnd || notifiedSet.has(key)) continue;
+
+        const daysLeft = Math.ceil((due.getTime() - today.getTime()) / 86400000);
+        const title = 'Upcoming StudyMate deadline';
+        const options: NotificationOptions = {
+          body: (item.title || 'Assessment') + ' is due in ' + daysLeft + ' day(s) · ' + (item.courses?.title || 'Course'),
+          tag: 'studymate-deadline-' + key,
+          data: { url: '/' }
+        };
+        try {
+          if (serviceWorkerRegistration && typeof serviceWorkerRegistration.showNotification === 'function') {
+            await serviceWorkerRegistration.showNotification(title, options);
+          } else {
+            new Notification(title, options);
+          }
+          newlyNotified.push(key);
+        } catch {
+          // Do not mark a notice as sent when the browser failed to display it.
+        }
+      }
+
+      if (!cancelled && newlyNotified.length) {
+        try {
+          window.localStorage.setItem('studymate-15-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified]));
+        } catch {
+          // The visible notification still appears when storage is unavailable.
+        }
       }
     };
-    // Merge the old mismatched key so deadlines already notified are not announced again.
-    const notified: string[] = [...new Set([
-      ...readNotificationHistory('studymate-15-day-deadline-notifications-v1'),
-      ...readNotificationHistory('studymate-30-day-deadline-notifications-v1')
-    ])];
-    const notifiedSet = new Set(notified);
-    const newlyNotified: string[] = [];
-    visibleAssignments.forEach(item => {
-      if (!item.due_at || ['completed', 'submitted'].includes(String(item.status || '').toLowerCase())) return;
-      const due = new Date(item.due_at as string);
-      due.setHours(0, 0, 0, 0);
-      const key = String(item.id) + ':' + String(item.due_at).slice(0, 10);
-      if (!Number.isFinite(due.getTime()) || due < today || due > noticeEnd || notifiedSet.has(key)) return;
-      const daysLeft = Math.ceil((due.getTime() - today.getTime()) / 86400000);
-      try {
-        new Notification('Upcoming StudyMate deadline', {
-          body: (item.title || 'Assessment') + ' is due in ' + daysLeft + ' day(s) · ' + (item.courses?.title || 'Course'),
-          tag: 'studymate-deadline-' + key
-        });
-        newlyNotified.push(key);
-      } catch {
-        // Browser permissions can change between the permission check and notification creation.
-      }
-    });
-    if (newlyNotified.length) {
-      try { window.localStorage.setItem('studymate-15-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
-    }
+
+    void sendUpcomingDeadlineNotifications();
+    return () => { cancelled = true; };
   }, [visibleAssignments, deadlineNotificationPermission]);
 
   async function enableDeadlineNotifications() {
