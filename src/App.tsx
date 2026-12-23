@@ -100,6 +100,54 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+const STUDYMATE_PUSH_DEVICE_STORAGE_KEY = 'studymate-push-device-v1';
+
+function getStudyMatePushDeviceId(): string {
+  const existing = window.localStorage.getItem(STUDYMATE_PUSH_DEVICE_STORAGE_KEY);
+  if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)) return existing;
+  const created = crypto.randomUUID();
+  window.localStorage.setItem(STUDYMATE_PUSH_DEVICE_STORAGE_KEY, created);
+  return created;
+}
+
+function decodeStudyMateVapidKey(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const decoded = atob(padded);
+  return Uint8Array.from(decoded, character => character.charCodeAt(0));
+}
+
+async function callStudyMatePushApi<T = Record<string, unknown>>(
+  action: string,
+  payload: Record<string, unknown> = {},
+): Promise<T> {
+  const response = await fetch(`${supabaseUrl}/functions/v1/studymate-push`, {
+    method: 'POST',
+    headers: {
+      apikey: supabaseAnonKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    throw new Error(typeof result.error === 'string' ? result.error : 'Background notifications are temporarily unavailable.');
+  }
+  return result as T;
+}
+
+async function getStudyMateVapidPublicKey(): Promise<string> {
+  const response = await fetch(`${supabaseUrl}/functions/v1/studymate-push/vapid-public-key`, {
+    headers: { apikey: supabaseAnonKey },
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({})) as { publicKey?: string; error?: string };
+  if (!response.ok || !result.publicKey) {
+    throw new Error(result.error || 'The push notification service is not ready yet.');
+  }
+  return result.publicKey;
+}
+
 type StudyMateAiLogoSize = 'brand' | 'header' | 'launcher' | 'hero';
 
 function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
@@ -1033,6 +1081,9 @@ export default function App() {
   const [reminderView, setReminderView] = useState<'upcoming' | 'overdue' | 'to-submit' | null>(null);
   const [deadlineNotificationPermission, setDeadlineNotificationPermission] = useState<NotificationPermission>(() => typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'denied');
   const [deadlineNotificationMessage, setDeadlineNotificationMessage] = useState('');
+  const [deadlinePushEnabled, setDeadlinePushEnabled] = useState(false);
+  const [deadlinePushLoading, setDeadlinePushLoading] = useState(false);
+
 
   async function reconcileWorkspaceData(targetUserId: string) {
     if (!supabase) throw new Error('StudyMate backend is not configured.');
@@ -4520,30 +4571,91 @@ export default function App() {
     return () => { cancelled = true; };
   }, [visibleAssignments, deadlineNotificationPermission]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
+    void (async () => {
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) return;
+        await callStudyMatePushApi('subscribe', {
+          deviceId: getStudyMatePushDeviceId(),
+          subscription: subscription.toJSON(),
+        });
+        if (!cancelled) setDeadlinePushEnabled(true);
+      } catch {
+        if (!cancelled) setDeadlinePushEnabled(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   async function enableDeadlineNotifications() {
     setDeadlineNotificationMessage('');
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      setDeadlineNotificationMessage('This browser does not support web notifications. On iPhone, open StudyMate from its Home Screen icon after choosing Share → Add to Home Screen.');
+      setDeadlineNotificationMessage('This browser does not support web notifications. On iPhone, install StudyMate using Safari Share → Add to Home Screen.');
       return;
     }
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isInstalledWebApp = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (isIOS && !isInstalledWebApp) {
-      setDeadlineNotificationMessage('On iPhone, notifications are available after installing StudyMate: tap Safari Share → Add to Home Screen, open StudyMate from its new icon, then tap Allow browser notifications again.');
+      setDeadlineNotificationMessage('On iPhone, first tap Safari Share → Add to Home Screen, open StudyMate from its new icon, then enable notifications here.');
       return;
     }
+
+    setDeadlinePushLoading(true);
     try {
       const permission = await Notification.requestPermission();
       setDeadlineNotificationPermission(permission);
       if (permission === 'granted') {
-        setDeadlineNotificationMessage('Permission granted. StudyMate still needs background push setup before it can alert you when the app is closed.');
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+          throw new Error('This browser supports local alerts but not background Web Push. Keep StudyMate installed and open to receive local reminders.');
+        }
+        await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        const registration = await navigator.serviceWorker.ready;
+        const publicKey = await getStudyMateVapidPublicKey();
+        const subscription = await registration.pushManager.getSubscription() || await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeStudyMateVapidKey(publicKey) as BufferSource,
+        });
+        await callStudyMatePushApi('subscribe', {
+          deviceId: getStudyMatePushDeviceId(),
+          subscription: subscription.toJSON(),
+        });
+        setDeadlinePushEnabled(true);
+        setDeadlineNotificationMessage('Background deadline alerts are enabled on this device. You can turn them off here at any time.');
       } else if (permission === 'denied') {
         setDeadlineNotificationMessage('Notifications are blocked. Open your device or browser Settings → Notifications → StudyMate and allow them, then try again.');
       } else {
         setDeadlineNotificationMessage('No permission was given. Tap Allow and choose Allow in the browser prompt.');
       }
-    } catch {
-      setDeadlineNotificationMessage('The browser could not open the notification permission prompt. Install StudyMate on your Home Screen and try again.');
+    } catch (error) {
+      setDeadlineNotificationMessage(error instanceof Error ? error.message : 'Background notifications could not be enabled. Local reminders while StudyMate is open will still work.');
+    } finally {
+      setDeadlinePushLoading(false);
+    }
+  }
+
+  async function disableDeadlineNotifications() {
+    setDeadlinePushLoading(true);
+    setDeadlineNotificationMessage('');
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await callStudyMatePushApi('unsubscribe', {
+          deviceId: getStudyMatePushDeviceId(),
+          endpoint: subscription.endpoint,
+        });
+        await subscription.unsubscribe();
+      }
+      setDeadlinePushEnabled(false);
+      setDeadlineNotificationMessage('Background reminders are turned off on this device. Local reminders still work while StudyMate is open.');
+    } catch (error) {
+      setDeadlineNotificationMessage(error instanceof Error ? error.message : 'Background reminders could not be disabled.');
+    } finally {
+      setDeadlinePushLoading(false);
     }
   }
 
@@ -4749,10 +4861,15 @@ export default function App() {
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
                       <small>Tracks deadlines due within 15 days; overdue items remain visible for 10 days.</small>
-                      {deadlineNotificationPermission !== 'granted' ? (
-                        <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications}>Allow browser notifications</button>
+                      {deadlinePushEnabled ? (
+                        <>
+                          <span className="reminder-notification-enabled" role="status">Background alerts enabled</span>
+                          <button type="button" className="secondary reminder-notification-enable" onClick={disableDeadlineNotifications} disabled={deadlinePushLoading}>Turn off background alerts</button>
+                        </>
                       ) : (
-                        <span className="reminder-notification-enabled" role="status">Notifications allowed</span>
+                        <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications} disabled={deadlinePushLoading}>
+                          {deadlinePushLoading ? 'Setting up alerts…' : deadlineNotificationPermission === 'granted' ? 'Enable background alerts' : 'Allow deadline notifications'}
+                        </button>
                       )}
                       {deadlineNotificationMessage && <small className="reminder-notification-message" role="status">{deadlineNotificationMessage}</small>}
                     </span>
