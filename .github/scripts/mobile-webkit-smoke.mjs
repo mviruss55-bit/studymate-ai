@@ -442,7 +442,24 @@ try {
     }
     console.log('PASS ' + theme + ' Reduce transparency reaches both body-level portal surfaces');
     await minimize.evaluate(element => element.click());
-    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
+    await page.waitForFunction(() => {
+      const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+      const chatPanel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      return launcher?.getAttribute('aria-expanded') === 'false'
+        && (!chatPanel || chatPanel.hasAttribute('inert'));
+    }, { timeout: 5000 });
+    const closedState = await page.evaluate(() => {
+      const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+      const chatPanel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      return {
+        expanded: launcher?.getAttribute('aria-expanded'),
+        panelDetached: !chatPanel,
+        panelInert: chatPanel?.hasAttribute('inert') ?? false,
+      };
+    });
+    if (closedState.expanded !== 'false' || (!closedState.panelDetached && !closedState.panelInert)) {
+      throw new Error(theme + ': minimise did not close and deactivate the chat panel: ' + JSON.stringify(closedState));
+    }
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
 
     if (pageErrors.length) throw new Error(theme + ' browser page errors: ' + pageErrors.join(' | '));
