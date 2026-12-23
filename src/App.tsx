@@ -3375,8 +3375,13 @@ export default function App() {
   }
 
   function aiFileName(content: string, extension: string): string {
-    const firstHeading = content.split('\n').find(line => /^\s{0,3}#{1,2}\s+/.test(line));
-    const title = String(firstHeading || 'StudyMate AI document')
+    const rows = String(content || '').split('\n');
+    const firstSlideHeading = extension === 'pptx'
+      ? rows.map(line => line.trim().match(/^(?:#{1,3}\s*)?(?:slide\s*)?\d{1,2}\s*[:.)—–-]\s*(.+)$/i)?.[1]).find(Boolean)
+      : '';
+    const firstHeading = rows.find(line => /^\s{0,3}#{1,2}\s+/.test(line));
+    const sourceTitle = firstSlideHeading || firstHeading || 'StudyMate AI document';
+    const title = String(sourceTitle)
       .replace(/^\s{0,3}#{1,6}\s*/, '')
       .replace(/[^a-z0-9 -]/gi, '')
       .trim()
@@ -3498,7 +3503,7 @@ export default function App() {
             breakLine: false, paraSpaceAfter: 15,
             bullet: { indent: 16 }, margin: 0.12,
           });
-          slide.addText('STUDYMATE AI  •  ' + (index + 1).toString().padStart(2, '0'), {
+          slide.addText((index + 1).toString().padStart(2, '0') + ' / ' + slides.length, {
             x: 0.72, y: 7.08, w: 11.85, h: 0.18,
             fontFace: 'Aptos', fontSize: 8, color: '71809A',
             margin: 0, align: 'right'
@@ -5500,7 +5505,7 @@ export default function App() {
                         <>
                           <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
                           <div className="sm-ppt-slide-canvas">
-                            <div className="sm-ppt-slide-brand">STUDYMATE AI · PRESENTATION</div>
+                            <div className="sm-ppt-slide-brand">PRESENTATION PREVIEW</div>
                             <h2>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
                             <div className="sm-ppt-slide-rule"/>
                             <ul>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
