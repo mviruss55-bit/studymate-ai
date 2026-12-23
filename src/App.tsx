@@ -1428,6 +1428,9 @@ export default function App() {
   const [documentPreviewMessage, setDocumentPreviewMessage] = useState<AiChatMessage | null>(null);
   const [documentPreviewFormat, setDocumentPreviewFormat] = useState<'docx' | 'pdf'>('docx');
   const pptPreviewSlides = useMemo(() => pptPreviewMessage ? parsePowerPointSlides(pptPreviewMessage.content) : [], [pptPreviewMessage]);
+  const activePptPreviewSlide = pptPreviewSlides[pptPreviewIndex] || null;
+  const activePptPreviewVisual = activePptPreviewSlide?.visual || null;
+  const activePptPreviewVisualItems = activePptPreviewVisual?.items || [];
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
   const [aiChatMemoryStatus, setAiChatMemoryStatus] = useState<'ready' | 'loading' | 'saving' | 'saved' | 'error'>('ready');
@@ -5586,7 +5589,7 @@ export default function App() {
                         <>
                           <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
                           <div
-                            className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style + (pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items?.length >= 2 ? ' has-visual' : '')}
+                            className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style + (activePptPreviewVisualItems.length >= 2 ? ' has-visual' : '')}
                             style={{
                               background: '#' + activePptTheme.background,
                               color: '#' + activePptTheme.text,
@@ -5599,12 +5602,12 @@ export default function App() {
                             } as React.CSSProperties}
                           >
                             <div className="sm-ppt-slide-brand" style={{ color: '#' + activePptTheme.muted }}>PRESENTATION PREVIEW · {activePptTheme.name.toUpperCase()}</div>
-                            <h2 style={{ color: '#' + activePptTheme.title }}>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
+                            <h2 style={{ color: '#' + activePptTheme.title }}>{activePptPreviewSlide?.title}</h2>
                             <div className="sm-ppt-slide-rule" style={{ background: '#' + (activePptTheme.style === 'top-band' || activePptTheme.style === 'split' ? activePptTheme.accent2 : activePptTheme.accent) }}/>
-                            <ul style={{ color: '#' + activePptTheme.text }}>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
-                            {pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items?.length >= 2 && (
-                              <div className={'sm-ppt-visual-row sm-ppt-visual-row-' + pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.type} style={{ '--ppt-accent': '#' + activePptTheme.accent, '--ppt-surface': '#' + activePptTheme.surface, '--ppt-text': '#' + activePptTheme.text, '--ppt-accent2': '#' + activePptTheme.accent2 } as React.CSSProperties}>
-                                {pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items.map((item, index, items) => (
+                            <ul style={{ color: '#' + activePptTheme.text }}>{(activePptPreviewSlide?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
+                            {activePptPreviewVisualItems.length >= 2 && (
+                              <div className={'sm-ppt-visual-row sm-ppt-visual-row-' + activePptPreviewVisual?.type || 'process'} style={{ '--ppt-accent': '#' + activePptTheme.accent, '--ppt-surface': '#' + activePptTheme.surface, '--ppt-text': '#' + activePptTheme.text, '--ppt-accent2': '#' + activePptTheme.accent2 } as React.CSSProperties}>
+                                {activePptPreviewVisualItems.map((item, index, items) => (
                                   <React.Fragment key={index}>
                                     <span>{item}</span>
                                     {index < items.length - 1 && <b aria-hidden="true">›</b>}
