@@ -86,7 +86,7 @@ try {
     }
     const largerTextToggle = preferencesMenu.locator('.preferences-switch-row').filter({ hasText: 'Larger text' }).locator('input[type="checkbox"]');
     const baseFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
-    await largerTextToggle.check({ force: true });
+    await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'large');
     const largerFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
     if (largerFont < baseFont * 1.08) {
@@ -94,7 +94,7 @@ try {
     }
     const largeTextOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     if (largeTextOverflow) throw new Error(theme + ': Larger text causes horizontal page overflow.');
-    await largerTextToggle.uncheck({ force: true });
+    await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'normal');
     await page.keyboard.press('Escape');
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
