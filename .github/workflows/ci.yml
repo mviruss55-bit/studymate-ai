@@ -93,6 +93,62 @@ jobs:
             if (!ok) throw new Error('StudyMate integration regression: ' + label);
           }
           NODE
+      - name: Test PowerPoint slide parsing, numbered lists and notes archive
+        run: |
+          npx tsc src/pptx-utils.ts --target ES2022 --module ES2022 --moduleResolution bundler --outDir /tmp/studymate-pptx-utils
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import PptxGenJS from 'pptxgenjs';
+          import JSZip from 'jszip';
+          const { parsePowerPointSlides } = await import('file:///tmp/studymate-pptx-utils/pptx-utils.js');
+          const source = [
+            'Here is the presentation you requested.',
+            'Slide 1: HRD Framework',
+            '- Establish the learning objective',
+            '1. Analyse training needs',
+            '2. Design the intervention',
+            'Speaker notes:',
+            'Explain how the training needs analysis informs the framework.',
+            'Slide 2: Implementation',
+            '- Deliver the learning intervention',
+            '- Evaluate results',
+            'Speaker notes:',
+            'Explain the implementation and evaluation cycle.'
+          ].join('\\n');
+          const slides = parsePowerPointSlides(source);
+          if (slides.length !== 2) throw new Error('Numbered list items were parsed as accidental slides.');
+          if (!slides[0].body.some(line => line.includes('Analyse training needs')) || !slides[0].body.some(line => line.includes('Design the intervention'))) {
+            throw new Error('Numbered list content was lost while parsing slide one.');
+          }
+          if (!slides[0].notes.join(' ').includes('training needs analysis') || !slides[1].notes.join(' ').includes('implementation and evaluation')) {
+            throw new Error('Speaker notes were not preserved for every slide.');
+          }
+          if (parsePowerPointSlides('A prose-only answer without explicit slide headings.').length !== 0) {
+            throw new Error('Unstructured prose should not be exported as a fake slide deck.');
+          }
+          const pptx = new PptxGenJS();
+          pptx.layout = 'LAYOUT_WIDE';
+          for (const item of slides) {
+            const slide = pptx.addSlide();
+            slide.addText(item.title, { x: 0.7, y: 0.45, w: 12, h: 0.8 });
+            slide.addText(item.body.join('\\n'), { x: 0.8, y: 1.5, w: 11.8, h: 4.8, bullet: { indent: 16 } });
+            slide.addNotes(item.notes.join('\\n'));
+          }
+          const output = '/tmp/studymate-validated-deck.pptx';
+          await pptx.writeFile({ fileName: output });
+          const zip = await JSZip.loadAsync(fs.readFileSync(output));
+          const slideFiles = Object.keys(zip.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name));
+          const noteFiles = Object.keys(zip.files).filter(name => /^ppt\\/notesSlides\\/notesSlide\\d+\\.xml$/.test(name));
+          if (slideFiles.length !== 2 || noteFiles.length !== 2) {
+            throw new Error('Generated PPTX archive does not contain the expected two slides and two speaker-note pages.');
+          }
+          const slideXml = await zip.file('ppt/slides/slide1.xml').async('string');
+          const noteXml = await zip.file('ppt/notesSlides/notesSlide1.xml').async('string');
+          if (!slideXml.includes('HRD Framework') || !noteXml.includes('training needs analysis')) {
+            throw new Error('PPTX archive is missing slide text or speaker-note text.');
+          }
+          console.log('PowerPoint parser preserved numbered lists and notes; PPTX archive contains two slides and two notes pages.');
+          NODE
       - name: Smoke-test Word, PDF and PowerPoint file creation
         run: |
           node --input-type=module <<'NODE'
