@@ -3106,20 +3106,32 @@ export default function App() {
   }
 
   async function transcribeAiAudio(dataUrl: string, mimeType: string): Promise<string> {
-    const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey },
-      body: JSON.stringify({
-        action: 'transcribe_audio',
-        audio: { dataUrl, mimeType, language: navigator.language || 'en-GB' }
-      })
-    });
-    if (!response.ok) {
-      const detail = await response.json().catch(() => ({}));
-      throw new Error(detail?.error || 'Voice transcription could not be completed.');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
+    try {
+      const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: supabaseAnonKey, Authorization: 'Bearer ' + supabaseAnonKey },
+        body: JSON.stringify({
+          action: 'transcribe_audio',
+          audio: { dataUrl, mimeType, language: navigator.language || 'en-GB' }
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        throw new Error(detail?.error || 'Voice transcription could not be completed.');
+      }
+      const result = await response.json();
+      return String(result?.transcript || '').trim();
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('Voice transcription took too long. Please try a shorter recording or try again.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
-    const result = await response.json();
-    return String(result?.transcript || '').trim();
   }
 
   async function startAiVoiceRecorder() {
@@ -3499,10 +3511,25 @@ export default function App() {
     const recentConversationText = previousMessages.slice(-8).map(message => message.content || '').join(' ');
     const explicitQuestionContext = question.toUpperCase();
     const recentCourseContext = (question + ' ' + recentConversationText).toUpperCase();
-    const courseForText = (text: string) => courses.find(course => {
-      const code = String(course.course_code || '').split('-')[0].trim();
-      return code.length >= 4 && text.includes(code.toUpperCase());
-    }) || null;
+    const normaliseCourseMatch = (value: string) => ' ' + String(value || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' ';
+    const courseForText = (text: string) => {
+      const searchableText = normaliseCourseMatch(text);
+      return courses.find(course => {
+        const code = String(course.course_code || '').split('-')[0].trim();
+        const title = String(course.title || '').trim();
+        const aliases = [code, title];
+        // Common degree/course abbreviations must resolve to the actual enrolled module.
+        // In this programme HRD is the display abbreviation for HRM101 Human Resource Development.
+        if (/^human resource development$/i.test(title)) aliases.push('HRD', 'HUMAN RESOURCE DEVELOPMENT');
+        if (/^microeconomics$/i.test(title)) aliases.push('MICRO ECON', 'MICROECON');
+        if (/^academic writing skills$/i.test(title)) aliases.push('ACADEMIC WRITING');
+        if (/^ict skills for business$/i.test(title)) aliases.push('ICT SKILLS');
+        return aliases.some(alias => {
+          const normalisedAlias = normaliseCourseMatch(alias);
+          return normalisedAlias.length > 2 && searchableText.includes(normalisedAlias);
+        });
+      }) || null;
+    };
     // A course named in the newest message takes priority over older course
     // mentions, while short follow-ups inherit the recent conversation's course.
     const requestedCourse = courseForText(explicitQuestionContext) || courseForText(recentCourseContext);
@@ -3586,10 +3613,14 @@ export default function App() {
         });
       });
       if (!data?.answer) throw new Error('StudyMate AI returned an empty answer.');
+      const assistantAskedForMissingSource = /(?:\b(?:file|brief|document)\b.{0,90}\b(?:hasn't|has not|didn't|did not|has not come through|isn't attached|is not attached|is missing)\b|\b(?:please|if you can|could you)\b.{0,90}\b(?:upload|attach|paste|send)\b.{0,90}\b(?:file|brief|document|details)\b|\bcan't (?:see|access|find)\b.{0,50}\b(?:file|brief|document)\b)/i.test(data.answer);
+      const finalExportFormats = assistantAskedForMissingSource ? [] : exportFormats;
       setAiChatMessages(current => {
         const next = [...current];
         const target = next.length - 1;
-        if (target >= 0 && next[target]?.role === 'assistant') next[target] = { ...next[target], content: data.answer };
+        if (target >= 0 && next[target]?.role === 'assistant') {
+          next[target] = { ...next[target], content: data.answer, exportFormats: finalExportFormats };
+        }
         return next.slice(-120);
       });
       const completedConversation: AiChatMessage[] = [
@@ -3597,7 +3628,7 @@ export default function App() {
         {
           role: 'assistant',
           content: data.answer,
-          exportFormats,
+          exportFormats: finalExportFormats,
         },
       ];
       const nextMemorySummary = buildPersistentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
