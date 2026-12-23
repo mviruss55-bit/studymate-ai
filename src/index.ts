@@ -65,24 +65,27 @@ export default {
     // Trim both sides so a copied secret with accidental surrounding whitespace still authenticates.
     const supplied = (request.headers.get("x-studymate-internal-key") || "").trim();
     const configuredKey = (env.STUDYMATE_INTERNAL_KEY || "").trim();
-    if (!configuredKey || !supplied || supplied.length !== configuredKey.length) {
-      console.warn("[StudyMate AI] Internal-key authentication rejected", {
-        reason: !configuredKey ? "worker_secret_missing" : !supplied ? "request_header_missing" : "key_length_mismatch",
-        suppliedLength: supplied.length,
-        configuredLength: configuredKey.length,
+    if (!configuredKey) {
+      console.error("[StudyMate AI] Internal-key authentication is unavailable", {
+        reason: "worker_secret_missing",
       });
       return json({ error: "Unauthorized." }, 401);
     }
     const enc = new TextEncoder();
-    const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(supplied)), crypto.subtle.digest("SHA-256", enc.encode(configuredKey))]);
-    const x = new Uint8Array(a), y = new Uint8Array(b);
-    let diff = 0;
-    for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-    if (diff !== 0) {
+    // Hash both inputs first so the comparison always uses equal-length values.
+    // Do not return early for a missing or differently sized supplied key.
+    const [suppliedDigest, configuredDigest] = await Promise.all([
+      crypto.subtle.digest("SHA-256", enc.encode(supplied)),
+      crypto.subtle.digest("SHA-256", enc.encode(configuredKey)),
+    ]);
+    // timingSafeEqual is a Cloudflare Workers Web Crypto extension.
+    const subtle = crypto.subtle as SubtleCrypto & {
+      timingSafeEqual(a: ArrayBuffer, b: ArrayBuffer): boolean;
+    };
+    const authenticated = subtle.timingSafeEqual(suppliedDigest, configuredDigest);
+    if (!authenticated) {
       console.warn("[StudyMate AI] Internal-key authentication rejected", {
-        reason: "key_value_mismatch",
-        suppliedLength: supplied.length,
-        configuredLength: configuredKey.length,
+        reason: supplied ? "key_value_mismatch" : "request_header_missing",
       });
       return json({ error: "Unauthorized." }, 401);
     }
