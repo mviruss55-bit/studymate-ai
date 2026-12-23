@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { StudyMateMotionProvider } from './animations/motion-system';
 import OAuthConsent from './OAuthConsent';
 import './styles.css';
 
@@ -8,6 +9,8 @@ const isOAuthConsent = window.location.pathname.replace(/\/+$/, '') === '/oauth/
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isOAuthConsent ? <OAuthConsent /> : <App />}
+    <StudyMateMotionProvider>
+      {isOAuthConsent ? <OAuthConsent /> : <App />}
+    </StudyMateMotionProvider>
   </React.StrictMode>
 );
