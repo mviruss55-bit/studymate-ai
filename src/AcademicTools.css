@@ -219,3 +219,370 @@
 @media (prefers-reduced-motion: reduce) {
   .at-tabs button { transition: none !important; }
 }
+
+
+
+/* ==========================================================
+   ACADEMIC TOOLS — PHONE WIDTH + TRUE DARK THEME
+   The tools panel must follow the selected StudyMate palette,
+   not remain a translucent white island in dark mode.
+========================================================== */
+.academic-tools,
+.academic-tools * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.academic-tools {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.academic-tools .at-header > div:first-child,
+.academic-tools .at-panel-heading > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.academic-tools .at-header h2,
+.academic-tools .at-header p,
+.academic-tools .at-panel-heading h3,
+.academic-tools .at-panel-heading p {
+  overflow-wrap: anywhere;
+}
+.academic-tools .at-course-picker {
+  width: 100%;
+  min-width: 0;
+}
+.academic-tools .at-course-picker select,
+.academic-tools .at-planner-settings select,
+.academic-tools .at-writing-meta select,
+.academic-tools .at-exam-form input,
+.academic-tools .at-search-form input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.academic-tools .at-tabs {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.academic-tools .at-tabs button {
+  flex: 0 0 auto;
+}
+
+/* Dark-mode outer canvas and readable headings/body copy. */
+html[data-studymate-theme="dark"] .academic-tools,
+html[data-theme="dark"] .academic-tools {
+  color: #F3F6FA !important;
+  background: #0B0D10 !important;
+  border: 1px solid #303741 !important;
+  box-shadow: 0 12px 28px rgba(0,0,0,.26) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-header h2,
+html[data-theme="dark"] .academic-tools .at-header h2,
+html[data-studymate-theme="dark"] .academic-tools .at-panel-heading h3,
+html[data-theme="dark"] .academic-tools .at-panel-heading h3,
+html[data-studymate-theme="dark"] .academic-tools h4,
+html[data-theme="dark"] .academic-tools h4,
+html[data-studymate-theme="dark"] .academic-tools strong,
+html[data-theme="dark"] .academic-tools strong,
+html[data-studymate-theme="dark"] .academic-tools b,
+html[data-theme="dark"] .academic-tools b {
+  color: #F1F5F9 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools p,
+html[data-theme="dark"] .academic-tools p,
+html[data-studymate-theme="dark"] .academic-tools small,
+html[data-theme="dark"] .academic-tools small,
+html[data-studymate-theme="dark"] .academic-tools label,
+html[data-theme="dark"] .academic-tools label,
+html[data-studymate-theme="dark"] .academic-tools .at-footer,
+html[data-theme="dark"] .academic-tools .at-footer {
+  color: #B3BFCC !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-eyebrow,
+html[data-theme="dark"] .academic-tools .at-eyebrow,
+html[data-studymate-theme="dark"] .academic-tools .at-answer-label,
+html[data-theme="dark"] .academic-tools .at-answer-label {
+  color: #91BFFF !important;
+}
+
+/* Tabs remain horizontally scrollable without pushing the page wider. */
+html[data-studymate-theme="dark"] .academic-tools .at-tabs button,
+html[data-theme="dark"] .academic-tools .at-tabs button {
+  color: #C3CEDA !important;
+  background: #141920 !important;
+  border-color: #343D49 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-tabs button.active,
+html[data-theme="dark"] .academic-tools .at-tabs button.active {
+  color: #EAF3FF !important;
+  background: #1D3858 !important;
+  border-color: #4D80B7 !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.10) !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-tabs button > .at-tab-indicator,
+html[data-theme="dark"] .academic-tools .at-tabs button > .at-tab-indicator {
+  background: linear-gradient(145deg,#25456A,#172B43) !important;
+  border-color: #4776A8 !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.12) !important;
+}
+
+/* Inputs, selectors and answer areas use solid graphite surfaces. */
+html[data-studymate-theme="dark"] .academic-tools input,
+html[data-theme="dark"] .academic-tools input,
+html[data-studymate-theme="dark"] .academic-tools textarea,
+html[data-theme="dark"] .academic-tools textarea,
+html[data-studymate-theme="dark"] .academic-tools select,
+html[data-theme="dark"] .academic-tools select {
+  color: #F3F6FA !important;
+  background: #11161D !important;
+  border-color: #38424E !important;
+  color-scheme: dark !important;
+}
+html[data-studymate-theme="dark"] .academic-tools input::placeholder,
+html[data-theme="dark"] .academic-tools input::placeholder,
+html[data-studymate-theme="dark"] .academic-tools textarea::placeholder,
+html[data-theme="dark"] .academic-tools textarea::placeholder {
+  color: #9BA9B8 !important;
+  opacity: 1 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools option,
+html[data-theme="dark"] .academic-tools option {
+  color: #F3F6FA !important;
+  background: #11161D !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-answer,
+html[data-theme="dark"] .academic-tools .at-answer,
+html[data-studymate-theme="dark"] .academic-tools .at-question-card,
+html[data-theme="dark"] .academic-tools .at-question-card,
+html[data-studymate-theme="dark"] .academic-tools .at-review,
+html[data-theme="dark"] .academic-tools .at-review,
+html[data-studymate-theme="dark"] .academic-tools .at-metric-grid article,
+html[data-theme="dark"] .academic-tools .at-metric-grid article,
+html[data-studymate-theme="dark"] .academic-tools .at-session-list article,
+html[data-theme="dark"] .academic-tools .at-session-list article,
+html[data-studymate-theme="dark"] .academic-tools .at-sources article,
+html[data-theme="dark"] .academic-tools .at-sources article,
+html[data-studymate-theme="dark"] .academic-tools .at-search-results article,
+html[data-theme="dark"] .academic-tools .at-search-results article,
+html[data-studymate-theme="dark"] .academic-tools .at-voice-card,
+html[data-theme="dark"] .academic-tools .at-voice-card,
+html[data-studymate-theme="dark"] .academic-tools .at-empty,
+html[data-theme="dark"] .academic-tools .at-empty {
+  color: #EAF0F6 !important;
+  background: #12171E !important;
+  border-color: #303A46 !important;
+  box-shadow: none !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-answer > p,
+html[data-theme="dark"] .academic-tools .at-answer > p,
+html[data-studymate-theme="dark"] .academic-tools .at-history p,
+html[data-theme="dark"] .academic-tools .at-history p,
+html[data-studymate-theme="dark"] .academic-tools .at-review > p,
+html[data-theme="dark"] .academic-tools .at-review > p,
+html[data-studymate-theme="dark"] .academic-tools .at-explanation,
+html[data-theme="dark"] .academic-tools .at-explanation,
+html[data-studymate-theme="dark"] .academic-tools .at-options button,
+html[data-theme="dark"] .academic-tools .at-options button,
+html[data-studymate-theme="dark"] .academic-tools .at-self-mark button,
+html[data-theme="dark"] .academic-tools .at-self-mark button {
+  color: #CFD8E3 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-sources article,
+html[data-theme="dark"] .academic-tools .at-sources article,
+html[data-studymate-theme="dark"] .academic-tools .at-search-results article,
+html[data-theme="dark"] .academic-tools .at-search-results article,
+html[data-studymate-theme="dark"] .academic-tools .at-history > div,
+html[data-theme="dark"] .academic-tools .at-history > div,
+html[data-studymate-theme="dark"] .academic-tools .at-options button,
+html[data-theme="dark"] .academic-tools .at-options button,
+html[data-studymate-theme="dark"] .academic-tools .at-self-mark button,
+html[data-theme="dark"] .academic-tools .at-self-mark button {
+  background: #171D25 !important;
+  border-color: #35404D !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-options button.selected,
+html[data-theme="dark"] .academic-tools .at-options button.selected,
+html[data-studymate-theme="dark"] .academic-tools .at-self-mark button.selected,
+html[data-theme="dark"] .academic-tools .at-self-mark button.selected {
+  color: #E9F3FF !important;
+  background: #1D3A5D !important;
+  border-color: #5A91C8 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-quiz-toolbar,
+html[data-theme="dark"] .academic-tools .at-quiz-toolbar,
+html[data-studymate-theme="dark"] .academic-tools .at-planner-settings,
+html[data-theme="dark"] .academic-tools .at-planner-settings,
+html[data-studymate-theme="dark"] .academic-tools .at-exam-form,
+html[data-theme="dark"] .academic-tools .at-exam-form,
+html[data-studymate-theme="dark"] .academic-tools .at-readiness,
+html[data-theme="dark"] .academic-tools .at-readiness {
+  color: #EAF0F6 !important;
+  background: #151C25 !important;
+  border-color: #34404D !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-readiness p,
+html[data-theme="dark"] .academic-tools .at-readiness p,
+html[data-studymate-theme="dark"] .academic-tools .at-quiz-toolbar small,
+html[data-theme="dark"] .academic-tools .at-quiz-toolbar small,
+html[data-studymate-theme="dark"] .academic-tools .at-session-list span,
+html[data-theme="dark"] .academic-tools .at-session-list span,
+html[data-studymate-theme="dark"] .academic-tools .at-session-list small,
+html[data-theme="dark"] .academic-tools .at-session-list small,
+html[data-studymate-theme="dark"] .academic-tools .at-hint,
+html[data-theme="dark"] .academic-tools .at-hint {
+  color: #AEBBC9 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-quiz-history > div,
+html[data-theme="dark"] .academic-tools .at-quiz-history > div {
+  border-bottom-color: #303A46 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-bar,
+html[data-theme="dark"] .academic-tools .at-bar {
+  background: #29313A !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-footer {
+  border-top-color: #303A46 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-voice-card .at-mic-button,
+html[data-theme="dark"] .academic-tools .at-voice-card .at-mic-button {
+  color: #D8EAFC !important;
+  background: #192A3D !important;
+  border-color: #405B78 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-progress,
+html[data-theme="dark"] .academic-tools .at-progress {
+  color: #CDE3FA !important;
+  background: #14263A !important;
+  border-color: #314D6B !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-notice,
+html[data-theme="dark"] .academic-tools .at-notice {
+  color: #F3D9A8 !important;
+  background: #332718 !important;
+  border-color: #66502B !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-count,
+html[data-theme="dark"] .academic-tools .at-count {
+  color: #C6DDF5 !important;
+  background: #1B2A3B !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-history > b,
+html[data-theme="dark"] .academic-tools .at-history > b,
+html[data-studymate-theme="dark"] .academic-tools .at-sources > strong,
+html[data-theme="dark"] .academic-tools .at-sources > strong,
+html[data-studymate-theme="dark"] .academic-tools .at-quiz-history > b,
+html[data-theme="dark"] .academic-tools .at-quiz-history > b {
+  color: #DCE7F4 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-history span,
+html[data-theme="dark"] .academic-tools .at-history span,
+html[data-studymate-theme="dark"] .academic-tools .at-sources article small,
+html[data-theme="dark"] .academic-tools .at-sources article small,
+html[data-studymate-theme="dark"] .academic-tools .at-search-results article small,
+html[data-theme="dark"] .academic-tools .at-search-results article small {
+  color: #AAB7C5 !important;
+}
+html[data-studymate-theme="dark"] .academic-tools .at-correct-answer,
+html[data-theme="dark"] .academic-tools .at-correct-answer {
+  color: #92D5AE !important;
+}
+
+/* Phone: constrain every learning panel and keep overflow inside its own row. */
+@media (max-width: 700px) {
+  .academic-tools {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 16px 0 24px !important;
+    padding: 14px !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+  }
+  .academic-tools .at-header {
+    width: 100%;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .academic-tools .at-header h2 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  .academic-tools .at-header p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .academic-tools .at-header-mark {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+  }
+  .academic-tools .at-course-picker {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 7px;
+  }
+  .academic-tools .at-tabs {
+    margin: 0;
+    padding: 2px 0 11px;
+    scrollbar-width: thin;
+  }
+  .academic-tools .at-tabs button {
+    flex: 0 0 auto;
+    max-width: none;
+    min-height: 42px;
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+  .academic-tools .at-panel,
+  .academic-tools .at-panel-heading,
+  .academic-tools .at-question-form,
+  .academic-tools .at-search-form,
+  .academic-tools .at-writing-actions,
+  .academic-tools .at-session-list {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .academic-tools .at-question-form textarea,
+  .academic-tools .at-field-label textarea,
+  .academic-tools .at-voice-card textarea {
+    min-height: 112px;
+    font-size: 14px;
+  }
+  .academic-tools .at-search-form {
+    flex-direction: column;
+  }
+  .academic-tools .at-search-form button {
+    width: 100%;
+  }
+  .academic-tools .at-session-list article {
+    grid-template-columns: 18px minmax(0,1fr);
+  }
+  .academic-tools .at-session-list article > span:last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .academic-tools .at-performance-section > div {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) 34px;
+    gap: 7px;
+  }
+}
+@media (max-width: 380px) {
+  .academic-tools {
+    padding: 12px !important;
+  }
+  .academic-tools .at-header h2 {
+    font-size: 19px;
+  }
+  .academic-tools .at-panel-heading h3 {
+    font-size: 16px;
+  }
+}
