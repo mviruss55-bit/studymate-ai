@@ -45,7 +45,7 @@ jobs:
           const ui = fs.readFileSync('src/AcademicTools.tsx', 'utf8');
           const styles = fs.readFileSync('src/AcademicTools.css', 'utf8');
           const edge = fs.readFileSync('supabase/functions/studymate-academic-tools/index.ts', 'utf8');
-          const migration = fs.readFileSync('supabase/migrations/20261223123000_create_academic_tools_state.sql', 'utf8');
+          const migration = fs.readFileSync('supabase/migrations/20261223075939_create_academic_tools_state.sql', 'utf8');
           const checks = [
             ['All seven learning tools are available inside Study Room', ['companion','quiz','planner','writing','performance','search','voice'].every(id => ui.includes("id: '" + id + "'")) && app.includes('<AcademicTools')],
             ['Lecture Companion retrieves grounded lecture text and returns source links', edge.includes('search_studymate_course_context') && edge.includes('sourceRefs') && ui.includes('Open original document')],
