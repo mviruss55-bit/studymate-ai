@@ -6,6 +6,7 @@ import OAuthConsent from './OAuthConsent';
 import './styles.css';
 import './liquid-glass-system.css';
 import './responsive-fit.css';
+import './ios27-liquid-glass.css';
 
 const isOAuthConsent = window.location.pathname.replace(/\/+$/, '') === '/oauth/consent';
 
