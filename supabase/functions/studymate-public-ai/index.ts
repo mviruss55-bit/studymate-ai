@@ -511,7 +511,8 @@ Deno.serve(async (req: Request) => {
     const explicitWebResearchRequest = /\b(search(?: the)? web|search online|on the internet|from the internet|online sources|web sources|internet sources|look up online|browse online|find sources|find academic sources|journal articles|peer[- ]reviewed|latest research|recent research|current research|up[- ]to[- ]date|fact[- ]check|verify online)\b/i.test(question);
     const academicResearchRequest = !isMasterNotesStudy && /\b(academic research|literature review|research paper|research report|written report|assignment|coursework|essay|case study|market analysis|industry analysis|research sources|APA 7|citations|references)\b/i.test(question);
     const currentInformationRequest = /\b(latest|current|recent|today|this week|this month|202[5-9]|20[3-9][0-9]|current law|current policy|new regulation|recent development|statistics|market data)\b/i.test(question);
-    googleSearchResearchRequested = !isSimpleGreeting && !hasMultimodalAttachments && (explicitWebResearchRequest || academicResearchRequest || currentInformationRequest);
+    const broaderCourseStudyQuestion = Boolean(courseId) && !isMasterNotesStudy && /^(what|why|how|who|when|where|which|explain|define|describe|compare|discuss|analyse|analyze|give examples|tell me about)\b/i.test(question);
+    googleSearchResearchRequested = !isSimpleGreeting && !hasMultimodalAttachments && (explicitWebResearchRequest || academicResearchRequest || currentInformationRequest || broaderCourseStudyQuestion);
     const taskContextText = (isMasterNotesStudy
       ? [question, screenContextText, selectedStudyContextText]
       : [question, conversationContext, screenContextText, selectedStudyContextText])
@@ -879,8 +880,9 @@ ${source}`;
     } else {
       googleSearchFallbackNotice = "The student asked for online research, but live Google Search grounding is not enabled for this deployment. Do not claim to have searched the internet or fabricate citations. Explain that live web research is not enabled, then provide a useful answer from the supplied StudyMate materials and established knowledge.";
     }
-    if (googleSearchFallbackNotice && requestBody?.systemInstruction?.parts?.[0]?.text) {
-      requestBody.systemInstruction.parts[0].text += "\n\nLIVE WEB SEARCH STATUS: " + googleSearchFallbackNotice;
+    const systemInstructionParts = (requestBody as any)?.systemInstruction?.parts;
+    if (googleSearchFallbackNotice && Array.isArray(systemInstructionParts) && typeof systemInstructionParts[0]?.text === "string") {
+      systemInstructionParts[0].text += "\n\nLIVE WEB SEARCH STATUS: " + googleSearchFallbackNotice;
     }
   }
 
