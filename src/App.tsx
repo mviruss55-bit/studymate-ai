@@ -1951,8 +1951,8 @@ export default function App() {
     }
     if (currentGroup.length) archiveGroups.push(currentGroup);
 
-    const { default: JSZip } = await import('jszip');
     try {
+      const { default: JSZip } = await import('jszip');
       for (let groupIndex = 0; groupIndex < archiveGroups.length; groupIndex += 1) {
         const group = archiveGroups[groupIndex];
         const archive = new JSZip();
@@ -2022,6 +2022,9 @@ export default function App() {
       if (!messages.length) messages.push('No new documents were uploaded.');
       setUploadMessage(messages.join(' '));
       if (uploadFileInputRef.current) uploadFileInputRef.current.value = '';
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'An unexpected upload error occurred.';
+      setUploadMessage('The upload queue stopped before all documents finished: ' + detail + '. Files that were not completed remain available for retry.');
     } finally {
       setUploadingFile(false);
       setProcessingStep('');
@@ -4084,15 +4087,15 @@ export default function App() {
     });
   }
 
-  // Send one 30-day advance browser notification per assignment deadline when permission is enabled.
+  // Send one advance browser notification when an assignment enters the 15-day deadline window.
   useEffect(() => {
     if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const noticeEnd = new Date(today);
-    noticeEnd.setDate(noticeEnd.getDate() + 30);
+    noticeEnd.setDate(noticeEnd.getDate() + 15);
     let notified: string[] = [];
-    try { notified = JSON.parse(window.localStorage.getItem('studymate-30-day-deadline-notifications-v1') || '[]'); } catch { notified = []; }
+    try { notified = JSON.parse(window.localStorage.getItem('studymate-15-day-deadline-notifications-v1') || '[]'); } catch { notified = []; }
     const notifiedSet = new Set(notified);
     const newlyNotified: string[] = [];
     visibleAssignments.forEach(item => {
@@ -4102,11 +4105,15 @@ export default function App() {
       const key = String(item.id) + ':' + String(item.due_at).slice(0, 10);
       if (!Number.isFinite(due.getTime()) || due < today || due > noticeEnd || notifiedSet.has(key)) return;
       const daysLeft = Math.ceil((due.getTime() - today.getTime()) / 86400000);
-      new Notification('Upcoming StudyMate deadline', {
-        body: (item.title || 'Assessment') + ' is due in ' + daysLeft + ' day(s) · ' + (item.courses?.title || 'Course'),
-        tag: 'studymate-deadline-' + key
-      });
-      newlyNotified.push(key);
+      try {
+        new Notification('Upcoming StudyMate deadline', {
+          body: (item.title || 'Assessment') + ' is due in ' + daysLeft + ' day(s) · ' + (item.courses?.title || 'Course'),
+          tag: 'studymate-deadline-' + key
+        });
+        newlyNotified.push(key);
+      } catch {
+        // Browser permissions can change between the permission check and notification creation.
+      }
     });
     if (newlyNotified.length) {
       try { window.localStorage.setItem('studymate-30-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
@@ -4145,7 +4152,7 @@ export default function App() {
     const reminderToday = new Date();
     reminderToday.setHours(0, 0, 0, 0);
     const reminderWindowEnd = new Date(reminderToday);
-    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 30);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
     const eligible = visibleAssignments.filter(item =>
       !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
     );

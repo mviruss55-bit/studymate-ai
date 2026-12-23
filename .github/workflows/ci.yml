@@ -25,8 +25,12 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Supabase AI Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
+          deno check --node-modules-dir=auto supabase/functions/studymate-public-file/index.ts
+          deno check supabase/functions/moodle-connect/index.ts
+          deno check supabase/functions/moodle-sync/index.ts
       - name: Type-check and build
         run: npm run build
       - name: Smoke-test global AI, Master Notes and study-context wiring
@@ -124,6 +128,27 @@ jobs:
             throw new Error('Persistent chat memory did not restore the extracted text from the earlier attachment.');
           }
           console.log('Persistent StudyMate chat memory save/load passed.');
+          NODE
+      - name: Smoke-test public access, uploads and deadline contracts
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const ai = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
+          const file = fs.readFileSync('supabase/functions/studymate-public-file/index.ts', 'utf8');
+          const oauth = fs.readFileSync('chatgpt-app/oauth-read-only-policies.sql', 'utf8');
+          const checks = [
+            ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('}, 429)'],
+            ['Public document preview returns archive and preview metadata', ['archiveEntry:', 'mimeType:', 'fileName:', 'previewText:'].every(field => file.includes(field))],
+            ['Browser deadline notifications use a 15-day window', app.includes('noticeEnd.setDate(noticeEnd.getDate() + 15)') && app.includes('studymate-15-day-deadline-notifications-v1')],
+            ['Home deadline reminders use a 15-day window', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15)')],
+            ['Upload queue cleanup covers JSZip import failures', app.includes("    try {\n      const { default: JSZip } = await import('jszip');") && app.includes('The upload queue stopped before all documents finished')],
+            ['OAuth policy reference documents owner-scoped read access', oauth.includes('client_id') && oauth.includes('auth.uid()') && oauth.includes('user_id')],
+          ];
+          for (const [label, ok] of checks) {
+            console.log((ok ? 'PASS ' : 'FAIL ') + label);
+            if (!ok) throw new Error('StudyMate guardrail regression: ' + label);
+          }
           NODE
       - name: Smoke-test live Supabase AI streaming endpoint
         run: |

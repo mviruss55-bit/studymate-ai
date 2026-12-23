@@ -202,6 +202,20 @@ Deno.serve(async (req: Request) => {
   // browser/device UUID plus course. No anonymous/public database table access
   // is granted; all reads and writes happen through this service-role endpoint.
   if (action === "load_chat_memory" || action === "save_chat_memory") {
+    const memoryDigest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode("studymate-memory:" + forwarded),
+    );
+    const memoryFingerprint = Array.from(new Uint8Array(memoryDigest))
+      .map(value => value.toString(16).padStart(2, "0"))
+      .join("");
+    const { data: memoryAllowed, error: memoryQuotaError } = await quotaClient.rpc(
+      "consume_studymate_public_quota",
+      { p_fingerprint: memoryFingerprint, p_limit: 120, p_window_seconds: 3600 },
+    );
+    if (memoryQuotaError) return json({ error: "Chat memory is temporarily unavailable. Please try again shortly." }, 503);
+    if (memoryAllowed !== true) return json({ error: "This network has reached its hourly StudyMate chat-memory limit. Please try again later." }, 429);
+
     const clientId = String(body?.clientId || "").trim();
     const courseId = String(body?.courseId || "").trim();
     const conversationKey = courseId ? "course:" + courseId : "general";

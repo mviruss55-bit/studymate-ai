@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   if (allowed !== true) return json({ error: "Too many document requests from this network. Please try again later." }, 429);
 
   const { data: material, error } = await admin.from("course_materials")
-    .select("storage_path,user_id,course_id")
+    .select("storage_path,user_id,course_id,title,content_text,detected_metadata")
     .eq("id", materialId)
     .not("storage_path", "is", null)
     .maybeSingle();
@@ -51,5 +51,6 @@ Deno.serve(async (req: Request) => {
   const { data: signed, error: signError } = await admin.storage
     .from("studymate-files").createSignedUrl(material.storage_path, 60);
   if (signError || !signed?.signedUrl) return json({ error: "Could not prepare this document. Please try again." }, 502);
-  return json({ signedUrl: signed.signedUrl, expiresIn: 60 });
+  const metadata = material.detected_metadata && typeof material.detected_metadata === "object" ? material.detected_metadata : {};
+  return json({ signedUrl: signed.signedUrl, expiresIn: 60, archiveEntry: typeof metadata.archiveEntry === "string" ? metadata.archiveEntry : null, mimeType: typeof metadata.mimeType === "string" ? metadata.mimeType : "application/octet-stream", fileName: typeof metadata.originalFileName === "string" ? metadata.originalFileName : material.title, previewText: typeof material.content_text === "string" ? material.content_text.slice(0, 80000) : "" });
 });
