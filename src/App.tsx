@@ -5607,7 +5607,7 @@ export default function App() {
                               onClick={() => setPptThemeId(theme.id)}
                               title={theme.description}
                             >
-                              <span className={'sm-ppt-theme-sample sm-ppt-theme-sample-' + theme.style} style={{ background: '#' + theme.background }}>
+                              <span className={'sm-ppt-theme-sample sm-ppt-theme-sample-' + theme.style} style={{ background: '#' + theme.background, '--sample-accent': '#' + theme.accent } as React.CSSProperties}>
                                 <i style={{ background: '#' + theme.accent }} />
                                 <b style={{ background: '#' + theme.title }} />
                                 <em style={{ background: '#' + theme.accent2 }} />
