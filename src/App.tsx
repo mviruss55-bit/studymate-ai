@@ -3796,9 +3796,9 @@ export default function App() {
       ].filter(Boolean).join('\n\n');
     }).filter(Boolean).join('\n\n---\n\n').slice(0, 16000);
 
-    const sourceMaterialIds = Array.from(new Set(
+    const sourceMaterialIds: string[] = Array.from(new Set<string>(
       selectedSections
-        .map((section: GeneratedNoteSection) => String(section.sourceMaterialId || '').trim())
+        .map((section: GeneratedNoteSection): string => String(section.sourceMaterialId || '').trim())
         .filter((id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
     ));
 
