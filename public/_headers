@@ -1,10 +1,9 @@
-/* Security headers for static assets; Worker API responses add the same headers in src/index.ts. */
- /*
+# Security headers for static app assets; API responses add the same headers in src/index.ts.
+/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: microphone=(self), camera=(), geolocation=()
- */
 
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
