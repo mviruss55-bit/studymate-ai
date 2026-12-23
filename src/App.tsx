@@ -3280,8 +3280,13 @@ export default function App() {
     const q = question.toLowerCase();
     // Ordinary help with an assignment or report must never create unsolicited files.
     // A clear file request and a named format are both required.
-    const asksForFile = /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into)\b/.test(q)
-      || /\b(i need|i want|i'd like)\b.*\b(a|an|the|in|this as|it as)\b.*\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck)\b/.test(q);
+    const hasNamedFormat = /\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck|slides)\b/.test(q);
+    const asksForFile = hasNamedFormat && (
+      /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into|put this in|make this in|make it in)\b/.test(q)
+      || /\b(can|could|would) you\b.{0,80}\b(make|create|generate|prepare|export|download|put|turn)\b/.test(q)
+      || /\b(i need|i want|i'd like)\b/.test(q)
+      || /\b(this|that|it)\b.{0,45}\b(as|in|into)\b/.test(q)
+    );
     if (!asksForFile) return [];
     const formats: AiChatExportFormat[] = [];
     if (/\b(word|docx|document|word document|word file)\b/.test(q)) formats.push('docx');
@@ -3589,6 +3594,7 @@ export default function App() {
         sections: isQuickGreeting ? [] : (chatCourseNotes?.body?.sections || []),
         studentPreferences: isQuickGreeting ? {} : studyPreferences,
         message: question,
+        requestedExportFormats: exportFormats,
         attachments: pendingFiles,
         history,
         memorySummary: isQuickGreeting ? '' : aiChatMemorySummary,
