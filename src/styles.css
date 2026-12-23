@@ -10937,3 +10937,309 @@ html[data-studymate-theme="dark"] .mobile-nav.liquid-nav .lg-dock-tab > .lg-dock
     transform: none !important;
   }
 }
+
+
+/* ==========================================================
+   STUDYMATE AI ORB — LIQUID GLASS PHYSICS
+   A restrained blue-white optical sphere with spring feedback.
+========================================================== */
+.global-ai-chat-bubble {
+  box-sizing: border-box !important;
+  position: fixed !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 66px !important;
+  height: 66px !important;
+  min-width: 66px !important;
+  min-height: 66px !important;
+  padding: 6px !important;
+  overflow: visible !important;
+  isolation: isolate !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255,255,255,.88) !important;
+  background:
+    radial-gradient(circle at 24% 9%,rgba(255,255,255,.98),transparent 38%),
+    linear-gradient(145deg,rgba(255,255,255,.96),rgba(226,242,255,.90) 58%,rgba(187,220,250,.88)) !important;
+  box-shadow:
+    0 12px 30px rgba(48,105,164,.22),
+    0 3px 9px rgba(45,85,135,.12),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(105,155,207,.16) !important;
+  -webkit-backdrop-filter: blur(13px) saturate(175%) !important;
+  backdrop-filter: blur(13px) saturate(175%) !important;
+  transform-origin: 50% 50%;
+  cursor: grab;
+  touch-action: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.global-ai-chat-bubble::before {
+  inset: 0 !important;
+  padding: 1px !important;
+  border-radius: inherit !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.98),rgba(116,176,226,.48) 48%,rgba(255,255,255,.68)) !important;
+  pointer-events: none !important;
+}
+.global-ai-chat-bubble .sm-ai-launcher-halo {
+  position: absolute;
+  z-index: 0;
+  inset: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle,rgba(154,215,255,.42) 0%,rgba(111,180,235,.19) 48%,transparent 73%);
+  opacity: .68;
+  filter: blur(8px);
+  pointer-events: none;
+  animation: smAiLauncherAura 4.8s ease-in-out infinite;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core {
+  position: relative !important;
+  z-index: 1;
+  isolation: isolate;
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important;
+  min-height: 52px !important;
+  overflow: hidden;
+  border-radius: 50% !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
+  color: #347BB9 !important;
+  background:
+    radial-gradient(circle at 29% 18%,rgba(255,255,255,1) 0%,rgba(255,255,255,.93) 10%,transparent 31%),
+    radial-gradient(circle at 74% 82%,rgba(61,135,202,.30),transparent 45%),
+    linear-gradient(145deg,#F7FDFF 0%,#DBF1FF 35%,#9FD5FA 68%,#71B7EB 100%) !important;
+  box-shadow:
+    inset 2px 3px 9px rgba(255,255,255,.96),
+    inset -5px -7px 12px rgba(48,117,174,.23),
+    0 2px 7px rgba(56,119,177,.13) !important;
+  transform: translateZ(0);
+  animation: smAiOrbFloat 5.6s ease-in-out infinite;
+  transition: box-shadow 220ms ease, filter 220ms ease !important;
+  will-change: transform;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 3px 6px 54%;
+  border-radius: 50%;
+  background: linear-gradient(180deg,rgba(255,255,255,.84),rgba(255,255,255,.18) 55%,transparent);
+  filter: none;
+  pointer-events: none;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 6px 4px;
+  height: 19%;
+  border-radius: 50%;
+  background: linear-gradient(180deg,transparent,rgba(41,112,174,.11));
+  filter: none;
+  pointer-events: none;
+}
+.global-ai-chat-bubble .sm-ai-launcher-glint {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 8px;
+  width: 16px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.82);
+  filter: blur(2px);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+.global-ai-chat-bubble .sm-ai-launcher-orbit {
+  position: absolute;
+  z-index: 2;
+  inset: 2px;
+  border: 1px solid transparent;
+  border-top-color: rgba(255,255,255,.84);
+  border-right-color: rgba(76,151,210,.26);
+  border-radius: 50%;
+  opacity: .68;
+  transform: rotate(-32deg);
+  pointer-events: none;
+  animation: smAiOrbOrbit 13s linear infinite;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core svg {
+  position: relative;
+  z-index: 3;
+  width: 24px !important;
+  height: 24px !important;
+  color: #347BB9 !important;
+  stroke-width: 2 !important;
+  filter: drop-shadow(0 1px 1px rgba(255,255,255,.92)) !important;
+  transition: transform 220ms cubic-bezier(.22,1,.36,1),color 220ms ease;
+}
+.global-ai-chat-bubble:hover .sm-ai-launcher-core {
+  box-shadow:
+    inset 2px 3px 10px rgba(255,255,255,1),
+    inset -5px -7px 12px rgba(48,117,174,.20),
+    0 3px 11px rgba(56,119,177,.18) !important;
+}
+.global-ai-chat-bubble:hover .sm-ai-launcher-core svg {
+  transform: rotate(-6deg) scale(1.06);
+}
+.global-ai-chat-bubble.is-thinking .sm-ai-launcher-halo {
+  opacity: .9;
+  animation-duration: 2.9s;
+}
+.global-ai-chat-bubble.is-thinking .sm-ai-launcher-orbit {
+  opacity: .95;
+  animation-duration: 5.5s;
+}
+.global-ai-chat-bubble.dragging {
+  cursor: grabbing !important;
+  transition: none !important;
+  will-change: left,top,transform;
+}
+.global-ai-chat-bubble.dragging .sm-ai-launcher-halo {
+  opacity: .42;
+  animation-play-state: paused;
+}
+.global-ai-chat-bubble.dragging .sm-ai-launcher-core,
+.global-ai-chat-bubble.dragging .sm-ai-launcher-orbit {
+  animation-play-state: paused;
+}
+.global-ai-chat-bubble.is-detached {
+  transition: none !important;
+}
+@keyframes smAiLauncherAura {
+  0%,100% { opacity: .48; }
+  50% { opacity: .78; }
+}
+@keyframes smAiOrbFloat {
+  0%,100% { transform: translate3d(0,0,0); }
+  50% { transform: translate3d(0,-1.6px,0); }
+}
+@keyframes smAiOrbOrbit {
+  to { transform: rotate(328deg); }
+}
+
+/* One tactile response language for glass controls across all screens. */
+.lg-pressable,
+.lg-icon-btn,
+.iconbtn,
+.primary-button,
+.secondary-button,
+.assignment-help-tool,
+.reminders-category-button,
+.at-tabs button,
+.assignment-modal-close,
+.library-square-action,
+.sm-chat-preview-trigger,
+.sm-ppt-nav-button,
+.sm-ppt-download-button {
+  transform-origin: 50% 50%;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 210ms cubic-bezier(.22,1,.36,1),
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease,
+    color 180ms ease;
+}
+.lg-pressable:active,
+.lg-icon-btn:active,
+.iconbtn:active,
+.primary-button:active,
+.secondary-button:active,
+.assignment-help-tool:active,
+.reminders-category-button:active,
+.at-tabs button:active,
+.assignment-modal-close:active,
+.library-square-action:active,
+.sm-chat-preview-trigger:active,
+.sm-ppt-nav-button:active,
+.sm-ppt-download-button:active {
+  transform: scale(.965);
+}
+.lg-surface.lg-pressable:active {
+  transform: scale(.985);
+}
+@media (hover:hover) and (pointer:fine) {
+  .lg-icon-btn:hover,
+  .iconbtn:hover,
+  .primary-button:hover,
+  .secondary-button:hover,
+  .assignment-help-tool:hover,
+  .library-square-action:hover,
+  .sm-chat-preview-trigger:hover,
+  .sm-ppt-nav-button:hover,
+  .sm-ppt-download-button:hover {
+    filter: brightness(1.025);
+  }
+}
+
+/* Keep the orb recognisably blue-white in dark mode, with a cooler glass rim. */
+html[data-studymate-theme="dark"] .global-ai-chat-bubble,
+.dark.app .global-ai-chat-bubble {
+  border-color: rgba(201,225,250,.58) !important;
+  background:
+    radial-gradient(circle at 24% 9%,rgba(255,255,255,.90),transparent 38%),
+    linear-gradient(145deg,rgba(48,68,93,.96),rgba(28,46,69,.94) 58%,rgba(18,33,55,.96)) !important;
+  box-shadow:
+    0 13px 32px rgba(0,0,0,.38),
+    0 2px 9px rgba(81,145,208,.18),
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1px 0 rgba(0,0,0,.15) !important;
+}
+html[data-studymate-theme="dark"] .global-ai-chat-bubble .sm-ai-launcher-halo,
+.dark.app .global-ai-chat-bubble .sm-ai-launcher-halo {
+  background: radial-gradient(circle,rgba(102,181,246,.34),rgba(66,133,202,.14) 50%,transparent 75%);
+}
+html[data-studymate-theme="dark"] .global-ai-chat-bubble .sm-ai-launcher-core,
+.dark.app .global-ai-chat-bubble .sm-ai-launcher-core {
+  background:
+    radial-gradient(circle at 29% 18%,rgba(255,255,255,1) 0%,rgba(255,255,255,.90) 10%,transparent 31%),
+    radial-gradient(circle at 74% 82%,rgba(45,111,174,.36),transparent 45%),
+    linear-gradient(145deg,#F1FAFF 0%,#C9E7FC 35%,#83BCE7 68%,#4A91C9 100%) !important;
+}
+html[data-studymate-theme="dark"] .global-ai-chat-bubble .sm-ai-launcher-core svg,
+.dark.app .global-ai-chat-bubble .sm-ai-launcher-core svg {
+  color: #286BA4 !important;
+}
+
+/* Low-cost fallbacks for transparency-sensitive and reduced-motion settings. */
+@media (prefers-reduced-transparency:reduce) {
+  .global-ai-chat-bubble {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .global-ai-chat-bubble .sm-ai-launcher-halo { filter: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .global-ai-chat-bubble,
+  .global-ai-chat-bubble:hover,
+  .global-ai-chat-bubble:active,
+  .global-ai-chat-bubble .sm-ai-launcher-core,
+  .global-ai-chat-bubble .sm-ai-launcher-core svg,
+  .lg-pressable,
+  .lg-icon-btn,
+  .iconbtn,
+  .primary-button,
+  .secondary-button,
+  .assignment-help-tool,
+  .reminders-category-button,
+  .at-tabs button,
+  .assignment-modal-close,
+  .library-square-action,
+  .sm-chat-preview-trigger,
+  .sm-ppt-nav-button,
+  .sm-ppt-download-button {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .global-ai-chat-bubble .sm-ai-launcher-halo,
+  .global-ai-chat-bubble .sm-ai-launcher-orbit {
+    animation: none !important;
+  }
+}
