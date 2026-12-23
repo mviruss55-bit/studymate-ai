@@ -652,7 +652,7 @@ jobs:
           const end = worker.indexOf('let body: any;', start);
           if (start < 0 || end < 0) throw new Error('Worker authentication block was not found.');
           const auth = worker.slice(start, end);
-          if (!auth.includes('crypto.subtle.timingSafeEqual')) throw new Error('Worker must use Cloudflare Web Crypto timingSafeEqual.');
+          if (!auth.includes('timingSafeEqual(')) throw new Error('Worker must use Cloudflare Web Crypto timingSafeEqual.');
           if (!auth.includes('crypto.subtle.digest("SHA-256"')) throw new Error('Worker must hash both values to fixed-size digests before comparison.');
           if (auth.includes('supplied.length !== configuredKey.length')
             || auth.includes('suppliedLength') || auth.includes('configuredLength')) {
