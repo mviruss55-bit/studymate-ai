@@ -32,6 +32,7 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
           deno check --node-modules-dir=auto supabase/functions/studymate-public-file/index.ts
           deno check --node-modules-dir=auto supabase/functions/studymate-academic-tools/index.ts
+          deno check --node-modules-dir=auto supabase/functions/studymate-push/index.ts
           deno check supabase/functions/moodle-connect/index.ts
           deno check supabase/functions/moodle-sync/index.ts
       - name: Type-check and build
@@ -178,7 +179,7 @@ jobs:
             ['Assignment categories become one readable card column on iPhone', liquidGlass.includes('.app .assignment-category-group .gridcards') && liquidGlass.includes('grid-template-columns: minmax(0,1fr) !important;') && liquidGlass.includes('.app .assignment-card-main') && liquidGlass.includes('overflow-wrap: break-word !important;')],
             ['Coursework rows wrap naturally and move deadline badges below narrow titles', liquidGlass.includes('.app .assignment-help-item') && liquidGlass.includes('grid-template-columns: minmax(0,1fr) !important;') && liquidGlass.includes('max-width: 110px !important;')],
             ['Academic Tools header title, subtitle and course selector have separate vertical layout', academicMarkup.includes('className="at-header-copy"') && liquidGlass.includes('.app .academic-tools .at-header-copy') && liquidGlass.includes('.app .academic-tools .at-course-picker') && liquidGlass.includes('min-height: 44px !important;')],
-            ['Home deadline permission state is a compact label and helper copy is clear', app.includes('Notifications allowed') && app.includes('Tracks deadlines due within 15 days; overdue items remain visible for 10 days.') && liquidGlass.includes('.app .home-deadline-reminders .reminder-notification-enabled') && liquidGlass.includes('border-radius: 999px !important;')],
+            ['Home deadline permission state distinguishes local permission from subscribed background push', app.includes('Background alerts enabled') && app.includes('Enable background alerts') && app.includes('Notifications are blocked') && app.includes('deadlinePushEnabled') && liquidGlass.includes('.app .home-deadline-reminders .reminder-notification-enabled')],
             ['Minimising the chat preserves the ongoing request and its current conversation', app.includes('className="sm-ai-minimize-chat lg-pressable"') && chatSendHandler.includes('streamAiChatReply(') && chatSendHandler.includes('setAiChatMessages') && !chatSendHandler.includes('setAiChatMessages([])') && !chatSendHandler.includes('AbortController')],
             ['Long chat answers remain vertically scrollable independently of the fixed composer', liquidGlass.includes('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages') && liquidGlass.includes('overflow-y: auto !important;') && liquidGlass.includes('overscroll-behavior-y: contain !important;') && liquidGlass.includes('flex: 1 1 0% !important;')],
             ['Light-mode chat composer has light input, placeholder and action surfaces', liquidGlass.includes('html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer') && liquidGlass.includes('background-color: #F6F9FD !important;') && liquidGlass.includes('color: #182337 !important;')],
