@@ -806,3 +806,21 @@ html[data-studymate-motion="reduced"] .mobile-nav.liquid-nav.lg-dock * {
     background: #080A0E !important;
   }
 }
+
+
+/* Higher-specificity preference overrides must win over theme-specific
+   chat-header materials declared by the base stylesheet. */
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  background: #F7F9FC !important;
+}
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  background: #080A0E !important;
+}
