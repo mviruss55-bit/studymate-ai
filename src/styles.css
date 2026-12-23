@@ -10415,3 +10415,87 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   .sm-doc-preview-markdown h1{font-size:21px}
   .sm-doc-preview-markdown h2{font-size:16px}
 }
+
+
+/* Fifteen selectable PowerPoint themes. The same tokens drive the preview and
+   PPTX exporter, so the chosen palette and slide motif remain consistent. */
+.sm-ppt-theme-section{margin:0 0 18px;padding:12px;border:1px solid rgba(86,116,157,.15);border-radius:14px;background:rgba(255,255,255,.52)}
+.sm-ppt-theme-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sm-ppt-theme-heading strong{font-size:12px;font-weight:850;color:#34577F}
+.sm-ppt-theme-heading span{font-size:9px;color:#8293A9;font-weight:750}
+.sm-ppt-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sm-ppt-theme-card{
+  min-width:0;display:flex;flex-direction:column;gap:5px;padding:6px;text-align:left;
+  border:1px solid rgba(90,118,157,.2);border-radius:10px;background:rgba(255,255,255,.86);
+  color:#33465F;transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.sm-ppt-theme-card.is-selected{border-width:2px;box-shadow:0 0 0 2px rgba(65,119,196,.1);transform:translateY(-1px)}
+.sm-ppt-theme-sample{
+  height:43px;position:relative;display:flex;align-items:center;justify-content:flex-start;
+  gap:4px;padding:6px;border:1px solid rgba(80,100,130,.12);border-radius:6px;overflow:hidden;
+}
+.sm-ppt-theme-sample i{display:block;width:34%;height:100%;border-radius:3px}
+.sm-ppt-theme-sample b{display:block;width:37%;height:5px;border-radius:4px}
+.sm-ppt-theme-sample em{display:block;width:14%;height:14px;border-radius:4px}
+.sm-ppt-theme-sample-top-band{align-items:flex-end}
+.sm-ppt-theme-sample-top-band:before{content:"";position:absolute;inset:0 0 58%;background:var(--sample-accent)}
+.sm-ppt-theme-sample-dark{border-color:rgba(255,255,255,.2)}
+.sm-ppt-theme-card-name{font-size:10px;font-weight:820;line-height:1.2}
+.sm-ppt-theme-card-description{min-height:21px;color:#8392A6;font-size:8px;line-height:1.25}
+.sm-ppt-slide-canvas{isolation:isolate}
+.sm-ppt-slide-canvas>*{position:relative;z-index:1}
+.sm-ppt-slide-layout-top-band:before{
+  content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:34%;
+  background:var(--ppt-accent);
+}
+.sm-ppt-slide-layout-top-band .sm-ppt-slide-brand,
+.sm-ppt-slide-layout-split .sm-ppt-slide-brand{color:rgba(255,255,255,.72)!important}
+.sm-ppt-slide-layout-top-band h2,
+.sm-ppt-slide-layout-split h2{color:#fff!important}
+.sm-ppt-slide-layout-top-band ul{margin-top:5%;color:var(--ppt-text)!important}
+.sm-ppt-slide-layout-split:before{
+  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:35%;
+  background:var(--ppt-accent);
+}
+.sm-ppt-slide-layout-split h2{width:31%;margin-top:12%;font-size:clamp(13px,2.1vw,23px)}
+.sm-ppt-slide-layout-split .sm-ppt-slide-rule{margin-left:0}
+.sm-ppt-slide-layout-split ul{
+  position:absolute;left:39%;right:5%;top:23%;max-height:62%;
+  color:var(--ppt-text)!important;font-size:clamp(9px,1.2vw,14px)
+}
+.sm-ppt-slide-layout-left-rail:before{
+  content:"";position:absolute;z-index:0;left:0;top:0;bottom:0;width:2.2%;
+  background:var(--ppt-accent);
+}
+.sm-ppt-slide-layout-left-rail h2{padding-left:3%}
+.sm-ppt-slide-layout-card:before{
+  content:"";position:absolute;z-index:0;left:4%;right:4%;top:28%;bottom:7%;
+  border:1px solid color-mix(in srgb,var(--ppt-muted) 35%,transparent);
+  border-radius:9px;background:var(--ppt-surface);
+}
+.sm-ppt-slide-layout-card h2{margin-bottom:18px}
+.sm-ppt-slide-layout-card ul{padding:14px 18px 12px 25px}
+.sm-ppt-slide-layout-frame:before{
+  content:"";position:absolute;z-index:0;inset:3% 2%;
+  border-top:4px solid var(--ppt-accent);border-bottom:4px solid var(--ppt-accent2);
+  pointer-events:none;
+}
+.sm-ppt-slide-layout-dark .sm-ppt-slide-brand{color:var(--ppt-muted)!important}
+.sm-ppt-slide-layout-dark h2{color:var(--ppt-title)!important}
+.sm-ppt-slide-layout-dark ul{color:var(--ppt-text)!important}
+.sm-ppt-slide-layout-minimal .sm-ppt-slide-rule{width:78px;height:3px}
+.dark .sm-ppt-theme-section{background:rgba(27,42,63,.78);border-color:rgba(190,210,240,.12)}
+.dark .sm-ppt-theme-heading strong{color:#DCEAFF}
+.dark .sm-ppt-theme-heading span{color:#9FB4D3}
+.dark .sm-ppt-theme-card{background:rgba(31,48,72,.9);color:#E5EFFC;border-color:rgba(190,210,240,.16)}
+.dark .sm-ppt-theme-card-description{color:#A5B5C9}
+@media(max-width:600px){
+  .sm-ppt-theme-section{padding:9px;margin-bottom:13px}
+  .sm-ppt-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .sm-ppt-theme-sample{height:38px}
+  .sm-ppt-theme-card{padding:5px}
+  .sm-ppt-theme-card-name{font-size:9px}
+  .sm-ppt-theme-card-description{font-size:7px;min-height:17px}
+  .sm-ppt-slide-layout-split h2{font-size:clamp(10px,2.8vw,18px)}
+  .sm-ppt-slide-layout-split ul{top:24%;font-size:clamp(8px,2vw,12px)}
+}
