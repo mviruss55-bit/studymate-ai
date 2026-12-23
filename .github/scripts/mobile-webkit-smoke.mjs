@@ -88,6 +88,10 @@ try {
     const baseFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
     await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'large');
+    await page.waitForFunction(base => {
+      const el = document.querySelector('.app .content .sub');
+      return Boolean(el && Number.parseFloat(getComputedStyle(el).fontSize) >= base * 1.08);
+    }, baseFont, { timeout: 5000 });
     const largerFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
     if (largerFont < baseFont * 1.08) {
       throw new Error(theme + ': Larger text does not scale real page copy: ' + JSON.stringify({ baseFont, largerFont }));
