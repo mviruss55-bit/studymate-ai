@@ -914,6 +914,61 @@ export default function App() {
     return false;
   });
 
+  // Collapse the dock while scrolling down, then restore labels while scrolling up.
+  // Listen to both the document and nested page scroller used on iOS.
+  useEffect(() => {
+    const mainScroller = document.querySelector<HTMLElement>('.main');
+    let lastY = 0;
+    let anchorY = 0;
+    let direction = 0;
+    let frame = 0;
+    let pendingY = 0;
+    const readY = () => Math.max(
+      window.scrollY || 0,
+      document.documentElement.scrollTop || 0,
+      document.body?.scrollTop || 0,
+      mainScroller?.scrollTop || 0
+    );
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      const targetY = target instanceof HTMLElement
+        && target !== document.documentElement
+        && target !== document.body
+        ? target.scrollTop
+        : readY();
+      pendingY = Math.max(0, targetY, readY());
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const y = pendingY;
+        const delta = y - lastY;
+        if (y <= 12) {
+          direction = 0;
+          anchorY = y;
+          setDockCollapsed(false);
+        } else if (delta > 0.4) {
+          if (direction !== 1) { direction = 1; anchorY = y; }
+          if (y - anchorY >= 18) setDockCollapsed(true);
+        } else if (delta < -0.4) {
+          if (direction !== -1) { direction = -1; anchorY = y; }
+          if (anchorY - y >= 12) setDockCollapsed(false);
+        }
+        lastY = y;
+      });
+    };
+    lastY = readY();
+    pendingY = lastY;
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if (mainScroller) mainScroller.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (mainScroller) mainScroller.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   // Watch portal and page content so dynamically rendered controls get the same hold physics.
   useEffect(() => {
     const bindings = new Map<HTMLElement, () => void>();
@@ -1437,11 +1492,9 @@ export default function App() {
   const activePptPreviewBars = activePptPreviewVisual?.bars || [];
   const maxPptPreviewBarValue = Math.max(1, ...activePptPreviewBars.map(bar => bar.value));
   const [aiChatInput, setAiChatInput] = useState('');
-  const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
-  const [aiChatMemoryStatus, setAiChatMemoryStatus] = useState<'ready' | 'loading' | 'saving' | 'saved' | 'error'>('ready');
+  // This summary stays in React state for the current chat only.
+  // It is never loaded from or written to persistent chat-history storage.
   const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
-  const aiChatMemorySaveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const [aiChatMemoryArchivedCount, setAiChatMemoryArchivedCount] = useState(0);
   const aiChatMemoryClientId = useMemo(() => {
     if (typeof window === 'undefined') return '';
     // Signed-in manager accounts have separate memory namespaces.
@@ -1463,7 +1516,6 @@ export default function App() {
       return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '';
     }
   }, [userId]);
-  const aiChatMemoryLoadedKeyRef = useRef('');
   const [aiChatInputFocused, setAiChatInputFocused] = useState(false);
   const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
   const [aiChatFilesProcessing, setAiChatFilesProcessing] = useState(false);
@@ -1490,6 +1542,7 @@ export default function App() {
   const aiChatBubbleRef = useRef<HTMLButtonElement | null>(null);
   const suppressAiBubbleClick = useRef(false);
   const [aiBubbleDragging, setAiBubbleDragging] = useState(false);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
   const aiChatStickToBottomRef = useRef(true);
@@ -2687,105 +2740,6 @@ export default function App() {
     : null;
   const activeAiChatCourse = pageCourse || explicitAiChatCourse;
 
-  async function requestAiChatMemory(
-    action: 'load_chat_memory' | 'save_chat_memory',
-    course: Course | null,
-    payload: Record<string, unknown> = {},
-    conversationScope: 'default' | 'master-notes' = 'default'
-  ) {
-    const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseAnonKey,
-        Authorization: 'Bearer ' + supabaseAnonKey,
-      },
-      body: JSON.stringify({
-        action,
-        clientId: aiChatMemoryClientId,
-        courseId: course?.id || '',
-        courseTitle: course?.title || '',
-        courseCode: course?.course_code || '',
-        ...payload,
-        conversationScope,
-      }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result?.error || 'Saved conversation memory is temporarily unavailable.');
-    return result;
-  }
-
-  function queueAiChatMemorySave(
-    course: Course | null,
-    messages: AiChatMessage[],
-    memorySummary: string,
-    conversationScope: 'default' | 'master-notes' = 'default'
-  ) {
-    if (!aiChatMemoryClientId) return;
-    const queued = aiChatMemorySaveQueueRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        setAiChatMemoryStatus('saving');
-        await requestAiChatMemory('save_chat_memory', course, {
-          messages: messages.slice(-120),
-          memorySummary,
-        }, conversationScope);
-      });
-    aiChatMemorySaveQueueRef.current = queued.then(() => undefined, () => undefined);
-    void queued.then(() => {
-      setAiChatMemoryStatus('saved');
-    }).catch(memoryError => {
-      console.warn('[StudyMate AI] Persistent chat save failed.', memoryError);
-      setAiChatMemoryStatus('error');
-      setAiChatError('Your conversation is visible, but the latest messages could not be saved. Please keep this page open and try again.');
-    });
-  }
-
-  useEffect(() => {
-    if (!aiChatBubbleOpen || !aiChatMemoryClientId) return;
-    const course = activeAiChatCourse;
-    const key = course?.id ? 'course:' + course.id : 'general';
-    const conversationScope = aiChatStudyContext?.mode === 'master_notes' ? 'master-notes' : 'default';
-    const scopedKey = aiChatMemoryClientId + ':' + key + ':' + conversationScope;
-    if (aiChatMemoryLoadedKeyRef.current === scopedKey) return;
-    let cancelled = false;
-    setAiChatMemoryLoading(true);
-    setAiChatMemoryStatus('loading');
-    setAiChatError('');
-    requestAiChatMemory('load_chat_memory', course, {}, conversationScope)
-      .then(result => {
-        if (cancelled) return;
-        const restored = Array.isArray(result?.messages) ? result.messages.slice(-120).map((item: any) => ({
-          role: item?.role === 'assistant' ? 'assistant' as const : 'user' as const,
-          content: String(item?.content || ''),
-          attachments: Array.isArray(item?.attachments) ? item.attachments.map((file: any, index: number) => ({
-            id: 'restored-' + index + '-' + String(file?.name || 'file'),
-            name: String(file?.name || 'Attachment'),
-            mimeType: String(file?.mimeType || ''),
-            kind: file?.kind === 'image' ? 'image' as const : 'document' as const,
-            extractedText: String(file?.extractedText || '').slice(0, 3500),
-          })) : [],
-        })) : [];
-        setAiChatMessages(restored);
-        setAiChatMemorySummary(String(result?.memorySummary || '').slice(0, 10000));
-        setAiChatMemoryArchivedCount(0);
-        setAiChatMemoryStatus(restored.length || result?.memorySummary ? 'saved' : 'ready');
-        aiChatMemoryLoadedKeyRef.current = scopedKey;
-      })
-      .catch(error => {
-        if (!cancelled) {
-          aiChatMemoryLoadedKeyRef.current = '';
-          setAiChatMemoryStatus('error');
-          setAiChatError(error instanceof Error ? error.message : 'Could not restore the saved conversation. Please close and reopen the chat to retry.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setAiChatMemoryLoading(false);
-      });
-    return () => { cancelled = true; };
-  }, [aiChatBubbleOpen, aiChatMemoryClientId, activeAiChatCourse?.id, aiChatStudyContext?.mode]);
-
-
   const studyRoomCards = useMemo(() => {
     const sections = Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [];
     return sections.flatMap((section: GeneratedNoteSection) => [
@@ -3636,14 +3590,13 @@ export default function App() {
     }
   }
 
-  function buildPersistentChatSummary(
+  function buildCurrentChatSummary(
     messages: AiChatMessage[],
     previousSummary: string,
     previouslyArchivedCount: number
   ): string {
-    // Keep the newest 120 messages in full. Archive only messages that
-    // have newly rolled out of the persisted window, without duplicating
-    // context already present in the summary.
+    // Keep a compact in-memory summary only for this active conversation.
+    // Nothing is persisted or restored after the page is reloaded.
     const archiveEnd = Math.max(0, messages.length - 120);
     if (archiveEnd <= previouslyArchivedCount) return previousSummary.slice(-10000);
     const newlyArchived = messages.slice(previouslyArchivedCount, archiveEnd)
@@ -3660,10 +3613,23 @@ export default function App() {
     return [previousSummary, newlyArchived].filter(Boolean).join('\n').slice(-10000);
   }
 
+  function clearAiChatConversation() {
+    if (aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing) return;
+    if (!window.confirm('Clear this conversation? This chat will not be saved or restored.')) return;
+    if (aiVoiceListening || aiVoiceRecording) toggleAiVoiceTyping();
+    setAiChatMessages([]);
+    setAiChatMemorySummary('');
+    setAiChatInput('');
+    setAiChatAttachments([]);
+    setAiChatError('');
+    aiChatStickToBottomRef.current = true;
+    requestAnimationFrame(() => aiChatInputRef.current?.focus());
+  }
+
   async function sendAiChatMessage() {
     const typedQuestion = aiChatInput.trim();
     const pendingFiles = [...aiChatAttachments];
-    if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing || aiChatMemoryLoading) return;
+    if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing) return;
     const question = typedQuestion || 'Please analyse the attached file(s), explain what they contain and help me with them.';
     const isMasterNotesStudy = aiChatStudyContext?.mode === 'master_notes';
     const alreadyQueued = pendingFiles.length === 0
@@ -3702,7 +3668,6 @@ export default function App() {
     const chatCourse = requestedCourse || activeAiChatCourse || null;
     // Keep course-named conversations with that course even when the student
     // started from Home or the global launcher rather than a course workspace.
-    const memoryCourse = requestedCourse || activeAiChatCourse;
     const chatCourseNotes = chatCourse
       ? studyRoomNotes.find(note => note.course_id === chatCourse.id)
         || (masterNotes && selectedCourse?.id === chatCourse.id ? masterNotes : null)
@@ -3719,13 +3684,9 @@ export default function App() {
       ...previousMessages,
       { role: 'user', content: question, attachments: attachmentPreviews },
     ];
-    const pendingMemorySummary = buildPersistentChatSummary(userConversation, aiChatMemorySummary, 0);
+    const pendingMemorySummary = buildCurrentChatSummary(userConversation, aiChatMemorySummary, 0);
     const pendingArchivedCount = Math.max(0, userConversation.length - 120);
     setAiChatMemorySummary(pendingMemorySummary);
-    setAiChatMemoryArchivedCount(pendingArchivedCount);
-    // Save the student's request before waiting for the AI. If the page is
-    // closed during a long response, the next session can still follow it up.
-    queueAiChatMemorySave(memoryCourse, userConversation.slice(-120), pendingMemorySummary, isMasterNotesStudy ? 'master-notes' : 'default');
     setAiChatInput('');
     setAiChatAttachments([]);
     setAiChatError('');
@@ -3796,12 +3757,8 @@ export default function App() {
           exportFormats: finalExportFormats,
         },
       ];
-      const nextMemorySummary = buildPersistentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
+      const nextMemorySummary = buildCurrentChatSummary(completedConversation, pendingMemorySummary, pendingArchivedCount);
       setAiChatMemorySummary(nextMemorySummary);
-      // The UI and next request now start from the newly persisted
-      // 120-message window; the summary covers messages older than it.
-      setAiChatMemoryArchivedCount(0);
-      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-120), nextMemorySummary, isMasterNotesStudy ? 'master-notes' : 'default');
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
@@ -5526,7 +5483,7 @@ export default function App() {
                 <div className="lg-dock-wrap">
                   
                   <nav
-                  className="mobile-nav liquid-nav lg-dock lg-surface"
+                  className={`mobile-nav liquid-nav lg-dock lg-surface${dockCollapsed ? ' is-shrunk' : ''}`}
                   aria-label="Main navigation"
                   data-glass-version="3"
                   onPointerMove={event => {
@@ -5666,9 +5623,12 @@ export default function App() {
               >
                 <header className="floating-ai-chat-header">
                   <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
-                  <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
-                  <span className={`sm-ai-header-memory is-${aiChatMemoryStatus}`}>{aiChatMemoryStatus === 'loading' ? 'Restoring memory…' : aiChatMemoryStatus === 'saving' ? 'Saving chat…' : aiChatMemoryStatus === 'error' ? 'Memory needs attention' : aiChatMemoryStatus === 'ready' ? 'Memory ready' : 'Memory saved'}</span>
+                  <div className="sm-ai-header-identity">
+                    <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
+                    <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
+                  </div>
+                  <span className="sm-ai-header-session"><i aria-hidden="true" />Current chat only</span>
+                  <button type="button" className="sm-ai-clear-chat lg-pressable" onClick={clearAiChatConversation} disabled={!aiChatMessages.length || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing} aria-label="Clear current conversation" title="Clear conversation"><Trash2 size={17} /><span>Clear</span></button>
                 </header>
                 <div
                   ref={aiChatMessagesRef}
@@ -5679,8 +5639,7 @@ export default function App() {
                     aiChatStickToBottomRef.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 140;
                   }}
                 >
-                  {aiChatMemoryLoading && <div className="sm-chat-memory-loading" role="status"><RefreshCw size={14} className="spin" /> Restoring your saved conversation…</div>}
-                  {aiChatMessages.length === 0 && !aiChatMemoryLoading && (
+                  {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
                       <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><MessageCircle size={34} strokeWidth={1.8} /></span></div>
                       <p className="sm-ai-greeting">What can I help you with?</p>
@@ -5776,7 +5735,7 @@ export default function App() {
                   aria-label="Attach images or documents"
                 />
                 <form className="floating-ai-chat-composer" onSubmit={event => { event.preventDefault(); void sendAiChatMessage(); }}>
-                  <button type="button" className="sm-attach-btn lg-pressable" onClick={() => aiChatFileInputRef.current?.click()} disabled={aiChatLoading || aiChatFilesProcessing || aiChatAttachments.length >= 5} aria-label="Attach image or document" title="Attach image or document"><Paperclip size={19}/></button>
+                  <button type="button" className="sm-attach-btn lg-pressable" onClick={() => aiChatFileInputRef.current?.click()} disabled={aiChatLoading || aiChatFilesProcessing || aiChatAttachments.length >= 5} aria-label="Attach image or document" title="Attach image or document"><Plus size={21}/></button>
                   <textarea
                     ref={aiChatInputRef}
                     rows={1}
@@ -5799,7 +5758,7 @@ export default function App() {
                   <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading || aiVoiceTranscribing} aria-label={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceSupported ? 'Voice typing' : 'Voice typing is unavailable in this browser'}>
                     <span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}
                   </button>
-                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || aiChatMemoryLoading || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
+                  <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><ArrowUp size={19} strokeWidth={2.6} /></button>
                 </form>
               </motion.section>
 
