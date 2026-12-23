@@ -138,7 +138,7 @@ jobs:
           const file = fs.readFileSync('supabase/functions/studymate-public-file/index.ts', 'utf8');
           const oauth = fs.readFileSync('chatgpt-app/oauth-read-only-policies.sql', 'utf8');
           const checks = [
-            ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('}, 429)'],
+            ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('hourly StudyMate chat-memory limit')],
             ['Public document preview returns archive and preview metadata', ['archiveEntry:', 'mimeType:', 'fileName:', 'previewText:'].every(field => file.includes(field))],
             ['Browser deadline notifications use a 15-day window', app.includes('noticeEnd.setDate(noticeEnd.getDate() + 15)') && app.includes('studymate-15-day-deadline-notifications-v1')],
             ['Home deadline reminders use a 15-day window', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15)')],
