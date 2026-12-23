@@ -75,7 +75,7 @@ try {
       || statusEdge.width < 390 * 0.8 || statusEdge.height < 6) {
       throw new Error(theme + ': standalone status-bar edge is not a full-width fixed top surface: ' + JSON.stringify(statusEdge));
     }
-    const edgeRgb = statusEdge.background.match(/\\d+/g)?.map(Number) || [];
+    const edgeRgb = statusEdge.background.match(/\d+/g)?.map(Number) || [];
     if (edgeRgb.length < 3) throw new Error(theme + ': status-bar edge color is not resolved.');
     if (theme === 'dark' && edgeRgb.slice(0,3).some(channel => channel > 8)) {
       throw new Error('dark standalone status-bar edge must blend into the black AI/home canvas.');
