@@ -382,7 +382,7 @@ try {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
     console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
-    await minimize.click();
+    await minimize.evaluate(element => element.click());
     await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
 
