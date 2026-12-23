@@ -3468,7 +3468,12 @@ export default function App() {
         await pptx.writeFile({ fileName: title });
       }
     } catch (error) {
-      setAiChatError(error instanceof Error ? error.message : 'The document could not be created. Please try again.');
+      const message = error instanceof Error ? error.message : '';
+      if (format === 'pptx' && /valid JavaScript MIME type|dynamically imported module|failed to fetch|loading chunk/i.test(message)) {
+        setAiChatError('The PowerPoint generator could not load, usually because this page has an older cached file. Refresh StudyMate and try the PowerPoint download again.');
+      } else {
+        setAiChatError(message || 'The document could not be created. Please try again.');
+      }
     }
   }
 
