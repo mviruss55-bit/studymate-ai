@@ -132,7 +132,7 @@ Deno.serve(async (req:Request)=>{
           sourceIds:Array.isArray(q?.sourceRefs)?q.sourceRefs.filter((v:string)=>allowed.has(v)).slice(0,3):[]};
       }).filter((q:any)=>q.question&&q.correctAnswer&&(q.type==="short_answer"||q.options.length>=2));
       if(questions.length<4)return json({error:"The source text did not produce enough reliable questions. Try a broader topic or upload more notes."},422);
-      return json({questions,model:result.model,sourceCount:context.sources.length});
+      return json({questions,sources:context.sources,model:result.model,sourceCount:context.sources.length});
     }
 
     if(action==="review_writing"){
