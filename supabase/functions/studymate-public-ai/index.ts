@@ -198,96 +198,10 @@ Deno.serve(async (req: Request) => {
   const fingerprint = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
   const quotaClient = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  // Persistent chat memory is stored server-side and scoped by a random
-  // browser/device UUID plus course. No anonymous/public database table access
-  // is granted; all reads and writes happen through this service-role endpoint.
+  // Chat transcripts are intentionally session-only. Reject legacy clients
+  // so stale app builds cannot keep restoring or saving previous conversations.
   if (action === "load_chat_memory" || action === "save_chat_memory") {
-    const memoryDigest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode("studymate-memory:" + forwarded),
-    );
-    const memoryFingerprint = Array.from(new Uint8Array(memoryDigest))
-      .map(value => value.toString(16).padStart(2, "0"))
-      .join("");
-    const { data: memoryAllowed, error: memoryQuotaError } = await quotaClient.rpc(
-      "consume_studymate_public_quota",
-      { p_fingerprint: memoryFingerprint, p_limit: 120, p_window_seconds: 3600 },
-    );
-    if (memoryQuotaError) return json({ error: "Chat memory is temporarily unavailable. Please try again shortly." }, 503);
-    if (memoryAllowed !== true) return json({ error: "This network has reached its hourly StudyMate chat-memory limit. Please try again later." }, 429);
-
-    const clientId = String(body?.clientId || "").trim();
-    const courseId = String(body?.courseId || "").trim();
-    const memoryScope = body?.conversationScope === "master-notes" ? "master-notes" : "default";
-    const conversationKey = courseId
-      ? "course:" + courseId + (memoryScope === "master-notes" ? ":master-notes" : "")
-      : (memoryScope === "master-notes" ? "general:master-notes" : "general");
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId)) {
-      return json({ error: "This chat's private memory key is invalid. Refresh StudyMate and try again." }, 400);
-    }
-    if (courseId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(courseId)) {
-      return json({ error: "The selected course could not be verified." }, 400);
-    }
-    if (courseId) {
-      const { data: courseRecord, error: courseError } = await quotaClient
-        .from("courses").select("id, title, course_code").eq("id", courseId).maybeSingle();
-      if (courseError || !courseRecord) return json({ error: "This course is not available for chat memory." }, 404);
-    }
-
-    if (action === "load_chat_memory") {
-      const { data, error } = await quotaClient
-        .from("studymate_chat_memory")
-        .select("messages, memory_summary, message_count, updated_at, course_title, course_code")
-        .eq("client_id", clientId)
-        .eq("conversation_key", conversationKey)
-        .maybeSingle();
-      if (error) {
-        console.error("[studymate-ai] Chat memory load failed", { message: String(error.message || "").slice(0, 180) });
-        return json({ error: "Saved chat memory could not be loaded. Your new messages can still be saved." }, 503);
-      }
-      return json({
-        messages: Array.isArray(data?.messages) ? data.messages : [],
-        memorySummary: String(data?.memory_summary || ""),
-        messageCount: Number(data?.message_count || 0),
-        updatedAt: data?.updated_at || null,
-      });
-    }
-
-    const rawMessages = Array.isArray(body?.messages) ? body.messages.slice(-120) : [];
-    const messages = rawMessages.map((item: any) => ({
-      role: item?.role === "assistant" ? "assistant" : "user",
-      content: String(item?.content || "").slice(0, 12000),
-      attachments: Array.isArray(item?.attachments) ? item.attachments.slice(0, 5).map((file: any) => ({
-        name: String(file?.name || "Attachment").slice(0, 180),
-        mimeType: String(file?.mimeType || "").slice(0, 100),
-        kind: file?.kind === "image" ? "image" : "document",
-        // Store extracted text for follow-up questions, never the original
-        // binary, data URL or temporary browser preview.
-        extractedText: String(file?.extractedText || "").slice(0, 3500),
-      })) : [],
-    })).filter((item: any) => item.content.trim() || item.attachments.length);
-    const totalCharacters = messages.reduce((sum: number, item: any) =>
-      sum + item.content.length + item.attachments.reduce((files: number, file: any) => files + String(file.extractedText || "").length, 0), 0);
-    if (totalCharacters > 500000) return json({ error: "This conversation is too large to save in one update." }, 413);
-    const memorySummary = String(body?.memorySummary || "").slice(0, 10000);
-    const courseTitle = String(body?.courseTitle || "").slice(0, 160);
-    const courseCode = String(body?.courseCode || "").slice(0, 80);
-    const { error } = await quotaClient.from("studymate_chat_memory").upsert({
-      client_id: clientId,
-      conversation_key: conversationKey,
-      course_id: courseId || null,
-      course_title: courseTitle,
-      course_code: courseCode,
-      messages,
-      memory_summary: memorySummary,
-      message_count: messages.length,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "client_id,conversation_key" });
-    if (error) {
-      console.error("[studymate-ai] Chat memory save failed", { message: String(error.message || "").slice(0, 180) });
-      return json({ error: "Your chat could not be saved just now. Please keep this chat open and try again." }, 503);
-    }
-    return json({ saved: true, messageCount: messages.length, updatedAt: new Date().toISOString() });
+    return json({ error: "Chat history is disabled. StudyMate keeps only the current conversation in this session." }, 410);
   }
 
   const { data: allowed, error: quotaError } = await quotaClient.rpc("consume_studymate_public_quota", { p_fingerprint: fingerprint, p_limit: 40, p_window_seconds: 3600 });
