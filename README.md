@@ -9,7 +9,7 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 - SHA-256 duplicate detection in the upload flow, backed by a global unique database index on non-null content hashes.
 - Master Notes built from eligible lecturer notes and presentations/slides. Assessment briefs are kept separate.
 - Home deadline reminders and browser notifications use a 15-day deadline window. Browser notifications require permission and the app to be open; background push is not configured.
-- Study Room revision cards, structured AI study guides and course-aware tutor chat with persistent chat memory.
+- Study Room revision cards, structured AI study guides and course-aware tutor chat. Chat transcripts are session-only and are not restored after the session ends; saved Academic Tools state is stored separately.
 - AI uses retrieval-augmented generation (RAG): it grounds answers in the selected course, Master Notes and uploaded lecturer materials instead of treating the model's generic memory as the course syllabus.
 - Optional live web research uses Gemini's Google Search grounding through the Interactions API, with provider-returned URLs displayed under a **Sources** section. When enabled, it can be used for every normal text chat question, including course learning, assignments, research and current information; Master Notes remain the primary teaching authority, with web sources used as supporting evidence.
 - Live Google Search grounding is deliberately disabled by default. Enable the Supabase Edge Function secret `GEMINI_GOOGLE_SEARCH_ENABLED=true` only after confirming that the Gemini API project has paid-tier grounding access and an approved usage budget. The current implementation applies a separate six-request-per-network hourly gate; one request may still trigger multiple provider search queries.
@@ -53,7 +53,7 @@ Project URL: https://jjauutcqysriuqgjtdjt.supabase.co
 
 The application uses Supabase Auth for approved manager access, Postgres with row-level security for shared classroom content, private Storage for uploaded files, and Edge Functions for AI and document access.
 
-The public AI and document functions are intentionally callable by the public classroom; they apply server-side per-network quotas. Chat-memory endpoints have a separate hourly quota. The MCP OAuth server uses a request-scoped Supabase client and OAuth tokens are restricted to the authenticated user's records, while ordinary classroom sessions retain shared read access.
+The public AI and document functions are intentionally callable by the public classroom; they apply server-side per-network quotas. Legacy chat-memory endpoints are disabled; private Academic Tools state uses its own hourly quota. The MCP OAuth server uses a request-scoped Supabase client and OAuth tokens are restricted to the authenticated user's records, while ordinary classroom sessions retain shared read access.
 
 The database has a global unique partial index on course_materials.content_hash for non-null values. This is the final database-level protection against the same file being stored twice, including concurrent uploads.
 
