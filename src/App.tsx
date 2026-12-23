@@ -3459,6 +3459,8 @@ export default function App() {
           const slide = pptx.addSlide();
           slide.background = { color: selectedTheme.background };
           const bulletLines = item.body.filter(line => line && !/^speaker notes?/i.test(line));
+          const visualItems = item.visual?.items?.slice(0, 5) || [];
+          const hasVisual = visualItems.length >= 2;
           let titleBox = { x: 0.72, y: 0.48, w: 11.85, h: 0.78 };
           let bodyBox = { x: 0.9, y: 1.72, w: 11.35, h: 4.82 };
           let titleColor = selectedTheme.title;
@@ -3507,12 +3509,43 @@ export default function App() {
             bold: true, color: titleColor, margin: 0, breakLine: false,
             valign: 'middle', fit: 'shrink'
           });
+          if (hasVisual) bodyBox = { ...bodyBox, h: Math.min(bodyBox.h, selectedTheme.style === 'split' ? 3.75 : 3.45) };
           slide.addText(bulletLines.join('\n'), {
             ...bodyBox,
             fontFace: 'Aptos', fontSize: selectedTheme.style === 'split' ? 17 : 19,
             color: bodyColor, breakLine: false, paraSpaceAfter: 15,
             bullet: { indent: 16 }, margin: 0.12, valign: 'top', fit: 'shrink'
           });
+
+          if (hasVisual) {
+            const visualX = selectedTheme.style === 'split' ? 4.72 : 0.9;
+            const visualW = selectedTheme.style === 'split' ? 7.95 : 11.35;
+            const visualY = 5.42;
+            const visualH = 1.0;
+            const arrowGap = visualItems.length <= 3 ? 0.38 : 0.27;
+            const cardW = (visualW - arrowGap * (visualItems.length - 1)) / visualItems.length;
+            visualItems.forEach((visualItem, visualIndex) => {
+              const x = visualX + visualIndex * (cardW + arrowGap);
+              slide.addShape(pptx.ShapeType.rect, {
+                x, y: visualY, w: cardW, h: visualH,
+                line: { color: selectedTheme.accent, width: 1 },
+                fill: { color: selectedTheme.surface, transparency: selectedTheme.style === 'dark' ? 8 : 0 }
+              });
+              slide.addText(visualItem, {
+                x: x + 0.07, y: visualY + 0.08, w: cardW - 0.14, h: visualH - 0.16,
+                fontFace: 'Aptos', fontSize: selectedTheme.style === 'split' ? 8 : 10,
+                color: selectedTheme.text, bold: true, align: 'center', valign: 'middle',
+                fit: 'shrink', margin: 0.03, breakLine: false
+              });
+              if (visualIndex < visualItems.length - 1) {
+                slide.addText('›', {
+                  x: x + cardW, y: visualY + 0.16, w: arrowGap, h: 0.62,
+                  fontFace: 'Aptos Display', fontSize: 22, bold: true,
+                  color: selectedTheme.accent2, align: 'center', valign: 'middle', margin: 0
+                });
+              }
+            });
+          }
           slide.addText((index + 1).toString().padStart(2, '0') + ' / ' + slides.length, {
             x: 0.72, y: 7.08, w: 11.85, h: 0.18,
             fontFace: 'Aptos', fontSize: 8, color: selectedTheme.muted,
@@ -5553,7 +5586,7 @@ export default function App() {
                         <>
                           <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
                           <div
-                            className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style}
+                            className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style + (pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items?.length >= 2 ? ' has-visual' : '')}
                             style={{
                               background: '#' + activePptTheme.background,
                               color: '#' + activePptTheme.text,
@@ -5569,6 +5602,16 @@ export default function App() {
                             <h2 style={{ color: '#' + activePptTheme.title }}>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
                             <div className="sm-ppt-slide-rule" style={{ background: '#' + (activePptTheme.style === 'top-band' || activePptTheme.style === 'split' ? activePptTheme.accent2 : activePptTheme.accent) }}/>
                             <ul style={{ color: '#' + activePptTheme.text }}>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
+                            {pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items?.length >= 2 && (
+                              <div className={'sm-ppt-visual-row sm-ppt-visual-row-' + pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.type} style={{ '--ppt-accent': '#' + activePptTheme.accent, '--ppt-surface': '#' + activePptTheme.surface, '--ppt-text': '#' + activePptTheme.text, '--ppt-accent2': '#' + activePptTheme.accent2 } as React.CSSProperties}>
+                                {pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.visual?.items.map((item, index, items) => (
+                                  <React.Fragment key={index}>
+                                    <span>{item}</span>
+                                    {index < items.length - 1 && <b aria-hidden="true">›</b>}
+                                  </React.Fragment>
+                                ))}
+                              </div>
+                            )}
                             <div className="sm-ppt-slide-footer" style={{ color: '#' + activePptTheme.muted }}>{(pptPreviewIndex + 1).toString().padStart(2, '0')} / {pptPreviewSlides.length}</div>
                           </div>
                           <div className="sm-ppt-speaker-notes">
