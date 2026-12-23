@@ -133,8 +133,9 @@ begin
 end;
 $function$;
 
--- These seven indexes are intentionally restored: they support child-side FK
--- checks/cascades even when ordinary query statistics show zero scans.
+-- Seven advisory indexes were attached to empty, currently unused feature or
+-- paused-sync tables, and are not referenced by the current app or active
+-- StudyMate AI endpoints. Keep the tables and foreign keys intact.
 drop index if exists public.note_updates_course_id_idx;
 drop index if exists public.note_updates_master_notes_id_idx;
 drop index if exists public.note_updates_source_material_id_idx;
