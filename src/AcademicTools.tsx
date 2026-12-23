@@ -301,7 +301,7 @@ export default function AcademicTools({
     const question = companionQuestion.trim();
     if (!question || !selectedCourse) return;
     setLoading(true); setNotice('');
-    setCompanionHistory(current => [...current, { role: 'user', text: question }].slice(-20));
+    setCompanionHistory(current => [...current, { role: 'user' as const, text: question }].slice(-20));
     setCompanionQuestion('');
     try {
       const result = await requestTool({ action: 'lecture_question', courseId, question });
