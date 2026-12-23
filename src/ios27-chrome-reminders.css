@@ -8,10 +8,9 @@ html[data-studymate-theme="dark"],
 html[data-theme="dark"] { --sm-ios-status-edge: #000000; }
 
 /* A fixed edge surface gives iOS 27 Home Screen web apps a solid
-   status-bar backdrop. The deprecated black-translucent metadata
-   is intentionally not used. */
-@supports (-webkit-touch-callout: none) {
-  html.studymate-standalone::before {
+   status-bar backdrop. It is activated only when the bootstrap script
+   detects standalone mode; deprecated black-translucent metadata is avoided. */
+html.studymate-standalone::before {
     content: "";
     display: block;
     position: fixed;
@@ -26,7 +25,6 @@ html[data-theme="dark"] { --sm-ios-status-edge: #000000; }
     background: var(--sm-ios-status-edge) !important;
     opacity: 1 !important;
     transform: translateZ(0);
-  }
 }
 
 /* Same reminder hierarchy in both appearances:
