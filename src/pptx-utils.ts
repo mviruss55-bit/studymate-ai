@@ -4,8 +4,9 @@ export type AiChatSlide = {
   body: string[];
   notes: string[];
   visual?: {
-    type: 'process' | 'timeline' | 'cycle';
+    type: 'process' | 'timeline' | 'cycle' | 'bars';
     items: string[];
+    bars?: { label: string; value: number; unit: string }[];
   };
 };
 
@@ -51,18 +52,32 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
     }
     // Ignore conversational introductions and apologies before the first slide.
     if (!current) continue;
-    const visualMatch = !inNotes ? raw.match(/^visual:\s*(process|timeline|cycle)\s*\|\s*(.+)$/i) : null;
+    const visualMatch = !inNotes ? raw.match(/^visual:\s*(process|timeline|cycle|bars)\s*\|\s*(.+)$/i) : null;
     if (visualMatch) {
-      const items = visualMatch[2]
-        .split(/\s*(?:->|→|›|;)\s*/)
-        .map(clean)
-        .filter(Boolean)
-        .slice(0, 5);
-      if (items.length >= 2) {
-        current.visual = {
-          type: visualMatch[1].toLowerCase() as 'process' | 'timeline' | 'cycle',
-          items,
-        };
+      const visualType = visualMatch[1].toLowerCase() as 'process' | 'timeline' | 'cycle' | 'bars';
+      const rawItems = visualType === 'bars'
+        ? visualMatch[2].split(/\s*;\s*/)
+        : visualMatch[2].split(/\s*(?:->|→|›|;)\s*/);
+      const items = rawItems.map(clean).filter(Boolean).slice(0, 5);
+      if (visualType === 'bars') {
+        const parsedBars = items.map(item => {
+          const match = item.match(/^(.+?)\s*:\s*(-?\d+(?:\.\d+)?)\s*(%|[A-Za-z]{1,8})?$/);
+          return match ? { label: clean(match[1]), value: Number(match[2]), unit: String(match[3] || '') } : null;
+        });
+        const units = new Set(parsedBars.filter(Boolean).map(item => item!.unit.toLowerCase()));
+        const hasValidComparableData = parsedBars.length >= 2
+          && parsedBars.every(item => item && Number.isFinite(item.value) && item.value >= 0)
+          && units.size === 1
+          && Math.max(...parsedBars.map(item => item!.value)) > 0;
+        if (hasValidComparableData) {
+          current.visual = {
+            type: 'bars',
+            items,
+            bars: parsedBars as { label: string; value: number; unit: string }[],
+          };
+        }
+      } else if (items.length >= 2) {
+        current.visual = { type: visualType, items };
       }
       continue;
     }
