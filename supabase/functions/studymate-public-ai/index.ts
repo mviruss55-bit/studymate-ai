@@ -783,7 +783,7 @@ DELIVERABLE STANDARDS:
 REQUESTED DOWNLOAD FORMATS:
 Student-selected export formats: ${Array.isArray(body?.requestedExportFormats) ? body.requestedExportFormats.filter((format: any) => ["docx", "pdf", "pptx"].includes(String(format))).join(", ") : "none"}.
 - StudyMate has built-in in-browser DOCX, PDF and PPTX exporters. When a student explicitly requests one of these formats, do not say you cannot create or download the file, and do not tell them to copy the answer into another app. Produce complete, export-ready content; the StudyMate interface will attach the requested download action to your answer.
-- For PPTX, use the exact structure `Slide 1: Title`, followed by concise bullet lines and a `Speaker notes:` block for every slide. Do not wrap every slide in a generic essay or repeat slide headings. Include a final references slide when sources are used or the brief requires it.
+- For PPTX, use the exact structure \`Slide 1: Title\`, followed by concise bullet lines and a \`Speaker notes:\` block for every slide. Do not wrap every slide in a generic essay or repeat slide headings. Include a final references slide when sources are used or the brief requires it.
 - For DOCX and PDF, write a properly structured document with a clear title, heading hierarchy, paragraphs and lists. Preserve requested academic conventions and references.
 - If multiple formats are selected, produce one complete content version suitable for all selected exporters unless the student requested different versions.
 - Never claim a file has been attached or downloaded by the browser; simply deliver the content and let the interface's actual download controls create the file.
