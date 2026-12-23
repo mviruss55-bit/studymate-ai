@@ -10567,3 +10567,191 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
   .sm-ppt-slide-layout-split h2{font-size:clamp(10px,2.8vw,18px)}
   .sm-ppt-slide-layout-split ul{top:13.5%;font-size:clamp(8px,2vw,12px)}
 }
+
+
+/* ==========================================================
+   GLOBAL HEADER + THEME CONSISTENCY PATCH
+   Fix safe-area sizing and avoid legacy header-height collisions.
+========================================================== */
+.app .main > .lg-header {
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: 66px;
+  flex: 0 0 auto;
+}
+.app .main > .lg-header > * { min-width: 0; }
+
+@media (max-width: 700px) {
+  .app .main > .lg-header {
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
+    padding:
+      calc(10px + env(safe-area-inset-top, 0px))
+      max(14px, env(safe-area-inset-right, 0px))
+      10px
+      max(14px, env(safe-area-inset-left, 0px)) !important;
+    gap: clamp(6px, 2vw, 10px) !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+  }
+  .app .main > .lg-header .mobilebrand {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-right: auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .app .main > .lg-header .mobilebrand svg {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+  }
+  .app .main > .lg-header .lg-icon-btn {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+  }
+  /* Give the first line of every mobile workspace a predictable gap below the toolbar. */
+  .app .main > .content {
+    padding-top: clamp(28px, 6vw, 36px) !important;
+  }
+  .app .main > .content h1 {
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Full-screen StudyMate chat: one aligned row for back, identity and memory state. */
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: calc(64px + env(safe-area-inset-top, 0px)) !important;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 10px)
+    max(14px, env(safe-area-inset-right, 0px))
+    10px
+    max(14px, env(safe-area-inset-left, 0px)) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: clamp(8px, 2.5vw, 12px) !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-back {
+  position: static !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-header-brand {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: clamp(15px, 4.4vw, 18px) !important;
+  line-height: 1.15 !important;
+  color: var(--sm-ink) !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-header-memory {
+  position: static !important;
+  flex: 0 0 auto !important;
+  max-width: none !important;
+  margin-left: auto !important;
+  white-space: nowrap !important;
+  color: var(--sm-ink-secondary) !important;
+  font-size: clamp(8px, 2.3vw, 10px) !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-course { display: none !important; }
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  color: #F3F5FA !important;
+}
+html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  color: #203650 !important;
+}
+
+/* A consistent app-wide dark palette; leave document/PPT previews intentionally paper-white. */
+html[data-studymate-theme="dark"] {
+  color-scheme: dark;
+  background: #080A0F !important;
+}
+html[data-studymate-theme="light"] { color-scheme: light; }
+html[data-studymate-theme="dark"] body,
+html[data-studymate-theme="dark"] #root,
+html[data-studymate-theme="dark"] .app,
+html[data-studymate-theme="dark"] .app.dark,
+html[data-studymate-theme="dark"] .app.dark .main {
+  background-color: #080A0F !important;
+  color: #F3F5FA !important;
+  color-scheme: dark;
+}
+html[data-studymate-theme="dark"] .app.dark .main > .lg-header {
+  background: rgba(15,19,27,.94) !important;
+  border-bottom-color: rgba(224,232,246,.11) !important;
+}
+html[data-studymate-theme="dark"] .app.dark .lg-header .mobilebrand,
+html[data-studymate-theme="dark"] .app.dark .lg-header .lg-icon-btn,
+html[data-studymate-theme="dark"] .app.dark .lg-header .profile {
+  color: #F3F5FA !important;
+}
+html[data-studymate-theme="dark"] .app.dark .lg-header .profile {
+  background: rgba(255,255,255,.08) !important;
+  border-color: rgba(255,255,255,.14) !important;
+}
+html[data-studymate-theme="dark"] .app.dark .content h1,
+html[data-studymate-theme="dark"] .app.dark .content h2,
+html[data-studymate-theme="dark"] .app.dark .content h3,
+html[data-studymate-theme="dark"] .app.dark .content h4,
+html[data-studymate-theme="dark"] .app.dark .content strong,
+html[data-studymate-theme="dark"] .app.dark .content label {
+  color: #F3F5FA;
+}
+html[data-studymate-theme="dark"] .app.dark .content p,
+html[data-studymate-theme="dark"] .app.dark .content .sub,
+html[data-studymate-theme="dark"] .app.dark .content .muted,
+html[data-studymate-theme="dark"] .app.dark .content small {
+  color: #A9B2C2;
+}
+html[data-studymate-theme="dark"] .app.dark input,
+html[data-studymate-theme="dark"] .app.dark textarea,
+html[data-studymate-theme="dark"] .app.dark select {
+  color: #F3F5FA;
+  color-scheme: dark;
+}
+@media (max-width: 700px) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    gap: 7px !important;
+    padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+    padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
+    flex-basis: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand { gap: 7px !important; }
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-back {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+}

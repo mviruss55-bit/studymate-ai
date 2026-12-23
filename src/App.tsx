@@ -870,6 +870,15 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
   document.body.style.colorScheme = mode;
   document.body.dataset.theme = mode;
   document.body.dataset.studymateTheme = mode;
+  // Keep the iPhone/iPad browser chrome and status-bar area in sync with the selected theme.
+  const themeColor = mode === 'dark' ? '#080A0F' : '#F2F4F8';
+  let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!themeMeta) {
+    themeMeta = document.createElement('meta');
+    themeMeta.name = 'theme-color';
+    document.head.appendChild(themeMeta);
+  }
+  themeMeta.content = themeColor;
   try {
     window.localStorage.setItem('studymate-theme', mode);
   } catch {
