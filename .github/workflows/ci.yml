@@ -148,6 +148,12 @@ jobs:
             ['Master Notes handoff includes the active lecturer source IDs', app.includes("mode: 'master_notes'") && app.includes('sourceMaterialIds') && ai.includes('selectedStudySourceSet.has(sourceId)')],
             ['Master Notes retrieval excludes assignment and assessment sources', ai.includes('MASTER NOTES SOURCE BOUNDARY') && ai.includes('if (!isMasterNotesStudy && /assignment|coursework|assessment') && ai.includes('Assignment briefs and assessment records were excluded.')],
             ['StudyMate assistant prompt no longer encourages the Hiya greeting', ai.includes('do not greet the student with “hiya”') && !ai.includes('Light phrases such as “hiya”')],
+            ['Live Google Search grounding is explicitly gated by a server-side feature flag', ai.includes('GEMINI_GOOGLE_SEARCH_ENABLED') && ai.includes('=== "true"')],
+            ['Web research uses the Gemini Interactions Google Search tool', ai.includes('/v1beta/interactions') && ai.includes('tools: [{ type: "google_search" }]') && ai.includes('system_instruction: googleSearchSystemInstruction')],
+            ['Course, assignment and current-information questions can request online research', ai.includes('broaderCourseStudyQuestion') && ai.includes('academicResearchRequest') && ai.includes('currentInformationRequest')],
+            ['Web-grounded responses display provider-returned citations', ai.includes('annotation?.type !== "url_citation"') && ai.includes('**Sources**') && ai.includes('X-StudyMate-Web-Sources')],
+            ['Live web research has a separate hourly usage guard', ai.includes('studymate-web:') && ai.includes('p_limit: 6, p_window_seconds: 3600')],
+            ['Web-search failures never allow invented citations', ai.includes('Do not claim to have searched the internet or fabricate citations.') && ai.includes('Do not claim to have searched online or cite unverified URLs.')],
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
