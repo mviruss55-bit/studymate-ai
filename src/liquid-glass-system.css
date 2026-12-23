@@ -1482,3 +1482,18 @@ html[data-studymate-theme="dark"] .app.dark .reminder-notification-enabled {
     gap: 9px !important;
   }
 }
+
+
+
+@media (max-width: 700px) {
+  .app .library-course-folder .library-document-category > .gridcards {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .app .library-course-folder .library-document-category > .library-empty-category {
+    grid-column: 1 / -1 !important;
+  }
+}
