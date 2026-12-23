@@ -4748,11 +4748,11 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>15-day upcoming deadline tracking is on by default, with a 10-day overdue period.</small>
+                      <small>Tracks deadlines due within 15 days; overdue items remain visible for 10 days.</small>
                       {deadlineNotificationPermission !== 'granted' ? (
                         <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications}>Allow browser notifications</button>
                       ) : (
-                        <span className="reminder-notification-enabled" role="status">Browser notification permission granted</span>
+                        <span className="reminder-notification-enabled" role="status">Notifications allowed</span>
                       )}
                       {deadlineNotificationMessage && <small className="reminder-notification-message" role="status">{deadlineNotificationMessage}</small>}
                     </span>
