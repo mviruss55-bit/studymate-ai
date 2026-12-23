@@ -350,7 +350,7 @@ try {
     const headerGeometry = await chatHeader.evaluate(el => {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
-      const panel = el.parentElement!.getBoundingClientRect();
+      const panel = el.parentElement.getBoundingClientRect();
       const title = el.querySelector('.sm-ai-header-title')?.getBoundingClientRect();
       const logo = el.querySelector('.sm-ai-header-logo')?.getBoundingClientRect();
       const min = el.querySelector('.sm-ai-minimize-chat')?.getBoundingClientRect();
