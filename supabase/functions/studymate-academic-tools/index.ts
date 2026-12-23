@@ -136,6 +136,35 @@ Deno.serve(async (req:Request)=>{
     }
 
 
+
+    if(action==="grade_short_answers"){
+      const course=await getCourse(str(body?.courseId,80));
+      if(!course)return json({error:"Choose an available course first."},404);
+      const rawAnswers:any[]=Array.isArray(body?.answers)?body.answers.slice(0,12):[];
+      const answers=rawAnswers.map((item:any)=>({
+        index:Number(item?.index),question:str(item?.question,600),modelAnswer:str(item?.modelAnswer,500),
+        studentAnswer:str(item?.studentAnswer,1200),topic:str(item?.topic,100)
+      })).filter(item=>Number.isInteger(item.index)&&item.index>=0&&item.question&&item.modelAnswer&&item.studentAnswer);
+      if(!answers.length)return json({results:[]});
+      const query=answers.map(item=>item.topic+" "+item.question).join(" ").slice(0,1000);
+      const context=makeContext(await retrieve(course,query,32));
+      if(!context.text)return json({error:"The lecturer source material needed to assess these answers could not be found."},404);
+      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\\nLECTURER SOURCE MATERIAL:\\n"+context.text
+        +"\\nSTUDENT SHORT ANSWERS TO ASSESS:\\n"+JSON.stringify(answers)
+        +"\\nEvaluate each student's answer against the provided lecturer material and the model answer. Award partial credit from 0 to 1 for conceptually correct content; accept equivalent wording. Do not penalise grammar unless it obscures meaning. Do not award credit for unsupported claims. Do not require details absent from the source. Return JSON with results array containing index, score (number from 0 to 1) and concise feedback. Include each input index exactly once. Do not invent additional facts.";
+      const result=await generate(prompt,2600);
+      const byIndex=new Map<number,any>();
+      (Array.isArray(result.data?.results)?result.data.results:[]).forEach((item:any)=>{
+        const index=Number(item?.index);
+        if(answers.some(answer=>answer.index===index))byIndex.set(index,{
+          index,score:Math.max(0,Math.min(1,Number(item?.score)||0)),feedback:str(item?.feedback,900)
+        });
+      });
+      return json({results:answers.map(answer=>byIndex.get(answer.index)||{
+        index:answer.index,score:0,feedback:"StudyMate could not reliably assess this answer. Review the model answer and lecturer source."
+      }),model:result.model});
+    }
+
     if(action==="review_explanation"){
       const course=await getCourse(str(body?.courseId,80));
       const topic=str(body?.topic,160),explanation=str(body?.explanation,4000);
