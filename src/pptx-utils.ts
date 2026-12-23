@@ -3,6 +3,10 @@ export type AiChatSlide = {
   title: string;
   body: string[];
   notes: string[];
+  visual?: {
+    type: 'process' | 'timeline' | 'cycle';
+    items: string[];
+  };
 };
 
 /**
@@ -38,7 +42,7 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
         current = existing;
         if (isGenericTitle(existing.title) && nextTitle && !isGenericTitle(nextTitle)) existing.title = nextTitle;
       } else {
-        current = { number, title: nextTitle, body: [], notes: [] };
+        current = { number, title: nextTitle, body: [], notes: [], visual: undefined };
         slideByNumber.set(number, current);
         slides.push(current);
       }
@@ -47,6 +51,21 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
     }
     // Ignore conversational introductions and apologies before the first slide.
     if (!current) continue;
+    const visualMatch = raw.match(/^visual:\s*(process|timeline|cycle)\s*\|\s*(.+)$/i);
+    if (visualMatch) {
+      const items = visualMatch[2]
+        .split(/\s*(?:->|→|›|;)\s*/)
+        .map(clean)
+        .filter(Boolean)
+        .slice(0, 5);
+      if (items.length >= 2) {
+        current.visual = {
+          type: visualMatch[1].toLowerCase() as 'process' | 'timeline' | 'cycle',
+          items,
+        };
+      }
+      continue;
+    }
     const noteMatch = raw.match(/^(?:[-*+]\s*)?(?:\*\*)?speaker notes?(?:\*\*)?\s*:\s*(.*)$/i);
     if (noteMatch) {
       inNotes = true;
