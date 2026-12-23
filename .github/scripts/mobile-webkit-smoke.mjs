@@ -60,9 +60,10 @@ try {
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
 
-    // Complete first-run course selection when the test account needs it.
-    // The onboarding modal correctly blocks header interactions until saved.
+    // Course data loads asynchronously; allow first-run onboarding to appear
+    // before interacting with the header behind its blocking backdrop.
     const courseSelection = page.locator('.course-selection-backdrop');
+    await courseSelection.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
     if (await courseSelection.isVisible().catch(() => false)) {
       const courseOptions = page.locator('.course-selection-option input[type="checkbox"]');
       const optionCount = await courseOptions.count();
