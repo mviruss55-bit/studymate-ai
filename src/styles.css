@@ -13174,7 +13174,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
 
 .floating-ai-chat.sm-chat-sheet .sm-ai-greeting {
   margin: 0 !important;
-  color: #F5F7FA !important;
+  color: var(--sm-chat-fg, #172033) !important;
   font-size: clamp(19px,5vw,22px) !important;
   font-weight: 700 !important;
   letter-spacing: -.025em !important;
@@ -13185,7 +13185,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
   max-width: 320px !important;
   margin: 0 !important;
   padding: 0 !important;
-  color: #AEB8C5 !important;
+  color: var(--sm-chat-muted, #66748A) !important;
   background: transparent !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -13207,9 +13207,9 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
 .floating-ai-chat.sm-chat-sheet .floating-ai-chat-suggestions button {
   min-height: 38px !important;
   padding: 8px 12px !important;
-  color: #DCE8F7 !important;
-  background: #11151B !important;
-  border: 1px solid #2A3039 !important;
+  color: var(--sm-chat-fg, #172033) !important;
+  background: color-mix(in srgb, var(--sm-chat-fg, #172033) 5%, var(--sm-chat-bg, #FFFFFF)) !important;
+  border: 1px solid color-mix(in srgb, var(--sm-chat-fg, #172033) 12%, transparent) !important;
   border-radius: 999px !important;
   box-shadow: none !important;
   font-size: 12px !important;
