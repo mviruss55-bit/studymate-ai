@@ -10361,6 +10361,36 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
 }
 .sm-ppt-visual-row-cycle span{border-radius:999px}
 .sm-ppt-visual-row-timeline span{border-bottom-width:3px}
+
+.sm-ppt-bar-chart{
+  position:absolute;left:6%;right:6%;bottom:11%;display:flex;flex-direction:column;
+  gap:clamp(3px,.55vw,6px);min-height:17%;max-height:30%;z-index:2;
+}
+.sm-ppt-slide-layout-split .sm-ppt-bar-chart{left:35.4%;right:5%;bottom:11%}
+.sm-ppt-bar-preview{
+  display:grid;grid-template-columns:minmax(54px,1.15fr) minmax(0,4fr) auto;
+  align-items:center;gap:clamp(4px,.65vw,8px);min-height:15px;
+}
+.sm-ppt-bar-label{
+  min-width:0;color:var(--ppt-text);font-size:clamp(7px,.95vw,11px);
+  font-weight:720;line-height:1.1;overflow-wrap:anywhere
+}
+.sm-ppt-bar-track{
+  height:clamp(5px,.8vw,9px);min-width:0;overflow:hidden;border-radius:999px;
+  background:color-mix(in srgb,var(--ppt-muted) 22%,transparent)
+}
+.sm-ppt-bar-track i{display:block;height:100%;border-radius:inherit;min-width:0}
+.sm-ppt-bar-value{font-size:clamp(7px,.9vw,10px);font-weight:820;color:var(--ppt-text);white-space:nowrap}
+@media(max-width:600px){
+  .sm-ppt-slide-canvas.has-visual ul{max-height:32%}
+  .sm-ppt-slide-layout-split.has-visual ul{max-height:31%;top:13.5%}
+  .sm-ppt-bar-chart{left:5%;right:5%;bottom:10%;gap:3px}
+  .sm-ppt-slide-layout-split .sm-ppt-bar-chart{left:35.4%;right:5%;bottom:10%}
+  .sm-ppt-bar-preview{grid-template-columns:minmax(42px,1.1fr) minmax(0,4fr) auto;gap:4px;min-height:12px}
+  .sm-ppt-bar-label,.sm-ppt-bar-value{font-size:7px}
+  .sm-ppt-bar-track{height:5px}
+}
+
 @media(max-width:600px){
   .sm-ppt-slide-canvas.has-visual ul{max-height:34%}
   .sm-ppt-slide-layout-split.has-visual ul{max-height:34%;top:13.5%}
