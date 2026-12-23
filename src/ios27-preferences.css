@@ -2,13 +2,13 @@
    STUDYMATE AI — GLOBAL CHAT + TOP-BAR PREFERENCES
    ============================================================ */
 
-/* Master Notes is a full-screen reader at z-index 9998.
-   Keep one global launcher above that reader and all course pages.
-   The opened chat sheet remains above the launcher. */
-.app .global-ai-chat-bubble {
+/* The launcher is in the app-wide body portal, not inside the page shell. */
+.global-ai-chat-bubble {
+  position: fixed !important;
   z-index: 2147483646 !important;
+  pointer-events: auto !important;
 }
-.app .global-ai-chat-bubble[aria-expanded="true"] {
+.global-ai-chat-bubble[aria-expanded="true"] {
   opacity: 0 !important;
   pointer-events: none !important;
 }
@@ -241,10 +241,15 @@ html[data-studymate-theme="dark"] .app .preferences-switch-row input[type="check
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* The global AI launcher remains available over the full-screen Master Notes reader. */
-html.studymate-master-notes-open .global-ai-chat-bubble {
+/* Master Notes uses z-index 2147483000. Pin the global orb above it and
+   override saved inline drag coordinates so iPhone Safari cannot strand it. */
+html.studymate-master-notes-open .global-ai-chat-bubble[aria-expanded="false"] {
   display: grid !important;
   position: fixed !important;
+  left: auto !important;
+  top: auto !important;
+  right: max(16px, env(safe-area-inset-right, 16px)) !important;
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;

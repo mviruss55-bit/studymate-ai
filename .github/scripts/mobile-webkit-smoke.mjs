@@ -213,28 +213,52 @@ try {
     if (contentWidth > 390 || contentWidth < 300) throw new Error(theme + ': main content width is outside the iPhone viewport.');
 
     const chatLauncher = page.locator('[data-global-ai-launcher="true"].global-ai-chat-bubble');
-    if (await chatLauncher.count() !== 1) throw new Error(theme + ': exactly one app-shell AI launcher must be mounted.');
-    if (await chatLauncher.count()) {
-      await page.evaluate(() => document.documentElement.classList.add('studymate-master-notes-open'));
-      const launcherLayer = await chatLauncher.evaluate(el => ({
-        position: getComputedStyle(el).position,
-        zIndex: Number.parseInt(getComputedStyle(el).zIndex, 10),
-        display: getComputedStyle(el).display,
-        visibility: getComputedStyle(el).visibility,
-        pointerEvents: getComputedStyle(el).pointerEvents,
-      }));
-      const launcherBox = await chatLauncher.boundingBox();
-      const hitTest = launcherBox ? await page.evaluate(({ x, y }) => {
-        const top = document.elementFromPoint(x, y);
-        return Boolean(top && (top.closest('[data-global-ai-launcher="true"]') || top.closest('.global-ai-chat-bubble')));
-      }, { x: launcherBox.x + launcherBox.width / 2, y: launcherBox.y + launcherBox.height / 2 }) : false;
-      if (launcherLayer.position !== 'fixed' || launcherLayer.zIndex <= 9998
-        || launcherLayer.display === 'none' || launcherLayer.visibility === 'hidden'
-        || launcherLayer.pointerEvents === 'none' || !launcherBox || !hitTest) {
-        throw new Error(theme + ': global AI launcher must be visibly rendered, hit-testable and above Master Notes: ' + JSON.stringify({ launcherLayer, launcherBox, hitTest }));
-      }
-      await page.evaluate(() => document.documentElement.classList.remove('studymate-master-notes-open'));
-      await chatLauncher.click({ force: true });
+    if (await chatLauncher.count() !== 1) throw new Error(theme + ': exactly one app-wide AI launcher must be mounted.');
+    await chatLauncher.waitFor({ state: 'visible', timeout: 5000 });
+    const homeBox = await chatLauncher.boundingBox();
+    if (!homeBox || homeBox.x < 0 || homeBox.y < 0 || homeBox.x + homeBox.width > 390 || homeBox.y + homeBox.height > 844) {
+      throw new Error(theme + ': global AI launcher is off-screen on Home: ' + JSON.stringify(homeBox));
+    }
+
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-master-notes-open');
+      const reader = document.createElement('div');
+      reader.id = 'ci-master-notes-reader';
+      reader.className = 'master-notes-window is-expanded';
+      reader.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:auto;background:rgba(0,0,0,.2)';
+      document.body.appendChild(reader);
+    });
+    const launcherState = await chatLauncher.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        position: style.position,
+        zIndex: Number.parseInt(style.zIndex, 10),
+        display: style.display,
+        visibility: style.visibility,
+        opacity: Number.parseFloat(style.opacity),
+        pointerEvents: style.pointerEvents,
+        right: Math.round(innerWidth - rect.right),
+        bottom: Math.round(innerHeight - rect.bottom),
+        width: rect.width,
+        height: rect.height,
+        receivesPointer: hit === el || el.contains(hit),
+      };
+    });
+    if (launcherState.position !== 'fixed' || launcherState.zIndex <= 2147483000
+      || launcherState.display === 'none' || launcherState.visibility === 'hidden'
+      || launcherState.opacity < 0.95 || launcherState.pointerEvents === 'none'
+      || launcherState.width < 44 || launcherState.height < 44
+      || launcherState.right > 24 || launcherState.bottom < 90 || launcherState.bottom > 150
+      || !launcherState.receivesPointer) {
+      throw new Error(theme + ': global AI launcher must be docked, visible and tappable above the real Master Notes z-index: ' + JSON.stringify(launcherState));
+    }
+    await page.evaluate(() => {
+      document.getElementById('ci-master-notes-reader')?.remove();
+      document.documentElement.classList.remove('studymate-master-notes-open');
+    });
+    await chatLauncher.click({ force: true });
       await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
       const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
       const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);

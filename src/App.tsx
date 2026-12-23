@@ -1670,9 +1670,11 @@ export default function App() {
       const safeBottom = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 34 : 0;
       const bubbleSize = mobile ? 54 : 62;
       const bottomReserve = mobile ? 91 + safeBottom : 18;
+      const visibleWidth = window.visualViewport?.width ?? window.innerWidth;
+      const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
       return {
-        x: Math.max(8, Math.min(window.innerWidth - bubbleSize - 8, saved.x)),
-        y: Math.max(8, window.innerHeight - bubbleSize - bottomReserve)
+        x: Math.max(8, Math.min(visibleWidth - bubbleSize - 8, saved.x)),
+        y: Math.max(8, Math.min(visibleHeight - bubbleSize - bottomReserve, saved.y))
       };
     } catch { return null; }
   });
@@ -1848,14 +1850,16 @@ export default function App() {
   useEffect(() => {
     const clampBubble = () => {
       if (!aiBubblePosition) return;
-      const width = aiChatBubbleRef.current?.offsetWidth || 50;
-      const height = aiChatBubbleRef.current?.offsetHeight || 50;
+      const width = aiChatBubbleRef.current?.offsetWidth || 58;
+      const height = aiChatBubbleRef.current?.offsetHeight || 58;
+      const visibleWidth = window.visualViewport?.width ?? window.innerWidth;
+      const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
       const mobile = window.matchMedia('(max-width: 700px)').matches;
       const safeBottom = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 34 : 0;
       const bottomReserve = mobile ? 91 + safeBottom : 18;
       setAiBubblePosition(current => current ? ({
-        x: Math.max(8, Math.min(window.innerWidth - width - 8, current.x)),
-        y: Math.max(8, window.innerHeight - height - bottomReserve)
+        x: Math.max(8, Math.min(visibleWidth - width - 8, current.x)),
+        y: Math.max(8, Math.min(visibleHeight - height - bottomReserve, current.y))
       }) : null);
     };
     window.addEventListener('resize', clampBubble);
@@ -5926,7 +5930,7 @@ export default function App() {
                   ref={aiChatBubbleRef}
                   type="button"
                   data-global-ai-launcher="true"
-                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}${aiChatLoading ? ' is-thinking' : ''}`}
+                  className={`global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}${aiChatLoading ? ' is-thinking' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
                   whileHover={{ scale: 1.045, y: -2 }}
                   whileTap={{ scale: aiBubbleDragging ? 0.985 : 0.925, y: 0 }}
