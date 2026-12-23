@@ -12,11 +12,21 @@
         try {
           const mode = localStorage.getItem('studymate-theme') === 'dark' ? 'dark' : 'light';
           const root = document.documentElement;
+          const themeColor = mode === 'dark' ? '#080A0F' : '#F2F4F8';
           root.dataset.theme = mode;
           root.dataset.studymateTheme = mode;
           root.classList.toggle('dark', mode === 'dark');
+          root.style.backgroundColor = themeColor;
+          root.style.colorScheme = mode;
           const themeMeta = document.querySelector('meta[name="theme-color"]');
-          if (themeMeta) themeMeta.content = mode === 'dark' ? '#080A0F' : '#F2F4F8';
+          if (themeMeta) themeMeta.content = themeColor;
+          let statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+          if (!statusMeta) {
+            statusMeta = document.createElement('meta');
+            statusMeta.name = 'apple-mobile-web-app-status-bar-style';
+            document.head.appendChild(statusMeta);
+          }
+          statusMeta.content = mode === 'dark' ? 'black' : 'default';
         } catch {
           // Keep the default light appearance if browser storage is unavailable.
         }

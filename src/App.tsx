@@ -875,13 +875,23 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
   document.body.dataset.studymateTheme = mode;
   // Keep the iPhone/iPad browser chrome and status-bar area in sync with the selected theme.
   const themeColor = mode === 'dark' ? '#080A0F' : '#F2F4F8';
-  let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!themeMeta) {
-    themeMeta = document.createElement('meta');
-    themeMeta.name = 'theme-color';
-    document.head.appendChild(themeMeta);
-  }
-  themeMeta.content = themeColor;
+  root.style.backgroundColor = themeColor;
+  document.body.style.backgroundColor = themeColor;
+  const appRoot = document.getElementById('root');
+  if (appRoot) appRoot.style.backgroundColor = themeColor;
+
+  // Keep Safari/PWA top chrome and the iOS safe-area canvas in the same theme.
+  const setMeta = (name: string, content: string) => {
+    let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = name;
+      document.head.appendChild(meta);
+    }
+    meta.content = content;
+  };
+  setMeta('theme-color', themeColor);
+  setMeta('apple-mobile-web-app-status-bar-style', mode === 'dark' ? 'black' : 'default');
   try {
     window.localStorage.setItem('studymate-theme', mode);
   } catch {
@@ -903,7 +913,6 @@ export default function App() {
     // A saved user choice of dark mode is still respected above.
     return false;
   });
-  const [dockCollapsed, setDockCollapsed] = useState(false);
 
   // Watch portal and page content so dynamically rendered controls get the same hold physics.
   useEffect(() => {
@@ -923,62 +932,6 @@ export default function App() {
       observer.disconnect();
       bindings.forEach(dispose => dispose());
       bindings.clear();
-    };
-  }, []);
-
-  // Instagram-style dock response. Listen at document capture as well as
-  // window and .main: on iOS the page may scroll a nested element, and a
-  // listener attached only to .main silently misses that gesture.
-  useEffect(() => {
-    const scroller = document.querySelector<HTMLElement>('.main');
-    let lastY = 0;
-    let anchorY = 0;
-    let direction = 0;
-    let frame = 0;
-    let pendingY = 0;
-
-    const readWindowY = () => Math.max(
-      window.scrollY || 0,
-      document.documentElement.scrollTop || 0,
-      document.body?.scrollTop || 0,
-      scroller?.scrollTop || 0
-    );
-    const onScroll = (event: Event) => {
-      const target = event.target;
-      const targetY = target instanceof HTMLElement && target !== document.documentElement && target !== document.body
-        ? target.scrollTop
-        : readWindowY();
-      pendingY = Math.max(0, targetY, readWindowY());
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const y = pendingY;
-        const diff = y - lastY;
-        if (y <= 10) {
-          direction = 0;
-          anchorY = y;
-          setDockCollapsed(false);
-        } else if (diff > 0.35) {
-          if (direction !== 1) { direction = 1; anchorY = y; }
-          if (y - anchorY >= 8) setDockCollapsed(true);
-        } else if (diff < -0.35) {
-          if (direction !== -1) { direction = -1; anchorY = y; }
-          if (anchorY - y >= 7) setDockCollapsed(false);
-        }
-        lastY = y;
-      });
-    };
-
-    lastY = readWindowY();
-    pendingY = lastY;
-    window.addEventListener('scroll', onScroll, { passive: true });
-    if (scroller) scroller.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (scroller) scroller.removeEventListener('scroll', onScroll);
-      document.removeEventListener('scroll', onScroll, true);
-      if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -5491,6 +5444,15 @@ export default function App() {
                     {visibleCourses.map(course => <option key={course.id} value={course.id}>{course.title} · {course.course_code || 'Course'}</option>)}
                   </select>
                 </label>
+                                <AcademicTools
+                                  courses={visibleCourses}
+                                  materials={libraryMaterials.filter((item: any) => visibleCourseIds.has(item.course_id))}
+                                  assignments={visibleAssignments}
+                                  clientId={aiChatMemoryClientId}
+                                  selectedCourseId={selectedStudyCourseId}
+                                  onOpenSource={openLibraryFile}
+                                />
+
                 {selectedStudyCourse && !studyRoomLoading && (
                   <>
                   <section className="study-personalization authcard glass-hover">
@@ -5556,14 +5518,6 @@ export default function App() {
                 {!studyRoomLoading && !studyRoomError && !selectedStudyNotes && (
                   <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>Upload lecture notes or slides for this course. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.</p><button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button></div>
                 )}
-                <AcademicTools
-                  courses={visibleCourses}
-                  materials={libraryMaterials.filter((item: any) => visibleCourseIds.has(item.course_id))}
-                  assignments={visibleAssignments}
-                  clientId={aiChatMemoryClientId}
-                  selectedCourseId={selectedStudyCourseId}
-                  onOpenSource={openLibraryFile}
-                />
               </section>
             )}
 
@@ -5572,7 +5526,7 @@ export default function App() {
                 <div className="lg-dock-wrap">
                   
                   <nav
-                  className={`mobile-nav liquid-nav lg-dock lg-surface${dockCollapsed ? ' is-shrunk' : ''}`}
+                  className="mobile-nav liquid-nav lg-dock lg-surface"
                   aria-label="Main navigation"
                   data-glass-version="3"
                   onPointerMove={event => {
@@ -5592,7 +5546,7 @@ export default function App() {
                       : item.name === 'Lecture Library'
                       ? 'Library'
                       : item.name === 'Study Room'
-                      ? 'Study'
+                      ? 'AI Tools'
                       : item.name;
                     return (
                       <motion.button
@@ -5681,7 +5635,8 @@ export default function App() {
                   <span className="sm-ai-launcher-core" aria-hidden="true">
                     <span className="sm-ai-launcher-glint" />
                     <span className="sm-ai-launcher-orbit" />
-                    <MessageCircle size={25} strokeWidth={1.9} />
+                    <MessageCircle size={19} strokeWidth={2.05} />
+                    <span className="sm-ai-orb-spark" aria-hidden="true">✦</span>
                   </span>
                 </motion.button>
 <AnimatePresence initial={false}>
