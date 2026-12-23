@@ -5027,12 +5027,12 @@ export default function App() {
                           type="button"
                           className="master-notes-ai-action pdf-action"
                           onClick={() => void downloadMasterNotesPdf()}
-                          disabled={!masterNotes?.body?.sections?.length || masterNotesPdfStatus !== 'ready'}
+                          disabled={!masterNotes?.body?.sections?.length || masterNotesPdfStatus === 'loading' || masterNotesPdfStatus === 'idle'}
                           aria-busy={masterNotesPdfStatus === 'loading'}
                           title="Prepare and save all Master Notes chapters as a PDF"
                         >
                           {masterNotesPdfStatus === 'loading' ? <RefreshCw size={15} className="spin" /> : <Download size={15} />}
-                          {masterNotesPdfStatus === 'loading' ? 'Preparing PDF…' : masterNotesPdfStatus === 'error' ? 'PDF unavailable' : 'Download PDF'}
+                          {masterNotesPdfStatus === 'loading' ? 'Preparing PDF…' : masterNotesPdfStatus === 'error' ? 'Retry PDF' : 'Download PDF'}
                         </button>
                         <button type="button" className="master-notes-ai-action primary" onClick={() => askAiAboutMasterNotes()} title="Open StudyMate AI with this course's Master Notes context">
                           <MessageCircle size={15} /> Study with AI
