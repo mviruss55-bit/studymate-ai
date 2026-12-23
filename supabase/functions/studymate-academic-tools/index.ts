@@ -94,3 +94,87 @@ Deno.serve(async (req:Request)=>{
     }
     throw new Error(failure);
   }
+
+  try {
+    if(action==="lecture_question"){
+      const course=await getCourse(str(body?.courseId,80)),question=str(body?.question,1800);
+      if(!course)return json({error:"Choose an available course first."},404);
+      if(!question)return json({error:"Write or dictate a question first."},400);
+      const context=makeContext(await retrieve(course,question,28));
+      if(!context.text)return json({answer:"I could not find relevant lecturer material in this course's indexed library. Upload the relevant notes or slides, then ask again.",sources:[]});
+      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\nQUESTION: "+question
+        +"\nLECTURER MATERIAL WITH SOURCE IDS:\n"+context.text
+        +"\nAnswer accurately using the lecturer sources as the primary authority. Explain step by step. If evidence is missing, say so rather than guessing. Use only source IDs supplied. Do not invent slide or page numbers. Return JSON {\\\"answer\\\":\\\"...\\\",\\\"keyTakeaways\\\":[\\\"...\\\"],\\\"sourceRefs\\\":[\\\"S1\\\"]}.";
+      const result=await generate(prompt,2200);
+      const allowed=new Set(context.sources.map((s:any)=>s.sourceRef));
+      const refs=Array.isArray(result.data?.sourceRefs)?result.data.sourceRefs.filter((v:string)=>allowed.has(v)):[];
+      return json({answer:str(result.data?.answer,12000)||"I could not create a grounded answer from these sources.",
+        keyTakeaways:Array.isArray(result.data?.keyTakeaways)?result.data.keyTakeaways.slice(0,8):[],
+        sources:refs.map((ref:string)=>context.sources.find((s:any)=>s.sourceRef===ref)).filter(Boolean),model:result.model});
+    }
+
+    if(action==="generate_quiz"){
+      const course=await getCourse(str(body?.courseId,80));
+      if(!course)return json({error:"Choose an available course first."},404);
+      const weak=Array.isArray(body?.weakTopics)?body.weakTopics.slice(0,8).map((v:unknown)=>str(v,100)).filter(Boolean):[];
+      const count=Math.min(12,Math.max(5,Number(body?.questionCount)||10));
+      const query=(weak.join(" ")+" "+course.title+" lecture concepts definitions applications").trim();
+      const context=makeContext(await retrieve(course,query,36));
+      if(!context.text)return json({error:"There is not enough indexed lecture content to build a quiz. Upload lecturer notes or slides first."},404);
+      const prompt="COURSE: "+course.title+"\nPRIORITISE WEAK TOPICS: "+(weak.join(", ")||"None recorded")
+        +"\nCreate "+count+" mixed multiple_choice, true_false and short_answer questions using ONLY this lecturer material:\n"+context.text
+        +"\nEach MCQ has four options and one exact correct option. True/false options are True and False. Short answer has a concise model answer. Give a clear explanation, topic and sourceRefs from supplied IDs only. Never use assignment briefs or invent facts. Return JSON with questions array; each item has type, question, options, correctAnswer, explanation, topic, sourceRefs.";
+      const result=await generate(prompt,5000),allowed=new Set(context.sources.map((s:any)=>s.sourceRef));
+      const questions=(Array.isArray(result.data?.questions)?result.data.questions:[]).slice(0,count).map((q:any)=>{
+        const type=["multiple_choice","true_false","short_answer"].includes(q?.type)?q.type:"short_answer";
+        return {type,question:str(q?.question,600),options:type==="true_false"?["True","False"]:(Array.isArray(q?.options)?q.options.slice(0,4).map((v:unknown)=>str(v,180)):[]),
+          correctAnswer:str(q?.correctAnswer,500),explanation:str(q?.explanation,1000),topic:str(q?.topic,100),
+          sourceIds:Array.isArray(q?.sourceRefs)?q.sourceRefs.filter((v:string)=>allowed.has(v)).slice(0,3):[]};
+      }).filter((q:any)=>q.question&&q.correctAnswer&&(q.type==="short_answer"||q.options.length>=2));
+      if(questions.length<4)return json({error:"The source text did not produce enough reliable questions. Try a broader topic or upload more notes."},422);
+      return json({questions,model:result.model,sourceCount:context.sources.length});
+    }
+
+    if(action==="review_writing"){
+      const course=await getCourse(str(body?.courseId,80)),draft=str(body?.draft,24000);
+      if(!course)return json({error:"Choose an available course first."},404);
+      if(draft.split(/\\s+/).filter(Boolean).length<30)return json({error:"Add at least 30 words of your own draft before requesting a review."},400);
+      const type=str(body?.writingType||"academic writing",80),brief=str(body?.assignmentBrief,6000),rubric=str(body?.rubric,6000);
+      const context=makeContext(await retrieve(course,"APA 7 academic writing "+type+" structure citation reference list "+brief.slice(0,350),24));
+      const prompt="COURSE: "+course.title+"\nWRITING TYPE: "+type+"\nASSIGNMENT BRIEF:\n"+(brief||"Not supplied")
+        +"\nRUBRIC:\n"+(rubric||"Not supplied")+"\nLECTURER WRITING MATERIAL:\n"+(context.text||"No lecturer writing guide found.")
+        +"\nSTUDENT'S OWN DRAFT:\n"+draft
+        +"\nReview the draft; do not write a full assignment from scratch. Check structure, clarity, academic style, visible APA 7 formatting and supplied rubric. Check only citations and references actually supplied. Never invent authors, dates, DOI, URLs, page numbers or sources. A text review cannot verify a source exists. Flag missing or unmatched citation details. Return JSON with overview, arrays strengths, priorityRevisions, structureChecks, apaIssues, rubricChecks, citationWarnings, sampleRewrite, wordCountEstimate and wordLimitNote.";
+      const result=await generate(prompt,3800),v=result.data||{};
+      const list=(key:string,max:number)=>Array.isArray(v[key])?v[key].slice(0,max).map((x:unknown)=>str(x,500)):[];
+      return json({review:{overview:str(v.overview,1600),strengths:list("strengths",8),priorityRevisions:list("priorityRevisions",12),
+        structureChecks:list("structureChecks",10),apaIssues:list("apaIssues",12),rubricChecks:list("rubricChecks",12),
+        citationWarnings:list("citationWarnings",12),sampleRewrite:str(v.sampleRewrite,1800),
+        wordCountEstimate:Number.isFinite(Number(v.wordCountEstimate))?Number(v.wordCountEstimate):null,
+        wordLimitNote:str(v.wordLimitNote,500)},model:result.model});
+    }
+
+    if(action==="search_lectures"){
+      const query=str(body?.query,240);
+      if(query.length<2)return json({error:"Enter at least two characters to search."},400);
+      const ids=Array.isArray(body?.courseIds)?Array.from(new Set(body.courseIds.slice(0,20).map((v:unknown)=>str(v,80)).filter((v:string)=>uuid.test(v)))):[];
+      const groups=await Promise.all(ids.map(async(id:string)=>{
+        try{
+          const course=await getCourse(id);if(!course)return [];
+          const rows=await retrieve(course,query,12);
+          return rows.map((row:any)=>({id:row.source_material_id,courseId:course.id,courseTitle:course.title,courseCode:course.course_code,
+            sourceTitle:str(row.source_title,160),materialType:str(row.material_type,80),weekLabel:row.week_label||null,
+            chunkIndex:Number(row.chunk_index)||0,chunkCount:Number(row.chunk_count)||1,excerpt:str(row.content,1400),relevance:Number(row.relevance)||0}));
+        }catch(error){console.warn("[academic-tools] Search skipped a course",{message:error instanceof Error?error.message.slice(0,120):"unknown"});return [];}
+      }));
+      const unique=new Map<string,any>();
+      groups.flat().forEach(item=>{const key=item.courseId+":"+item.id+":"+item.chunkIndex;if(!unique.has(key))unique.set(key,item);});
+      return json({results:[...unique.values()].sort((a,b)=>b.relevance-a.relevance).slice(0,40)});
+    }
+    return json({error:"Unsupported academic tools action."},400);
+  }catch(error){
+    const message=error instanceof Error?error.message:"StudyMate could not complete this request.";
+    console.error("[academic-tools] Request failed",{action,message:message.slice(0,240)});
+    return json({error:message.slice(0,500)},502);
+  }
+});
