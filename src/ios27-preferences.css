@@ -811,17 +811,50 @@ html[data-studymate-motion="reduced"] .mobile-nav.liquid-nav.lg-dock * {
 
 /* Higher-specificity preference overrides must win over theme-specific
    chat-header materials declared by the base stylesheet. */
-html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
-html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+/* Portal surfaces are outside #root/.app; keep all of them readable when
+   the student's Reduce transparency preference is enabled. */
+html[data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
+html[data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
 html[data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
 html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
 html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
   background: #F7F9FC !important;
 }
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
 html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
 html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
   background: #080A0E !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .global-ai-chat-bubble,
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+  .mobile-nav.liquid-nav.lg-dock {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #F7F9FC !important;
+  }
+  html[data-studymate-theme="dark"] .global-ai-chat-bubble,
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+  html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock {
+    background: #080A0E !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .global-ai-chat-bubble,
+  body .floating-ai-chat.sm-chat-sheet *,
+  body .mobile-nav.liquid-nav.lg-dock * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
