@@ -39,7 +39,7 @@ jobs:
           import fs from 'node:fs';
           const assetsDir = 'dist/assets';
           const files = fs.readdirSync(assetsDir);
-          const pptxChunk = files.find(name => /^pptxgen.*\\.js$/i.test(name));
+          const pptxChunk = files.find(name => /^pptxgen.*\.js$/i.test(name));
           if (!pptxChunk || fs.statSync(assetsDir + '/' + pptxChunk).size < 10000) {
             throw new Error('The production build is missing the PptxGenJS browser module chunk.');
           }
