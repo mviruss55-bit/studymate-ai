@@ -1,6 +1,7 @@
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { animate as animateMotion } from 'motion';
 import { useStaggeredEntrance, MOTION_TRANSITIONS } from './animations/motion-system';
 import { createPortal } from 'react-dom';
 import {
@@ -1661,7 +1662,32 @@ export default function App() {
       if (!drag || drag.pointerId !== event.pointerId) return;
       suppressAiBubbleClick.current = drag.moved;
       aiBubbleDrag.current = null;
-      if (drag.moved) setAiBubblePosition({ x: drag.currentX, y: drag.currentY });
+      if (drag.moved) {
+        const bubble = aiChatBubbleRef.current;
+        const bubbleWidth = bubble?.offsetWidth || 66;
+        const bubbleHeight = bubble?.offsetHeight || 66;
+        const edgeInset = window.matchMedia('(max-width: 700px)').matches ? 14 : 18;
+        const targetX = drag.currentX + bubbleWidth / 2 < window.innerWidth / 2
+          ? edgeInset
+          : Math.max(edgeInset, window.innerWidth - bubbleWidth - edgeInset);
+        const targetY = Math.max(edgeInset, Math.min(window.innerHeight - bubbleHeight - edgeInset, drag.currentY));
+
+        // Persist the resting position, then spring from the exact release point
+        // to the nearest edge. The drag itself stays direct and latency-free.
+        setAiBubblePosition({ x: targetX, y: targetY });
+        if (bubble) {
+          window.requestAnimationFrame(() => {
+            if (!bubble.isConnected) return;
+            bubble.style.left = drag.currentX + 'px';
+            bubble.style.top = drag.currentY + 'px';
+            void animateMotion(
+              bubble,
+              { left: targetX + 'px', top: targetY + 'px' },
+              { type: 'spring', stiffness: 460, damping: 38, mass: 0.72 },
+            ).finished.catch(() => undefined);
+          });
+        }
+      }
       setAiBubbleDragging(false);
     };
     window.addEventListener('pointermove', move);
@@ -5440,11 +5466,14 @@ export default function App() {
                   ))}
                   </nav>
                 </div>
-                <button
+                <motion.button
                   ref={aiChatBubbleRef}
                   type="button"
-                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface lg-pressable${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}`}
+                  className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}${aiChatLoading ? ' is-thinking' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
+                  whileHover={{ scale: 1.045, y: -2 }}
+                  whileTap={{ scale: aiBubbleDragging ? 0.985 : 0.925, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 440, damping: 30, mass: 0.62 }}
                   onPointerDown={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
                   try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Window listeners remain as fallback. */ }
@@ -5474,12 +5503,18 @@ export default function App() {
                   setAiChatBubbleOpen(open => !open);
                   }}
                   aria-expanded={aiChatBubbleOpen}
+                  aria-busy={aiChatLoading}
                   aria-controls="studymate-floating-chat"
                   aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
                   title="Drag to move · tap to chat"
                   >
-                  <span className="sm-ai-launcher-core" aria-hidden="true"><MessageCircle size={25} strokeWidth={1.9} /></span>
-                </button>
+                  <span className="sm-ai-launcher-halo" aria-hidden="true" />
+                  <span className="sm-ai-launcher-core" aria-hidden="true">
+                    <span className="sm-ai-launcher-glint" />
+                    <span className="sm-ai-launcher-orbit" />
+                    <MessageCircle size={25} strokeWidth={1.9} />
+                  </span>
+                </motion.button>
 <AnimatePresence initial={false}>
             {aiChatBubbleOpen && (
               <>
