@@ -1,0 +1,431 @@
+/* StudyMate AI — final responsive fitting layer.
+   Loaded after the legacy stylesheets so mobile layout rules have one clear owner. */
+
+/* Prevent flex/grid children from forcing the page wider than the viewport. */
+.app .main,
+.app .content,
+.app .page-motion,
+.app .content > *,
+.app .study-room,
+.app .academic-tools {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.app .content {
+  width: 100%;
+}
+
+/* The global header rule is for the app toolbar, not the Learning Tools card. */
+.app .academic-tools > .at-header {
+  position: static !important;
+  inset: auto !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 0 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.app .academic-tools > .at-header > .at-header-copy {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+.app .academic-tools .at-header h2 {
+  margin: 6px 0 8px !important;
+  line-height: 1.16 !important;
+  overflow-wrap: break-word !important;
+}
+.app .academic-tools .at-header p {
+  margin: 0 !important;
+  line-height: 1.5 !important;
+  overflow-wrap: break-word !important;
+}
+.app .academic-tools .at-header-mark {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+}
+
+/* Course selectors always stack their label above the full-width control. */
+.app .academic-tools .at-course-picker {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 0 14px !important;
+}
+.app .academic-tools .at-course-picker select,
+.app .study-room-course-label select,
+.app .assignment-help-course-select {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the home cards and coursework rows inside the readable content width. */
+.app .home-deadline-reminders,
+.app .assignment-help-hub,
+.app .assignment-help-current,
+.app .assignment-help-ai,
+.app .assignment-help-tools,
+.app .assignment-help-item,
+.app .assignment-help-item-copy {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.app .assignment-help-heading > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.app .assignment-help-heading h2,
+.app .assignment-help-heading p {
+  overflow-wrap: break-word;
+}
+.app .assignment-help-item-copy strong,
+.app .assignment-help-item-copy small {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.app .assignment-help-item-status {
+  flex: 0 0 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Fixed navigation must not cover the end of the scrollable page. */
+@media (max-width: 700px) {
+  .app .main {
+    min-width: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .app .content {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 18px 15px calc(164px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .app .page-motion,
+  .app .content > * {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app .study-room {
+    display: grid;
+    gap: 15px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .app .study-room-intro {
+    align-items: flex-start !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    padding: 15px !important;
+  }
+  .app .study-room-intro > div:last-child {
+    flex: 1 1 auto;
+    min-width: 0 !important;
+  }
+  .app .study-room-intro h2 {
+    line-height: 1.25 !important;
+  }
+  .app .study-room-intro p {
+    line-height: 1.55 !important;
+    overflow-wrap: break-word;
+  }
+
+  .app .academic-tools {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 16px 0 24px !important;
+    padding: 16px !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+  }
+  .app .academic-tools > .at-header {
+    height: auto !important;
+    min-height: 0 !important;
+    align-items: flex-start !important;
+    margin: 0 0 17px !important;
+    padding: 0 !important;
+  }
+  .app .academic-tools .at-header h2 {
+    font-size: clamp(20px, 5.4vw, 24px) !important;
+    line-height: 1.16 !important;
+  }
+  .app .academic-tools .at-header p {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+  }
+  .app .academic-tools .at-course-picker {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+    margin: 0 0 14px !important;
+    line-height: 1.35 !important;
+  }
+  .app .academic-tools .at-course-picker select {
+    min-height: 44px !important;
+    padding: 10px 12px !important;
+  }
+
+  /* Every academic tool is visible; no half-cut tab at the screen edge. */
+  .app .academic-tools .at-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 5px !important;
+    padding: 0 0 10px !important;
+    overflow: visible !important;
+  }
+  .app .academic-tools .at-tabs button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 50px !important;
+    padding: 9px 10px !important;
+    border-radius: 14px !important;
+    white-space: normal !important;
+    text-align: left !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+  .app .academic-tools .at-tabs button > svg {
+    flex: 0 0 17px !important;
+    width: 17px !important;
+    height: 17px !important;
+  }
+  .app .academic-tools .at-tabs button > span:not(.at-tab-indicator) {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    text-align: left !important;
+  }
+
+  .app .assignment-help-hub {
+    margin: 18px 0 24px !important;
+    padding: 16px !important;
+    border-radius: 21px !important;
+  }
+  .app .assignment-help-heading {
+    align-items: flex-start !important;
+    gap: 10px !important;
+    margin-bottom: 16px !important;
+  }
+  .app .assignment-help-heading h2 {
+    font-size: clamp(20px, 5.2vw, 24px) !important;
+    line-height: 1.18 !important;
+  }
+  .app .assignment-help-heading-icon {
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .app .assignment-help-tools {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .app .assignment-help-tool {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 68px !important;
+    padding: 10px !important;
+  }
+  .app .assignment-help-tool > span:nth-child(2) {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .app .assignment-help-tool strong,
+  .app .assignment-help-tool small {
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
+  }
+  .app .assignment-help-current-heading {
+    align-items: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 7px 10px !important;
+  }
+  .app .assignment-help-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: start !important;
+    gap: 8px !important;
+    padding: 12px 0 !important;
+  }
+  .app .assignment-help-item-copy {
+    display: grid !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+  .app .assignment-help-item-copy strong {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+  .app .assignment-help-item-status {
+    max-width: 100px !important;
+    justify-self: end !important;
+    padding: 5px 7px !important;
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+    text-align: center !important;
+  }
+  .app .assignment-help-ai {
+    align-items: stretch !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .app .assignment-help-ai > button {
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+
+  .app .home-deadline-reminders .reminders-category-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .app .home-deadline-reminders .reminders-category-button:nth-child(3) {
+    grid-column: 1 / -1 !important;
+  }
+
+  .app .lg-dock-wrap {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1300 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+    pointer-events: none !important;
+  }
+  .app .mobile-nav.liquid-nav.lg-dock {
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    min-width: 0 !important;
+    min-height: 70px !important;
+    height: 70px !important;
+    margin: 0 auto !important;
+    padding: 5px !important;
+  }
+  .app .mobile-nav.liquid-nav.lg-dock .lg-dock-tab {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    padding: 4px 1px !important;
+    gap: 3px !important;
+  }
+  .app .mobile-nav.liquid-nav.lg-dock .lg-dock-label {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 12px !important;
+    min-height: 12px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    font-size: clamp(8px, 2.3vw, 9.5px) !important;
+    line-height: 12px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    text-overflow: clip !important;
+  }
+  .app .mobile-nav.liquid-nav.lg-dock.is-shrunk {
+    min-height: 70px !important;
+    height: 70px !important;
+    padding: 5px !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .app .global-ai-chat-bubble,
+  .app .lg-ai-fab {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    right: max(14px, env(safe-area-inset-right, 14px)) !important;
+    bottom: calc(91px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1350 !important;
+  }
+}
+
+/* Narrow phones: use one column before text or touch targets become cramped. */
+@media (max-width: 360px) {
+  .app .content {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .app .academic-tools {
+    padding: 13px !important;
+  }
+  .app .academic-tools .at-tabs {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .app .assignment-help-tools {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .app .assignment-help-item {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .app .assignment-help-item-status {
+    justify-self: start !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Avoid animating layout dimensions on devices asking for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .app .academic-tools > .at-header,
+  .app .academic-tools .at-tabs,
+  .app .mobile-nav.liquid-nav.lg-dock,
+  .app .global-ai-chat-bubble {
+    animation: none !important;
+    transition: none !important;
+  }
+}
