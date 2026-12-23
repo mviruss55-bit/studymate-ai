@@ -79,6 +79,7 @@ jobs:
             ['PowerPoint file names are based on the first slide heading', app.includes('const firstSlideHeading = extension === \'pptx\'')],
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
+            ['AI presentation instructions use the native editable visual syntax', edge.includes('Visual: process | Assess needs') && edge.includes('Visual: timeline | Stage 1') && edge.includes('editable native PowerPoint shapes')],
             ['PowerPoint maker offers exactly fifteen named themes', (app.match(/\{ id:'/g) || []).length === 15 && app.includes('const AI_PPT_THEMES: AiPptTheme[]')],
             ['PowerPoint theme gallery allows selecting a design', app.includes('sm-ppt-theme-grid') && app.includes('setPptThemeId(theme.id)') && app.includes('aria-pressed={pptThemeId === theme.id}')],
             ['Selected PowerPoint theme changes the actual PPTX export palette and layout', app.includes('requestedThemeId: string = pptThemeId') && app.includes('selectedTheme = AI_PPT_THEMES.find') && app.includes('slide.background = { color: selectedTheme.background }') && app.includes('selectedTheme.style === \'split\'')],
@@ -110,6 +111,7 @@ jobs:
             '- Establish the learning objective',
             '1. Analyse training needs',
             '2. Design the intervention',
+            'Visual: process | Assess needs -> Set outcomes -> Deliver training -> Evaluate impact',
             'Speaker notes:',
             'Explain how the training needs analysis informs the framework.',
             'Slide 2: Implementation',
@@ -126,6 +128,9 @@ jobs:
           if (!slides[0].notes.join(' ').includes('training needs analysis') || !slides[1].notes.join(' ').includes('implementation and evaluation')) {
             throw new Error('Speaker notes were not preserved for every slide.');
           }
+          if (slides[0].visual?.type !== 'process' || slides[0].visual.items.length !== 4 || !slides[0].visual.items[0].includes('Assess needs')) {
+            throw new Error('The editable process diagram was not parsed from the visual line.');
+          }
           if (parsePowerPointSlides('A prose-only answer without explicit slide headings.').length !== 0) {
             throw new Error('Unstructured prose should not be exported as a fake slide deck.');
           }
@@ -134,7 +139,16 @@ jobs:
           for (const item of slides) {
             const slide = pptx.addSlide();
             slide.addText(item.title, { x: 0.7, y: 0.45, w: 12, h: 0.8 });
-            slide.addText(item.body.join('\n'), { x: 0.8, y: 1.5, w: 11.8, h: 4.8, bullet: { indent: 16 } });
+            slide.addText(item.body.join('\n'), { x: 0.8, y: 1.5, w: 11.8, h: 3.2, bullet: { indent: 16 } });
+            if (item.visual?.items?.length) {
+              const gap = 0.25;
+              const cardW = (11.2 - gap * (item.visual.items.length - 1)) / item.visual.items.length;
+              item.visual.items.forEach((label, index) => {
+                const x = 0.8 + index * (cardW + gap);
+                slide.addShape(pptx.ShapeType.rect, { x, y: 5.3, w: cardW, h: 0.9, line: { color: '2868B2', width: 1 }, fill: { color: 'FFFFFF' } });
+                slide.addText(label, { x: x + 0.05, y: 5.38, w: cardW - 0.1, h: 0.74, fontSize: 10, color: '263B55', align: 'center', valign: 'middle', fit: 'shrink' });
+              });
+            }
             slide.addNotes(item.notes.join('\n'));
           }
           const output = '/tmp/studymate-validated-deck.pptx';
@@ -147,8 +161,8 @@ jobs:
           }
           const slideXml = await zip.file('ppt/slides/slide1.xml').async('string');
           const noteXml = await zip.file('ppt/notesSlides/notesSlide1.xml').async('string');
-          if (!slideXml.includes('HRD Framework') || !noteXml.includes('training needs analysis')) {
-            throw new Error('PPTX archive is missing slide text or speaker-note text.');
+          if (!slideXml.includes('HRD Framework') || !slideXml.includes('Assess needs') || !slideXml.includes('Evaluate impact') || !noteXml.includes('training needs analysis')) {
+            throw new Error('PPTX archive is missing slide text, editable visual labels or speaker-note text.');
           }
           console.log('PowerPoint parser preserved numbered lists and notes; PPTX archive contains two slides and two notes pages.');
           NODE
