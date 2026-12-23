@@ -23,6 +23,9 @@
     "jspdf": "^4.2.1",
     "motion": "^15.0.3"
   },
+  "overrides": {
+    "image-size": "2.4.0"
+  },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
