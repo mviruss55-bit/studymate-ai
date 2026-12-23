@@ -4680,9 +4680,9 @@ export default function App() {
           <motion.div
             ref={pageMotionRef}
             className="page-motion"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={MOTION_TRANSITIONS.page}
+            initial={{ opacity: 0, y: 13, scale: 0.994, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+            transition={{ type: 'spring', stiffness: 310, damping: 31, mass: 0.78 }}
           >
             {refreshMessage && <p className="workspace-refresh-message" role="status">{refreshMessage}</p>}
 
@@ -5585,37 +5585,54 @@ export default function App() {
                   event.currentTarget.style.setProperty('--glass-y', '0%');
                   }}
                   >
-                  {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => (
-                  <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => navigate(item.name)}
-                  className={activeNavPage === item.name ? 'selected lg-dock-tab lg-pressable' : 'lg-dock-tab lg-pressable'}
-                  aria-selected={activeNavPage === item.name}
-                  aria-current={activeNavPage === item.name ? 'page' : undefined}
-                  aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
-                  title={item.name}
-                  >
-                  {activeNavPage === item.name && (
-                    <motion.span
-                      layoutId="studymate-mobile-nav-active"
-                      className="lg-dock-indicator"
-                      aria-hidden="true"
-                      transition={MOTION_TRANSITIONS.spring}
-                    />
-                  )}
-                  <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
-                  <small className="lg-dock-label">
-                  {item.name === 'My Courses'
-                  ? 'Courses'
-                  : item.name === 'Lecture Library'
-                  ? 'Library'
-                  : item.name === 'Study Room'
-                  ? 'Study'
-                  : item.name}
-                  </small>
-                  </button>
-                  ))}
+                  {mobileNav.filter(item => item.name !== 'Settings' || isManager).map(item => {
+                    const active = activeNavPage === item.name;
+                    const label = item.name === 'My Courses'
+                      ? 'Courses'
+                      : item.name === 'Lecture Library'
+                      ? 'Library'
+                      : item.name === 'Study Room'
+                      ? 'Study'
+                      : item.name;
+                    return (
+                      <motion.button
+                        key={item.name}
+                        type="button"
+                        onClick={() => navigate(item.name)}
+                        className={active ? 'selected lg-dock-tab lg-pressable' : 'lg-dock-tab lg-pressable'}
+                        aria-selected={active}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={label}
+                        title={item.name}
+                        whileTap={{ scale: 0.91 }}
+                        transition={MOTION_TRANSITIONS.tap}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="studymate-mobile-nav-active"
+                            className="lg-dock-indicator"
+                            aria-hidden="true"
+                            transition={{ type: 'spring', stiffness: 470, damping: 34, mass: 0.72 }}
+                          />
+                        )}
+                        <motion.span
+                          className="lg-dock-icon"
+                          animate={{ y: active ? -1.5 : 0, scale: active ? 1.08 : 1 }}
+                          transition={MOTION_TRANSITIONS.spring}
+                          aria-hidden="true"
+                        >
+                          <item.icon size={21} strokeWidth={active ? 2.25 : 1.8} />
+                        </motion.span>
+                        <motion.small
+                          className="lg-dock-label"
+                          animate={{ opacity: active ? 1 : 0.76, y: active ? 0 : 0 }}
+                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        >
+                          {label}
+                        </motion.small>
+                      </motion.button>
+                    );
+                  })}
                   </nav>
                 </div>
                 <motion.button
