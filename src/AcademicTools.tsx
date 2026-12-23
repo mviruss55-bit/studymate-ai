@@ -29,9 +29,10 @@ type QuizAttempt = {
   weakTopics: string[];
 };
 type StudySession = {
-  id: string; assignmentId: string; courseId: string; title: string;
+  id: string; assignmentId: string; itemType: 'assignment' | 'exam'; courseId: string; title: string;
   courseTitle: string; plannedDate: string; minutes: number;
 };
+type ExamDeadline = { id: string; courseId: string; title: string; date: string };
 
 type Props = {
   courses: Course[];
@@ -97,6 +98,9 @@ export default function AcademicTools({
   const [plannerHours, setPlannerHours] = useState(2);
   const [plannerDays, setPlannerDays] = useState(5);
   const [completedSessions, setCompletedSessions] = useState<string[]>([]);
+  const [examDeadlines, setExamDeadlines] = useState<ExamDeadline[]>([]);
+  const [examTitle, setExamTitle] = useState('');
+  const [examDate, setExamDate] = useState('');
   const [writingType, setWritingType] = useState('written report');
   const [writingDraft, setWritingDraft] = useState('');
   const [writingBrief, setWritingBrief] = useState('');
@@ -106,7 +110,11 @@ export default function AcademicTools({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Source[]>([]);
   const [voiceInput, setVoiceInput] = useState('');
+  const [voiceMode, setVoiceMode] = useState<'question' | 'explanation'>('question');
+  const [voiceTopic, setVoiceTopic] = useState('');
   const [voiceAnswer, setVoiceAnswer] = useState('');
+  const [voiceReview, setVoiceReview] = useState<any>(null);
+  const [voiceSources, setVoiceSources] = useState<Source[]>([]);
   const [voiceListening, setVoiceListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
 
@@ -183,6 +191,7 @@ export default function AcademicTools({
           setPlannerHours(Math.min(8, Math.max(0.5, Number(value.hoursPerDay) || 2)));
           setPlannerDays(Math.min(7, Math.max(1, Number(value.daysPerWeek) || 5)));
           setCompletedSessions(Array.isArray(value.completedSessions) ? value.completedSessions : []);
+          setExamDeadlines(Array.isArray(value.examDeadlines) ? value.examDeadlines : []);
         }
         if (item.toolKey === 'writing') {
           setWritingDraft(safeText(value.draft, 30000));
@@ -223,56 +232,50 @@ export default function AcademicTools({
     const capacity = Math.max(30, Math.round(plannerHours * 60));
     const occupied = new Map<string, number>();
     const sessions: StudySession[] = [];
-    const upcoming = courseAssignments
-      .filter(item => item.due_at && !['submitted', 'completed'].includes(String(item.status).toLowerCase()))
-      .map(item => ({ ...item, dueDate: new Date(item.due_at as string) }))
-      .filter(item => !Number.isNaN(item.dueDate.getTime()))
-      .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
+    const deadlines = [
+      ...courseAssignments.filter(item => item.due_at && !['submitted', 'completed'].includes(String(item.status).toLowerCase()))
+        .map(item => ({ id: item.id, courseId: item.course_id, title: item.title, dueDate: new Date(item.due_at as string), itemType: 'assignment' as const })),
+      ...examDeadlines.filter(item => item.courseId === courseId)
+        .map(item => ({ id: 'exam-' + item.id, courseId: item.courseId, title: item.title, dueDate: new Date(item.date + 'T12:00:00'), itemType: 'exam' as const })),
+    ].filter(item => !Number.isNaN(item.dueDate.getTime())).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
 
-    for (const assignment of upcoming) {
-      const due = new Date(assignment.dueDate);
+    for (const deadline of deadlines) {
+      const due = new Date(deadline.dueDate);
       due.setHours(0, 0, 0, 0);
       const dueKey = localDateKey(due);
-      const offsets = [7, 4, 2, 1, 0];
       let sessionsAdded = 0;
-      for (const offset of offsets) {
+      for (const offset of [7, 4, 2, 1, 0]) {
         const day = new Date(due);
         day.setDate(day.getDate() - offset);
         if (day < today) continue;
         const key = localDateKey(day);
         const weekday = day.getDay();
         const weekdayNumber = weekday === 0 ? 7 : weekday;
-        const weeklyLimit = Math.ceil(plannerDays / 7 * 7);
-        if (weekdayNumber > weeklyLimit && plannerDays < 7) continue;
+        if (weekdayNumber > plannerDays && plannerDays < 7) continue;
         const used = occupied.get(key) || 0;
         const remaining = capacity - used;
         if (remaining < 25) continue;
         const minutes = Math.min(45, remaining);
-        sessions.push({
-          id: assignment.id + ':' + key,
-          assignmentId: assignment.id, courseId: assignment.course_id,
-          title: assignment.title, courseTitle: selectedCourse?.title || 'Course',
-          plannedDate: key, minutes,
-        });
+        sessions.push({ id: deadline.id + ':' + key, assignmentId: deadline.id, itemType: deadline.itemType,
+          courseId: deadline.courseId, title: deadline.title, courseTitle: selectedCourse?.title || 'Course',
+          plannedDate: key, minutes });
         occupied.set(key, used + minutes);
         sessionsAdded++;
         if (sessionsAdded >= 3) break;
       }
-      // An assignment due today or already overdue still gets an urgent session today.
       if (!sessionsAdded && dueKey <= localDateKey(today)) {
-        const key = localDateKey(today);
-        const used = occupied.get(key) || 0;
+        const key = localDateKey(today), used = occupied.get(key) || 0;
         if (capacity - used >= 25) {
           const minutes = Math.min(45, capacity - used);
-          sessions.push({ id: assignment.id + ':' + key, assignmentId: assignment.id,
-            courseId: assignment.course_id, title: assignment.title,
-            courseTitle: selectedCourse?.title || 'Course', plannedDate: key, minutes });
+          sessions.push({ id: deadline.id + ':' + key, assignmentId: deadline.id, itemType: deadline.itemType,
+            courseId: deadline.courseId, title: deadline.title, courseTitle: selectedCourse?.title || 'Course',
+            plannedDate: key, minutes });
           occupied.set(key, used + minutes);
         }
       }
     }
     return sessions.sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
-  }, [courseAssignments, plannerHours, plannerDays, selectedCourse?.title]);
+  }, [courseAssignments, examDeadlines, courseId, plannerHours, plannerDays, selectedCourse?.title]);
 
   const performance = useMemo(() => {
     const attempts = quizAttempts.filter(item => item.courseId === courseId);
@@ -356,8 +359,18 @@ export default function AcademicTools({
     catch (error) { setNotice(error instanceof Error ? error.message : 'Your result could not be saved.'); }
   }
 
+  async function addExamDeadline(event: React.FormEvent) {
+    event.preventDefault();
+    if (!examTitle.trim() || !examDate || !selectedCourse) return;
+    const next = [...examDeadlines.filter(item => item.courseId !== courseId || item.title !== examTitle.trim()), {
+      id: crypto.randomUUID(), courseId, title: examTitle.trim().slice(0, 120), date: examDate,
+    }];
+    setExamDeadlines(next); setExamTitle(''); setExamDate('');
+    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: plannerDays, completedSessions, examDeadlines: next }); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'The exam date could not be saved.'); }
+  }
   async function savePlanner() {
-    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: plannerDays, completedSessions }); }
+    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: plannerDays, completedSessions, examDeadlines }); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Your planner could not be saved.'); }
   }
   async function saveWriting() {
@@ -399,13 +412,20 @@ export default function AcademicTools({
     finally { setLoading(false); }
   }
   async function askVoice() {
-    const question = voiceInput.trim();
-    if (!question || !selectedCourse) return;
-    setLoading(true); setVoiceAnswer(''); setNotice('');
+    const spokenText = voiceInput.trim();
+    if (!spokenText || !selectedCourse) return;
+    setLoading(true); setVoiceAnswer(''); setVoiceReview(null); setVoiceSources([]); setNotice('');
     try {
-      const result = await requestTool({ action: 'lecture_question', courseId, question });
-      setVoiceAnswer(safeText(result.answer, 10000));
-    } catch (error) { setNotice(error instanceof Error ? error.message : 'The Voice Study Assistant could not answer.'); }
+      if (voiceMode === 'question') {
+        const result = await requestTool({ action: 'lecture_question', courseId, question: spokenText });
+        setVoiceAnswer(safeText(result.answer, 10000));
+        setVoiceSources(Array.isArray(result.sources) ? result.sources : []);
+      } else {
+        const result = await requestTool({ action: 'review_explanation', courseId, topic: voiceTopic, explanation: spokenText });
+        setVoiceReview(result.review || null);
+        setVoiceSources(Array.isArray(result.sources) ? result.sources : []);
+      }
+    } catch (error) { setNotice(error instanceof Error ? error.message : 'The Voice Study Assistant could not complete this session.'); }
     finally { setLoading(false); }
   }
   function startVoiceRecognition() {
@@ -522,20 +542,26 @@ export default function AcademicTools({
 
     {activeTab === 'planner' && selectedCourse && <div className="at-panel">
       <div className="at-panel-heading"><div><h3>Deadline-aware study plan</h3><p>Sessions are scheduled from real assignment deadlines in your selected course.</p></div><span className="at-count">{studySessions.length} sessions</span></div>
+      <form className="at-exam-form" onSubmit={addExamDeadline}>
+        <label>Exam or test name<input value={examTitle} onChange={event => setExamTitle(event.target.value)} placeholder="e.g. HRM101 final examination" maxLength={120} /></label>
+        <label>Date<input type="date" value={examDate} onChange={event => setExamDate(event.target.value)} min={localDateKey(new Date())} /></label>
+        <button type="submit" disabled={!examTitle.trim() || !examDate || saving}><CalendarClock size={15} /> Add exam date</button>
+      </form>
+      {!!examDeadlines.filter(item => item.courseId === courseId).length && <div className="at-exam-chips">{examDeadlines.filter(item => item.courseId === courseId).map(item => <span key={item.id}>{item.title} · {dateLabel(item.date)}<button type="button" aria-label={'Remove ' + item.title} onClick={() => setExamDeadlines(current => current.filter(value => value.id !== item.id))}><X size={12} /></button></span>)}</div>}
       <div className="at-planner-settings">
         <label>Study hours per day <select value={plannerHours} onChange={event => setPlannerHours(Number(event.target.value))}>{[0.5,1,1.5,2,2.5,3,4,5,6,8].map(value => <option key={value} value={value}>{value} hours</option>)}</select></label>
         <label>Study days per week <select value={plannerDays} onChange={event => setPlannerDays(Number(event.target.value))}>{[3,4,5,6,7].map(value => <option key={value} value={value}>{value} days</option>)}</select></label>
         <button type="button" onClick={savePlanner} disabled={saving}><Check size={15} /> Save settings</button>
       </div>
-      <p className="at-hint">The planner creates up to three 25–45 minute sessions per unfinished assignment. Adjust the sessions to suit your real timetable.</p>
+      <p className="at-hint">The planner schedules sessions around unfinished assignment deadlines and exam/test dates you add for this course. It spreads work into 25–45 minute sessions within your daily study-hour limit.</p>
       <div className="at-session-list">{studySessions.map(session => <article key={session.id} className={completedSessions.includes(session.id) ? 'completed' : ''}>
         <input type="checkbox" checked={completedSessions.includes(session.id)} aria-label={'Mark ' + session.title + ' completed'} onChange={event => {
           setCompletedSessions(current => event.target.checked ? [...current, session.id] : current.filter(id => id !== session.id));
         }} />
-        <div><small>{dateLabel(session.plannedDate)} · {session.minutes} min</small><b>{session.title}</b><span>{session.courseTitle}</span></div>
+        <div><small>{session.itemType === 'exam' ? 'EXAM / TEST' : 'ASSIGNMENT'} · {dateLabel(session.plannedDate)} · {session.minutes} min</small><b>{session.title}</b><span>{session.courseTitle}</span></div>
         <span className="at-session-status">{completedSessions.includes(session.id) ? 'Done' : 'Planned'}</span>
       </article>)}
-      {!studySessions.length && <div className="at-empty"><CalendarClock size={22} /><b>No dated unfinished assignments</b><span>Add a confirmed due date to an assignment to build a study plan.</span></div>}</div>
+      {!studySessions.length && <div className="at-empty"><CalendarClock size={22} /><b>No dated deadlines yet</b><span>Add a due date to an assignment or enter an exam/test date above.</span></div>}</div>
       <button className="at-primary-wide" type="button" onClick={savePlanner} disabled={saving}>Save study plan progress</button>
     </div>}
 
@@ -591,16 +617,28 @@ export default function AcademicTools({
 
     {activeTab === 'voice' && selectedCourse && <div className="at-panel">
       <div className="at-panel-heading"><div><h3>Speak, listen and practise</h3><p>Ask a spoken question and listen to a course-grounded explanation.</p></div><span className="at-count">Voice tools</span></div>
+      <div className="at-voice-mode">
+        <button type="button" className={voiceMode === 'question' ? 'active' : ''} onClick={() => { setVoiceMode('question'); setVoiceAnswer(''); setVoiceReview(null); }}>Ask a question</button>
+        <button type="button" className={voiceMode === 'explanation' ? 'active' : ''} onClick={() => { setVoiceMode('explanation'); setVoiceAnswer(''); setVoiceReview(null); }}>Practise explaining</button>
+      </div>
       <div className="at-voice-card">
         <div className="at-voice-orb"><Headphones size={28} /></div>
-        <h4>Your spoken study partner</h4>
-        <p>{voiceSupported ? 'Use the microphone to dictate a question, or type it below.' : 'Speech recognition is not available in this browser. You can still type and listen to explanations.'}</p>
+        <h4>{voiceMode === 'question' ? 'Ask your course a question' : 'Explain the topic in your own words'}</h4>
+        <p>{voiceMode === 'question' ? 'Speak or type a question, then listen to a source-grounded answer.' : 'Choose a topic, explain it aloud, and StudyMate will compare your explanation with the lecturer material and point out gaps.'}</p>
+        {voiceMode === 'explanation' && <input className="at-voice-topic" value={voiceTopic} onChange={event => setVoiceTopic(event.target.value)} placeholder="Topic to practise (e.g. motivation theories)" maxLength={160} />}
         <button type="button" className="at-mic-button" onClick={startVoiceRecognition} disabled={voiceListening || !voiceSupported}>{voiceListening ? <MicOff size={18} /> : <Mic size={18} />}{voiceListening ? 'Listening…' : 'Start voice input'}</button>
-        <textarea rows={3} value={voiceInput} onChange={event => setVoiceInput(event.target.value)} placeholder="Your question or explanation…" />
-        <button type="button" onClick={askVoice} disabled={loading || !voiceInput.trim()}><Sparkles size={16} /> Ask with voice mode</button>
+        <textarea rows={4} value={voiceInput} onChange={event => setVoiceInput(event.target.value)} placeholder={voiceMode === 'question' ? 'Your question…' : 'Your spoken or written explanation…'} />
+        <button type="button" onClick={askVoice} disabled={loading || !voiceInput.trim() || (voiceMode === 'explanation' && !voiceTopic.trim())}><Sparkles size={16} /> {voiceMode === 'question' ? 'Ask StudyMate' : 'Review my explanation'}</button>
       </div>
-      {voiceAnswer && <div className="at-answer"><span className="at-answer-label">STUDYMATE RESPONSE</span><p>{voiceAnswer}</p><button className="at-secondary" type="button" onClick={() => speak(voiceAnswer)}><Volume2 size={16} /> Read aloud</button></div>}
-      <p className="at-hint">Speech recognition depends on browser support and microphone permission. Spoken text is sent to StudyMate only when you submit it for an answer.</p>
+      {voiceAnswer && <div className="at-answer"><span className="at-answer-label">STUDYMATE RESPONSE</span><p>{voiceAnswer}</p><button className="at-secondary" type="button" onClick={() => speak(voiceAnswer)}><Volume2 size={16} /> Read aloud</button>{renderSources(voiceSources)}</div>}
+      {voiceReview && <div className="at-review">
+        <h4>Explanation practice feedback</h4><p>{voiceReview.overallFeedback}</p>
+        {(['strengths','gaps','corrections'] as const).map(key => Array.isArray(voiceReview[key]) && voiceReview[key].length > 0 && <section key={key}><b>{{strengths:'What you explained well',gaps:'What you missed',corrections:'Clarifications to learn'}[key]}</b><ul>{voiceReview[key].map((item:string,index:number)=><li key={index}>{item}</li>)}</ul></section>)}
+        {voiceReview.nextQuestion && <section><b>Try this next</b><p>{voiceReview.nextQuestion}</p></section>}
+        <button className="at-secondary" type="button" onClick={() => speak(voiceReview.overallFeedback + ' ' + (voiceReview.nextQuestion || ''))}><Volume2 size={16} /> Read feedback aloud</button>
+        {renderSources(voiceSources)}
+      </div>}
+      <p className="at-hint">Speech recognition depends on browser support and microphone permission. Audio is transcribed by your browser; only the text you submit is sent to StudyMate.</p>
     </div>}
     <footer className="at-footer"><span><ShieldCheckIcon /> Private practice data</span><span>{saving ? 'Saving' : 'Progress saved when you choose Save or complete an activity'}</span></footer>
   </section>;
