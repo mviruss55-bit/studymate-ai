@@ -1,5 +1,7 @@
 
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useStaggeredEntrance, MOTION_TRANSITIONS } from './animations/motion-system';
 import { createPortal } from 'react-dom';
 import {
   BookOpen, CalendarDays, FileText, GraduationCap,
@@ -4406,6 +4408,9 @@ export default function App() {
   }, [visibleAssignments, reminderDateKey]);
   const visibleReminders = reminderView === 'upcoming' ? upcomingReminders : reminderView === 'overdue' ? overdueReminders : reminderView === 'to-submit' ? toSubmitReminders : [];
 
+  const pageMotionRef = useRef<HTMLDivElement | null>(null);
+  useStaggeredEntrance(pageMotionRef, `${authReady}:${page}:${selectedCourseId ?? ''}`);
+
   if (!authReady) {
     return (
       <div className="auth-screen">
@@ -4530,7 +4535,13 @@ export default function App() {
         </header>
 
         <section className="content" key={`${page}-${selectedCourseId ?? ''}`}>
-          <div className="page-motion">
+          <motion.div
+            ref={pageMotionRef}
+            className="page-motion"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={MOTION_TRANSITIONS.page}
+          >
             {refreshMessage && <p className="workspace-refresh-message" role="status">{refreshMessage}</p>}
 
             <div className="eyebrow">STUDY SMARTER</div>
@@ -5407,6 +5418,14 @@ export default function App() {
                   aria-label={item.name === 'Study Room' ? 'Study Room' : item.name}
                   title={item.name}
                   >
+                  {activeNavPage === item.name && (
+                    <motion.span
+                      layoutId="studymate-mobile-nav-active"
+                      className="lg-dock-indicator"
+                      aria-hidden="true"
+                      transition={MOTION_TRANSITIONS.spring}
+                    />
+                  )}
                   <item.icon size={19} strokeWidth={activeNavPage === item.name ? 2.25 : 1.8} />
                   <small className="lg-dock-label">
                   {item.name === 'My Courses'
@@ -5461,16 +5480,27 @@ export default function App() {
                   >
                   <span className="sm-ai-launcher-core" aria-hidden="true"><MessageCircle size={25} strokeWidth={1.9} /></span>
                 </button>
-{aiChatBubbleOpen && (
+<AnimatePresence initial={false}>
+            {aiChatBubbleOpen && (
               <>
-              <div
+              <motion.div
+                key="studymate-chat-backdrop"
                 className="sm-chat-backdrop is-open"
                 aria-hidden="true"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: MOTION_TRANSITIONS.page.ease }}
                 onClick={() => setAiChatBubbleOpen(false)}
               />
-              <section
+              <motion.section
+                key="studymate-chat-sheet"
                 id="studymate-floating-chat"
                 className={`floating-ai-chat sm-chat-sheet is-open sm-siri-shell${aiChatLoading ? ' is-thinking' : ''}${aiVoiceListening ? ' is-listening' : ''}`}
+                initial={{ opacity: 0, y: 18, scale: 0.994 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 14, scale: 0.996 }}
+                transition={MOTION_TRANSITIONS.spring}
                 role="dialog"
                 aria-modal="true"
                 aria-label="StudyMate AI chat"
@@ -5515,7 +5545,13 @@ export default function App() {
                     // show the named three-dot indicator instead of a blank bubble.
                     if (message.role === "assistant" && !message.content.trim()) return null;
                     return (
-                      <article className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`} key={index}>
+                      <motion.article
+                        className={`floating-ai-chat-message ${message.role} sm-msg sm-msg--${message.role === "assistant" ? "ai" : "user"}`}
+                        key={index}
+                        initial={{ opacity: 0, y: 7, scale: 0.995 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.22, ease: MOTION_TRANSITIONS.page.ease, delay: Math.min(index * 0.018, 0.1) }}
+                      >
                         {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
                         {message.attachments?.length ? (
                           <div className="sm-chat-message-attachments">
@@ -5552,7 +5588,7 @@ export default function App() {
                             ))}
                           </div>
                         ) : null}
-                      </article>
+                      </motion.article>
                     );
                   })}
                   {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
@@ -5606,7 +5642,7 @@ export default function App() {
                   </button>
                   <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || aiChatMemoryLoading || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
                 </form>
-              </section>
+              </motion.section>
 
               {pptPreviewMessage && (
                 <div className="sm-ppt-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setPptPreviewMessage(null); }}>
@@ -5736,6 +5772,7 @@ export default function App() {
               )}
               </>
             )}
+            </AnimatePresence>
 
               </>
             ), document.body)}
@@ -5743,7 +5780,7 @@ export default function App() {
               StudyMate AI <span>•</span> Built for focused learning
             </footer>
 
-          </div>
+          </motion.div>
         </section>
       </main>
 
