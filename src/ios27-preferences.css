@@ -244,10 +244,11 @@ html[data-studymate-theme="dark"] .app .preferences-switch-row input[type="check
 /* The global AI launcher remains available over the full-screen Master Notes reader. */
 html.studymate-master-notes-open .global-ai-chat-bubble {
   display: grid !important;
+  position: fixed !important;
   visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
-  z-index: 10020 !important;
+  z-index: 2147483646 !important;
 }
 
 /* The top bar stays usable on compact iPhones; the popover tracks the viewport edge. */
