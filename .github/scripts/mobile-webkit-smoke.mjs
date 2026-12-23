@@ -342,13 +342,46 @@ try {
     const overflowY = await messagePane.evaluate(el => getComputedStyle(el).overflowY);
     if (overflowY !== 'auto' && overflowY !== 'scroll') throw new Error(theme + ': long chat messages are not vertically scrollable.');
 
+    const chatHeader = page.locator('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
     const headerTitle = page.locator('.sm-ai-header-title');
-    if (!(await headerTitle.isVisible())) throw new Error(theme + ': centered StudyMate AI chat title is missing.');
-    const headerLayout = await page.locator('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header').evaluate(el => getComputedStyle(el).gridTemplateColumns);
-    if (!headerLayout) throw new Error(theme + ': compact chat header layout is missing.');
-
+    const headerLogo = page.locator('.sm-ai-header-logo');
     const minimize = page.locator('.sm-ai-minimize-chat');
-    if (!(await minimize.isVisible())) throw new Error(theme + ': chat minimize control is missing.');
+    const clear = page.locator('.sm-ai-clear-chat');
+    const headerGeometry = await chatHeader.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      const panel = el.parentElement!.getBoundingClientRect();
+      const title = el.querySelector('.sm-ai-header-title')?.getBoundingClientRect();
+      const logo = el.querySelector('.sm-ai-header-logo')?.getBoundingClientRect();
+      const min = el.querySelector('.sm-ai-minimize-chat')?.getBoundingClientRect();
+      const clr = el.querySelector('.sm-ai-clear-chat')?.getBoundingClientRect();
+      return {
+        top: r.top, bottom: r.bottom, height: r.height,
+        panelTop: panel.top, panelBottom: panel.bottom,
+        display: s.display, position: s.position, flexShrink: s.flexShrink,
+        visibility: s.visibility, opacity: Number.parseFloat(s.opacity),
+        title: title ? { x: title.x, y: title.y, width: title.width, height: title.height } : null,
+        logo: logo ? { x: logo.x, y: logo.y, width: logo.width, height: logo.height } : null,
+        minimize: min ? { x: min.x, y: min.y, width: min.width, height: min.height } : null,
+        clear: clr ? { x: clr.x, y: clr.y, width: clr.width, height: clr.height } : null,
+      };
+    });
+    const visibleRect = r => Boolean(r && r.width >= 26 && r.height >= 26
+      && r.y >= headerGeometry.panelTop && r.y + r.height <= headerGeometry.panelBottom
+      && r.y + r.height > 0 && r.y < 844);
+    if (headerGeometry.display !== 'grid' || headerGeometry.position !== 'relative'
+      || headerGeometry.flexShrink !== '0' || headerGeometry.height < 60
+      || headerGeometry.top < -1 || headerGeometry.top > 4
+      || headerGeometry.visibility !== 'visible' || headerGeometry.opacity < .95
+      || !visibleRect(headerGeometry.title) || !visibleRect(headerGeometry.logo)
+      || !visibleRect(headerGeometry.minimize) || !visibleRect(headerGeometry.clear)) {
+      throw new Error(theme + ': StudyMate AI chat top row is missing, clipped or outside the visible sheet: ' + JSON.stringify(headerGeometry));
+    }
+    if (!(await headerTitle.isVisible()) || !(await headerLogo.isVisible())
+      || !(await minimize.isVisible()) || !(await clear.isVisible())) {
+      throw new Error(theme + ': AI chat brand or top controls are not visible.');
+    }
+    console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
     await minimize.click();
     await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
