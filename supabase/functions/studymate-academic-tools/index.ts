@@ -104,7 +104,7 @@ Deno.serve(async (req:Request)=>{
       if(!context.text)return json({answer:"I could not find relevant lecturer material in this course's indexed library. Upload the relevant notes or slides, then ask again.",sources:[]});
       const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\nQUESTION: "+question
         +"\nLECTURER MATERIAL WITH SOURCE IDS:\n"+context.text
-        +"\nAnswer accurately using the lecturer sources as the primary authority. Explain step by step. If evidence is missing, say so rather than guessing. Use only source IDs supplied. Do not invent slide or page numbers. Return JSON {\\\"answer\\\":\\\"...\\\",\\\"keyTakeaways\\\":[\\\"...\\\"],\\\"sourceRefs\\\":[\\\"S1\\\"]}.";
+        +"\nAnswer accurately using the lecturer sources as the primary authority. Explain step by step. If evidence is missing, say so rather than guessing. Use only source IDs supplied. Do not invent slide or page numbers. Return a JSON object with answer, keyTakeaways and sourceRefs properties.";
       const result=await generate(prompt,2200);
       const allowed=new Set(context.sources.map((s:any)=>s.sourceRef));
       const refs=Array.isArray(result.data?.sourceRefs)?result.data.sourceRefs.filter((v:string)=>allowed.has(v)):[];
