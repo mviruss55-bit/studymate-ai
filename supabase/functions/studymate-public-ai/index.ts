@@ -546,7 +546,7 @@ Deno.serve(async (req: Request) => {
       } else if (Array.isArray(programmeModules) && programmeModules.length) {
         const normalizedCurrentCode = String(courseCode || "").trim().toUpperCase().split(/[-,\s]/)[0];
         const studyQuery = (question + " " + selectedStudyTitle + " " + courseTitle + " " + courseCode).toLowerCase();
-        const queryTerms = new Set(studyQuery.match(/[a-z0-9]{3,}/g) || []);
+        const queryTerms = new Set<string>(studyQuery.match(/[a-z0-9]{3,}/g) || []);
         const scoredModules = programmeModules.map((module: any) => {
           const topicList = [
             String(module.module_code || ""),
@@ -556,7 +556,7 @@ Deno.serve(async (req: Request) => {
           ];
           let score = 0;
           for (const topic of topicList) {
-            const topicTerms = new Set(topic.toLowerCase().match(/[a-z0-9]{3,}/g) || []);
+            const topicTerms = new Set<string>(topic.toLowerCase().match(/[a-z0-9]{3,}/g) || []);
             for (const term of topicTerms) if (queryTerms.has(term)) score += 1;
           }
           return { module, score };
@@ -614,7 +614,7 @@ Deno.serve(async (req: Request) => {
           chosenModules.length ? "MOST RELEVANT MODULE PROFILES:\n" + moduleProfiles : "No single module profile was selected. Use the roadmap only as broad programme context.",
           "ASSESSMENT REQUIREMENTS: The actual assignment brief, marking rubric, lecturer slides and module guide are authoritative. Extract the question, deliverables, word count, format, deadline and referencing instructions from those materials. Use APA 7 only when required by the lecturer or assignment. Never invent a rubric or module requirement.",
           "MALDIVES CONTEXT: When relevant, distinguish current Maldives legislation, regulator guidance and local labour-market evidence from international standards and general examples. Prefer current primary sources for law and policy, and state the jurisdiction and effective date.",
-          "PROVENANCE: The module map is a curated learning guide based on the public Zikura programme module list and professional/open educational references. It is not an official Zikura course outline and must not override uploaded lecturer material."
+          "PROVENANCE: The module map is a curated learning guide based on the public Zikura programme module list and professional/open educational references. It is not an official Zikura course outline and must not override uploaded lecturer material. Reference URLs in the catalogue are starting points only; they are not proof that a page or textbook was retrieved or read. Do not claim to have inspected or cite a listed source unless its contents were actually supplied or a live web-search result returned it."
         ].join("\n\n");
       }
     } catch (error) {
