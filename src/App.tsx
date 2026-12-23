@@ -1431,7 +1431,7 @@ export default function App() {
   const aiChatFileInputRef = useRef<HTMLInputElement | null>(null);
   const [aiChatBubbleOpen, setAiChatBubbleOpen] = useState(false);
   const [aiChatContextCourseId, setAiChatContextCourseId] = useState<string | null>(null);
-  const [aiChatStudyContext, setAiChatStudyContext] = useState<{ title: string; content: string } | null>(null);
+  const [aiChatStudyContext, setAiChatStudyContext] = useState<{ title: string; content: string; mode?: 'master_notes'; sourceMaterialIds?: string[] } | null>(null);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
     try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
   });
@@ -2612,7 +2612,8 @@ export default function App() {
   async function requestAiChatMemory(
     action: 'load_chat_memory' | 'save_chat_memory',
     course: Course | null,
-    payload: Record<string, unknown> = {}
+    payload: Record<string, unknown> = {},
+    conversationScope: 'default' | 'master-notes' = 'default'
   ) {
     const response = await fetch(supabaseUrl + '/functions/v1/studymate-public-ai', {
       method: 'POST',
@@ -2628,6 +2629,7 @@ export default function App() {
         courseTitle: course?.title || '',
         courseCode: course?.course_code || '',
         ...payload,
+        conversationScope,
       }),
     });
     const result = await response.json().catch(() => ({}));
@@ -2635,7 +2637,12 @@ export default function App() {
     return result;
   }
 
-  function queueAiChatMemorySave(course: Course | null, messages: AiChatMessage[], memorySummary: string) {
+  function queueAiChatMemorySave(
+    course: Course | null,
+    messages: AiChatMessage[],
+    memorySummary: string,
+    conversationScope: 'default' | 'master-notes' = 'default'
+  ) {
     if (!aiChatMemoryClientId) return;
     const queued = aiChatMemorySaveQueueRef.current
       .catch(() => undefined)
@@ -2644,7 +2651,7 @@ export default function App() {
         await requestAiChatMemory('save_chat_memory', course, {
           messages: messages.slice(-120),
           memorySummary,
-        });
+        }, conversationScope);
       });
     aiChatMemorySaveQueueRef.current = queued.then(() => undefined, () => undefined);
     void queued.then(() => {
@@ -2660,13 +2667,14 @@ export default function App() {
     if (!aiChatBubbleOpen || !aiChatMemoryClientId) return;
     const course = activeAiChatCourse;
     const key = course?.id ? 'course:' + course.id : 'general';
-    const scopedKey = aiChatMemoryClientId + ':' + key;
+    const conversationScope = aiChatStudyContext?.mode === 'master_notes' ? 'master-notes' : 'default';
+    const scopedKey = aiChatMemoryClientId + ':' + key + ':' + conversationScope;
     if (aiChatMemoryLoadedKeyRef.current === scopedKey) return;
     let cancelled = false;
     setAiChatMemoryLoading(true);
     setAiChatMemoryStatus('loading');
     setAiChatError('');
-    requestAiChatMemory('load_chat_memory', course)
+    requestAiChatMemory('load_chat_memory', course, {}, conversationScope)
       .then(result => {
         if (cancelled) return;
         const restored = Array.isArray(result?.messages) ? result.messages.slice(-120).map((item: any) => ({
@@ -2697,7 +2705,7 @@ export default function App() {
         if (!cancelled) setAiChatMemoryLoading(false);
       });
     return () => { cancelled = true; };
-  }, [aiChatBubbleOpen, aiChatMemoryClientId, activeAiChatCourse?.id]);
+  }, [aiChatBubbleOpen, aiChatMemoryClientId, activeAiChatCourse?.id, aiChatStudyContext?.mode]);
 
 
   const studyRoomCards = useMemo(() => {
@@ -3481,6 +3489,7 @@ export default function App() {
     const pendingFiles = [...aiChatAttachments];
     if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing || aiChatMemoryLoading) return;
     const question = typedQuestion || 'Please analyse the attached file(s), explain what they contain and help me with them.';
+    const isMasterNotesStudy = aiChatStudyContext?.mode === 'master_notes';
     const alreadyQueued = pendingFiles.length === 0
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
@@ -3525,7 +3534,7 @@ export default function App() {
     setAiChatMemoryArchivedCount(pendingArchivedCount);
     // Save the student's request before waiting for the AI. If the page is
     // closed during a long response, the next session can still follow it up.
-    queueAiChatMemorySave(memoryCourse, userConversation.slice(-120), pendingMemorySummary);
+    queueAiChatMemorySave(memoryCourse, userConversation.slice(-120), pendingMemorySummary, isMasterNotesStudy ? 'master-notes' : 'default');
     setAiChatInput('');
     setAiChatAttachments([]);
     setAiChatError('');
@@ -3596,7 +3605,7 @@ export default function App() {
       // The UI and next request now start from the newly persisted
       // 120-message window; the summary covers messages older than it.
       setAiChatMemoryArchivedCount(0);
-      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-120), nextMemorySummary);
+      queueAiChatMemorySave(memoryCourse, completedConversation.slice(-120), nextMemorySummary, isMasterNotesStudy ? 'master-notes' : 'default');
     } catch (error) {
       setAiChatError(error instanceof Error ? error.message : 'Could not get an AI answer. Your question is still visible above; please try again.');
     } finally {
@@ -3739,43 +3748,78 @@ export default function App() {
 
   function askAiAboutMasterNotes(topic?: string) {
     const course = selectedCourse || selectedStudyCourse;
-    const sections = Array.isArray(masterNotes?.body?.sections)
-      ? masterNotes.body.sections
-      : Array.isArray(selectedStudyNotes?.body?.sections)
-        ? selectedStudyNotes.body.sections
-        : [];
-    const activeSection = topic
-      ? sections.find((section: GeneratedNoteSection) =>
-          String(section.title || section.sourceTitle || '').toLowerCase() === topic.toLowerCase()
-          || String(section.title || section.sourceTitle || '').toLowerCase().includes(topic.toLowerCase())
-        )
+    const notes = masterNotes?.course_id === course?.id
+      ? masterNotes
+      : selectedStudyNotes?.course_id === course?.id
+        ? selectedStudyNotes
+        : masterNotes || selectedStudyNotes;
+    const sections = Array.isArray(notes?.body?.sections) ? notes.body.sections : [];
+    if (!sections.length) {
+      setAiChatError('There are no lecturer-note chapters available for this course yet.');
+      return;
+    }
+
+    const normalizedTopic = String(topic || '').trim().toLowerCase();
+    const activeSection = normalizedTopic
+      ? sections.find((section: GeneratedNoteSection) => {
+          const title = String(section.title || '').trim().toLowerCase();
+          const sourceTitle = String(section.sourceTitle || '').trim().toLowerCase();
+          return title === normalizedTopic
+            || sourceTitle === normalizedTopic
+            || title.includes(normalizedTopic)
+            || sourceTitle.includes(normalizedTopic);
+        }) || null
       : null;
+    const selectedSections = activeSection ? [activeSection] : sections;
     const courseLabel = [course?.course_code, course?.title].filter(Boolean).join(' — ');
-    const sectionBlocks = Array.isArray(activeSection?.topicBlocks)
-      ? activeSection.topicBlocks.map((block: StudyTopicBlock) =>
-          [block.title, ...(block.paragraphs || [])].filter(Boolean).join('\n')
-        ).join('\n\n')
-      : '';
-    const chapterContent = [
-      activeSection?.summary,
-      sectionBlocks,
-      activeSection?.content,
-      ...(activeSection?.keyPoints || []),
-      ...(activeSection?.glossary || []).map((item: any) => item.term + ': ' + item.definition),
-    ].filter(Boolean).join('\n\n').slice(0, 16000);
+
+    const chapterContent = selectedSections.map((section: GeneratedNoteSection, index: number) => {
+      const title = cleanMasterNoteText(section.title || section.sourceTitle || 'Course topic');
+      const lecturerBlocks = Array.isArray(section.topicBlocks)
+        ? section.topicBlocks.map((block: StudyTopicBlock) =>
+            [cleanMasterNoteText(block.title), ...(block.paragraphs || []).map(cleanMasterNoteText)].filter(Boolean).join('\n')
+          ).filter(Boolean).join('\n\n')
+        : '';
+      const keyPoints = Array.isArray(section.keyPoints) ? section.keyPoints.map(cleanMasterNoteText).filter(Boolean) : [];
+      const glossary = Array.isArray(section.glossary)
+        ? section.glossary.map((item: any) => [cleanMasterNoteText(item.term), cleanMasterNoteText(item.definition)].filter(Boolean).join(': '))
+        : [];
+      return [
+        'CHAPTER: ' + title,
+        section.sourceTitle ? 'LECTURER SOURCE: ' + cleanMasterNoteText(section.sourceTitle) : '',
+        section.weekLabel ? 'WEEK: ' + cleanMasterNoteText(section.weekLabel) : '',
+        lecturerBlocks ? 'LECTURER CONTENT:\n' + lecturerBlocks : '',
+        section.content ? 'LECTURER CONTENT:\n' + cleanMasterNoteText(section.content) : '',
+        section.summary ? 'CHAPTER SUMMARY:\n' + cleanMasterNoteText(section.summary) : '',
+        keyPoints.length ? 'KEY IDEAS:\n' + keyPoints.map(item => '• ' + item).join('\n') : '',
+        glossary.length ? 'TERMS AND DEFINITIONS:\n' + glossary.join('\n') : '',
+      ].filter(Boolean).join('\n\n');
+    }).filter(Boolean).join('\n\n---\n\n').slice(0, 16000);
+
+    const sourceMaterialIds = Array.from(new Set(
+      selectedSections
+        .map((section: GeneratedNoteSection) => String(section.sourceMaterialId || '').trim())
+        .filter((id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))
+    ));
+
+    const activeTitle = activeSection
+      ? cleanMasterNoteText(activeSection.title || activeSection.sourceTitle || topic || 'Selected chapter')
+      : cleanMasterNoteText(notes?.title || 'Master Notes');
+
     if (course?.id) {
       setAiChatContextCourseId(course.id);
       setStudyRoomCourseId(course.id);
     }
     setAiChatStudyContext({
-      title: topic || (masterNotes?.title || selectedStudyNotes?.title || 'Master Notes'),
-      content: chapterContent || sections.slice(0, 8).map((section: GeneratedNoteSection) =>
-        [section.title || section.sourceTitle, section.summary, section.content, ...(section.keyPoints || [])].filter(Boolean).join('\n')
-      ).join('\n\n').slice(0, 16000),
+      title: activeTitle,
+      content: chapterContent,
+      mode: 'master_notes',
+      sourceMaterialIds,
     });
-    const prompt = topic
-      ? 'I am studying the "' + topic + '" chapter in my ' + (courseLabel || 'course') + ' Master Notes. Use the supplied active chapter content and lecturer library to explain it clearly, show examples where the lecturer material supports them, and test my understanding with a few questions.'
-      : 'I am studying my ' + (courseLabel || 'course') + ' Master Notes. Use the current Master Notes content and lecturer library as the source. Help me revise, explain difficult ideas and test my understanding.';
+
+    const prompt = activeSection
+      ? 'I am revising the "' + activeTitle + '" chapter in my ' + (courseLabel || 'course') + ' Master Notes. Teach me from this chapter and its linked lecturer source only. Explain difficult ideas clearly, use examples supported by the notes, and test my understanding.'
+      : 'I am revising my ' + (courseLabel || 'course') + ' Master Notes. Use the supplied lecturer-note chapters and their linked lecturer sources only. Help me revise, explain difficult ideas and test my understanding. Keep assignments and coursework briefs separate.';
     setAiChatInput(prompt);
     setAiChatError('');
     setAiChatBubbleOpen(true);
