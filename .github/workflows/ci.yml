@@ -402,22 +402,18 @@ jobs:
           const courses = await courseResponse.json();
           if (!Array.isArray(courses) || !courses[0]?.id) throw new Error('The public ENG101 course was not found.');
           const academic = await send(
+            'Help me plan my ENG101 written report. Retrieve the exact assignment brief, chosen topics, word range, required report sections, minimum references, APA rules and report deadline from the StudyMate Library. Do not answer with a generic report template.',
+            courses[0].id
+          );
           if (academic.providerQuotaBlocked) {
             console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
             process.exit(0);
           }
-            'Help me plan my ENG101 written report. Retrieve the exact assignment brief, chosen topics, word range, required report sections, minimum references, APA rules and report deadline from the StudyMate Library. Do not answer with a generic report template.',
-            courses[0].id
-          );
           if (academic.body.length < 100 || !academic.body.includes('data:')) throw new Error('Academic AI response was empty or not streamed.');
           if (academic.libraryDocuments < 3 || academic.libraryChunks < 25) {
             throw new Error(`Full-library retrieval failed: expected the ENG101 brief, report-writing and referencing documents; got ${academic.libraryDocuments} documents and ${academic.libraryChunks} chunks.`);
           }
           const followUp = await send(
-          if (followUp.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
-          }
             "Topic 1 it is. Can you check the brief and continue from what we already discussed? Please do not ask me to upload it again.",
             courses[0].id,
             [
@@ -425,14 +421,14 @@ jobs:
               { role: 'user', content: 'Topic 1 it is. That is my choice.' },
             ]
           );
+          if (followUp.providerQuotaBlocked) {
+            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
+            process.exit(0);
+          }
           if (followUp.libraryDocuments < 3 || followUp.libraryChunks < 25) {
             throw new Error(`Follow-up lost the active assignment context: retrieved ${followUp.libraryDocuments} documents and ${followUp.libraryChunks} chunks.`);
           }
           const chapterHelp = await send(
-          if (chapterHelp.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
-          }
             'Explain the key ideas in the selected Master Notes chapter in two short sentences.',
             courses[0].id,
             [{ role: 'user', content: 'I am revising the chapter shown in the notes reader.' }],
@@ -451,6 +447,10 @@ jobs:
             },
             true
           );
+          if (chapterHelp.providerQuotaBlocked) {
+            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
+            process.exit(0);
+          }
           if (!chapterHelp.body.includes('data:')) {
             throw new Error('Master Notes selected-chapter context failed to start an AI response stream.');
           }
