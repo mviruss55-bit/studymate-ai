@@ -5475,7 +5475,7 @@ export default function App() {
                           <section className="library-document-category">
                             <div className="library-category-heading"><div><BookOpen size={16} /><h4>Weekly notes &amp; lecture materials</h4></div><span>{learningItems.length}</span></div>
                             {weekGroups.length ? weekGroups.map(([week, items]) => (
-                              <section className="library-week-folder" key={week}>
+                              <section className={`library-week-folder${week === 'Unassigned week' ? ' library-week-folder-unassigned' : ''}`} key={week}>
                                 <h5>{week === 'Unassigned week' ? 'Other learning materials' : week}</h5>
                                 <div className="gridcards">{items.sort((a, b) => studyCollator.compare(a.title || '', b.title || '')).map(renderMaterialCard)}</div>
                               </section>
