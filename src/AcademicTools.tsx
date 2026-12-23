@@ -16,7 +16,7 @@ type Material = { id: string; course_id: string; title: string; material_type?: 
 type Source = {
   id: string; courseId: string; courseTitle: string; courseCode: string | null;
   sourceTitle: string; materialType: string; weekLabel: string | null;
-  chunkIndex: number; chunkCount: number; excerpt: string;
+  chunkIndex: number; chunkCount: number; excerpt: string; sourceRef?: string;
 };
 type QuizQuestion = {
   type: 'multiple_choice' | 'true_false' | 'short_answer';
@@ -88,6 +88,7 @@ export default function AcademicTools({
   const [companionSources, setCompanionSources] = useState<Source[]>([]);
   const [companionHistory, setCompanionHistory] = useState<{ role: 'user' | 'assistant'; text: string }[]>([]);
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+  const [quizSources, setQuizSources] = useState<Source[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
   const [quizSelfRatings, setQuizSelfRatings] = useState<Record<number, boolean>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -313,7 +314,7 @@ export default function AcademicTools({
   async function generateQuiz() {
     if (!selectedCourse) return;
     setLoading(true); setNotice('Building a quiz from your indexed lecturer materials…');
-    setQuizQuestions([]); setQuizAnswers({}); setQuizSelfRatings({}); setQuizSubmitted(false); setQuizSummary(null);
+    setQuizQuestions([]); setQuizSources([]); setQuizAnswers({}); setQuizSelfRatings({}); setQuizSubmitted(false); setQuizSummary(null);
     try {
       const result = await requestTool({
         action: 'generate_quiz', courseId, questionCount: 10,
@@ -321,7 +322,7 @@ export default function AcademicTools({
       });
       const nextQuestions: QuizQuestion[] = Array.isArray(result.questions) ? result.questions : [];
       if (!nextQuestions.length) throw new Error('No quiz questions could be generated from the available lecture content.');
-      setQuizQuestions(nextQuestions); setNotice('Quiz ready. Questions are based on the course source material.');
+      setQuizQuestions(nextQuestions); setQuizSources(Array.isArray(result.sources) ? result.sources : []); setNotice('Quiz ready. Questions are based on the course source material.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'The quiz could not be generated.');
     } finally { setLoading(false); }
@@ -510,7 +511,8 @@ export default function AcademicTools({
             {(question.options?.length ? question.options : ['True', 'False']).map(option => <button key={option} type="button" disabled={quizSubmitted} className={quizAnswers[index] === option ? 'selected' : ''} onClick={() => setQuizAnswers(current => ({ ...current, [index]: option }))}>{option}</button>)}
             {quizSubmitted && <p className="at-correct-answer"><b>Answer:</b> {question.correctAnswer}</p>}
           </div>}
-          {quizSubmitted && <div className="at-explanation"><b>Why:</b> {question.explanation}{question.sourceIds?.length ? <small>Source references: {question.sourceIds.join(', ')}</small> : null}</div>}
+          {quizSubmitted && <div className="at-explanation"><b>Why:</b> {question.explanation}</div>}
+          {question.sourceIds?.length > 0 && renderSources(quizSources.filter(source => question.sourceIds.includes(source.sourceRef || '')))}
         </article>)}
         {!quizSubmitted ? <button className="at-primary-wide" type="button" onClick={finishQuiz} disabled={quizQuestions.some((question, index) => question.type === 'short_answer' ? quizSelfRatings[index] === undefined : !quizAnswers[index])}>Submit answers and review</button>
           : <div className="at-result"><strong>{quizSummary?.score} / {quizSummary?.total} correct</strong><span>{quizSummary?.weakTopics.length ? 'Revise: ' + quizSummary.weakTopics.join(', ') : 'No weak topics were identified in this attempt.'}</span></div>}
