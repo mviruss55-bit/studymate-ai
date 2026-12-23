@@ -59,6 +59,25 @@ try {
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+
+    // Complete first-run course selection when the test account needs it.
+    // The onboarding modal correctly blocks header interactions until saved.
+    const courseSelection = page.locator('.course-selection-backdrop');
+    if (await courseSelection.isVisible().catch(() => false)) {
+      const courseOptions = page.locator('.course-selection-option input[type="checkbox"]');
+      const optionCount = await courseOptions.count();
+      const requiredCount = Math.min(4, optionCount);
+      for (let index = 0; index < optionCount; index++) {
+        const option = courseOptions.nth(index);
+        const checked = await option.isChecked();
+        if (index < requiredCount && !checked) await option.check({ force: true });
+      }
+      const saveCourses = page.getByRole('button', { name: /Save my courses/ });
+      await saveCourses.waitFor({ state: 'visible', timeout: 5000 });
+      await saveCourses.click({ force: true });
+      await courseSelection.waitFor({ state: 'detached', timeout: 5000 });
+      console.log('PASS first-run course selection can be completed before header interaction');
+    }
     const preferencesTrigger = page.locator('.preferences-trigger');
     if (!(await preferencesTrigger.isVisible())) throw new Error(theme + ': top-bar Preferences control is missing.');
     await preferencesTrigger.click();

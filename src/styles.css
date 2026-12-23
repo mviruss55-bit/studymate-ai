@@ -11251,13 +11251,6 @@ html[data-studymate-theme="dark"] .global-ai-chat-bubble .sm-ai-launcher-core sv
    and a single authoritative dark-chat palette.
 ========================================================== */
 
-/* Keep the global AI launcher out of the chapter list; the reader has its own
-   visible "Study with AI" action in the top control row. */
-html.studymate-master-notes-open .global-ai-chat-bubble {
-  display: none !important;
-  pointer-events: none !important;
-}
-
 /* A compact top rail that stays opaque while the document scrolls beneath it. */
 .master-notes-window.is-expanded {
   box-sizing: border-box !important;
