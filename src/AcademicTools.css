@@ -163,3 +163,12 @@
 .at-voice-mode button.active{background:#e9f4ff;border-color:#a9cfee;color:#2b6da8}
 .at-voice-topic{max-width:520px}
 @media(max-width:700px){.at-exam-form{grid-template-columns:1fr}.at-exam-form button{width:100%}.at-voice-mode button{flex:1}}
+
+.at-available-days{display:grid;gap:7px;min-width:0}
+.at-available-days>span{font-size:10px;color:#607a94;font-weight:800}
+.at-available-days>div{display:flex;gap:5px;flex-wrap:wrap}
+.at-available-days button{border:1px solid #d9e6f2!important;border-radius:9px!important;background:#fff!important;color:#68809a!important;padding:8px 10px!important;min-width:38px}
+.at-available-days button.active{background:#e7f3ff!important;border-color:#9fc7e9!important;color:#27669f!important}
+.at-self-mark textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #dce7f2;border-radius:11px;background:#fbfdff;padding:11px 12px;color:#294967;font:inherit;font-size:11px;line-height:1.55;outline:none}
+.at-self-mark textarea:focus{border-color:#85b5e4;box-shadow:0 0 0 3px rgba(90,157,221,.12)}
+@media(max-width:700px){.at-planner-settings{grid-template-columns:1fr}.at-available-days>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.at-available-days button{width:100%}}
