@@ -78,6 +78,14 @@ jobs:
             ['PowerPoint file names are based on the first slide heading', app.includes('const firstSlideHeading = extension === \'pptx\'')],
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
+            ['PowerPoint maker offers exactly fifteen named themes', (app.match(/\{ id:'/g) || []).length === 15 && app.includes('const AI_PPT_THEMES: AiPptTheme[]')],
+            ['PowerPoint theme gallery allows selecting a design', app.includes('sm-ppt-theme-grid') && app.includes('setPptThemeId(theme.id)') && app.includes('aria-pressed={pptThemeId === theme.id}')],
+            ['Selected PowerPoint theme changes the actual PPTX export palette and layout', app.includes('requestedThemeId: string = pptThemeId') && app.includes('selectedTheme = AI_PPT_THEMES.find') && app.includes('slide.background = { color: selectedTheme.background }') && app.includes('selectedTheme.style === \'split\'')],
+            ['PowerPoint preview reflects selected theme colours and layout', app.includes('sm-ppt-slide-layout-\' + activePptTheme.style') && app.includes('activePptTheme.title') && app.includes('activePptTheme.accent') && app.includes('setPptThemeId(theme.id)')],
+            ['PowerPoint download from preview uses the selected theme', app.includes('const selectedThemeId = pptThemeId') && app.includes('exportAiChatMessage(selectedMessage, \'pptx\', selectedThemeId)')],
+            ['All fifteen theme names and their distinct design palettes are present', ['Ocean Blue','Midnight Executive','Minimal Paper','Emerald Growth','Royal Purple','Coral Creative','Sunset Warm','Teal Modern','Monochrome Editorial','Skyline Academic','Burgundy Classic','Forest & Cream','Sandstone Neutral','Indigo Future','Black & Gold'].every(name => app.includes("name:'" + name + "'"))],
+            ['PowerPoint theme gallery has responsive mobile styling', styles.includes('.sm-ppt-theme-grid') && styles.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && styles.includes('.sm-ppt-slide-layout-split')],
+
 
           ];
           for (const [label, ok] of checks) {
