@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { MOTION_TRANSITIONS, useStaggeredEntrance } from './animations/motion-system';
 import {
   BookOpen, Brain, CalendarClock, Check, ChevronRight, CircleHelp, FileSearch,
   FileText, Headphones, LoaderCircle, Mic, MicOff, PenLine, Play, Search,
@@ -80,6 +82,7 @@ export default function AcademicTools({
   courses, materials, assignments, clientId, selectedCourseId, onOpenSource
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabName>('companion');
+  const toolsMotionRef = useRef<HTMLElement | null>(null);
   const [courseId, setCourseId] = useState(selectedCourseId || courses[0]?.id || '');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -499,7 +502,13 @@ export default function AcademicTools({
     </div>;
   }
 
-  return <section className="academic-tools">
+  useStaggeredEntrance(
+    toolsMotionRef,
+    `${activeTab}:${courseId}`,
+    '.at-panel,.at-empty,.at-notice,.at-progress',
+  );
+
+  return <section ref={toolsMotionRef} className="academic-tools">
     <header className="at-header">
       <div><span className="at-eyebrow">STUDYMATE LEARNING TOOLS</span><h2>Make every study session count</h2><p>Seven connected tools, grounded in your course materials and real deadlines.</p></div>
       <div className="at-header-mark"><Sparkles size={22} /></div>
@@ -518,6 +527,14 @@ export default function AcademicTools({
 
     <nav className="at-tabs" aria-label="Academic tools">
       {tabs.map(tab => <button key={tab.id} type="button" className={activeTab === tab.id ? 'active' : ''} onClick={() => { setActiveTab(tab.id); setNotice(''); }}>
+        {activeTab === tab.id && (
+          <motion.span
+            layoutId="studymate-academic-tools-active"
+            className="at-tab-indicator"
+            aria-hidden="true"
+            transition={MOTION_TRANSITIONS.spring}
+          />
+        )}
         <tab.icon size={16} /><span>{tab.label}</span>
       </button>)}
     </nav>
