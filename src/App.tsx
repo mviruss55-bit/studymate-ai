@@ -5845,6 +5845,15 @@ export default function App() {
               </section>
             )}
 
+
+            <footer>
+              StudyMate AI <span>•</span> Built for focused learning
+            </footer>
+
+          </motion.div>
+        </section>
+      </main>
+
             {createPortal((
               <>
                 <div className="lg-dock-wrap">
@@ -5916,6 +5925,7 @@ export default function App() {
                 <motion.button
                   ref={aiChatBubbleRef}
                   type="button"
+                  data-global-ai-launcher="true"
                   className={`master-notes-ai-bubble global-ai-chat-bubble lg-ai-fab lg-surface${aiBubbleDragging ? ' dragging' : ''}${aiBubblePosition ? ' is-detached' : ''}${aiChatLoading ? ' is-thinking' : ''}`}
                   style={aiBubblePosition ? { position: 'fixed', left: aiBubblePosition.x, top: aiBubblePosition.y, right: 'auto', bottom: 'auto' } : undefined}
                   whileHover={{ scale: 1.045, y: -2 }}
@@ -6264,13 +6274,6 @@ export default function App() {
 
               </>
             ), document.body)}
-            <footer>
-              StudyMate AI <span>•</span> Built for focused learning
-            </footer>
-
-          </motion.div>
-        </section>
-      </main>
 
       {managerSignInOpen && (
         <div className="manager-auth-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { setManagerSignInOpen(false); setMessage(''); } }}>

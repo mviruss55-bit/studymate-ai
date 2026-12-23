@@ -6,7 +6,7 @@
    Keep one global launcher above that reader and all course pages.
    The opened chat sheet remains above the launcher. */
 .app .global-ai-chat-bubble {
-  z-index: 10020 !important;
+  z-index: 2147483646 !important;
 }
 .app .global-ai-chat-bubble[aria-expanded="true"] {
   opacity: 0 !important;

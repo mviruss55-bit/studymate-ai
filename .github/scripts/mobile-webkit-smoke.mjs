@@ -212,7 +212,8 @@ try {
     const contentWidth = await page.locator('.app .content').evaluate(el => el.getBoundingClientRect().width);
     if (contentWidth > 390 || contentWidth < 300) throw new Error(theme + ': main content width is outside the iPhone viewport.');
 
-    const chatLauncher = page.locator('.global-ai-chat-bubble').first();
+    const chatLauncher = page.locator('[data-global-ai-launcher="true"].global-ai-chat-bubble');
+    if (await chatLauncher.count() !== 1) throw new Error(theme + ': exactly one app-shell AI launcher must be mounted.');
     if (await chatLauncher.count()) {
       await page.evaluate(() => document.documentElement.classList.add('studymate-master-notes-open'));
       const launcherLayer = await chatLauncher.evaluate(el => ({
@@ -222,10 +223,15 @@ try {
         visibility: getComputedStyle(el).visibility,
         pointerEvents: getComputedStyle(el).pointerEvents,
       }));
+      const launcherBox = await chatLauncher.boundingBox();
+      const hitTest = launcherBox ? await page.evaluate(({ x, y }) => {
+        const top = document.elementFromPoint(x, y);
+        return Boolean(top && (top.closest('[data-global-ai-launcher="true"]') || top.closest('.global-ai-chat-bubble')));
+      }, { x: launcherBox.x + launcherBox.width / 2, y: launcherBox.y + launcherBox.height / 2 }) : false;
       if (launcherLayer.position !== 'fixed' || launcherLayer.zIndex <= 9998
         || launcherLayer.display === 'none' || launcherLayer.visibility === 'hidden'
-        || launcherLayer.pointerEvents === 'none') {
-        throw new Error(theme + ': global AI launcher must stay visible and interactive above the full-screen Master Notes reader: ' + JSON.stringify(launcherLayer));
+        || launcherLayer.pointerEvents === 'none' || !launcherBox || !hitTest) {
+        throw new Error(theme + ': global AI launcher must be visibly rendered, hit-testable and above Master Notes: ' + JSON.stringify({ launcherLayer, launcherBox, hitTest }));
       }
       await page.evaluate(() => document.documentElement.classList.remove('studymate-master-notes-open'));
       await chatLauncher.click({ force: true });
