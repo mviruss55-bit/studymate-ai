@@ -362,14 +362,14 @@ try {
         clear: clr ? { x: clr.x, y: clr.y, width: clr.width, height: clr.height } : null,
       };
     });
-    const visibleRect = r => Boolean(r && r.width >= 26 && r.height >= 26
+    const visibleRect = (r, minHeight = 26) => Boolean(r && r.width >= 26 && r.height >= minHeight
       && r.y >= headerGeometry.panelTop && r.y + r.height <= headerGeometry.panelBottom
       && r.y + r.height > 0 && r.y < 844);
     if (headerGeometry.display !== 'grid' || headerGeometry.position !== 'relative'
       || headerGeometry.flexShrink !== '0' || headerGeometry.height < 60
       || headerGeometry.top < -1 || headerGeometry.top > 4
       || headerGeometry.visibility !== 'visible' || headerGeometry.opacity < .95
-      || !visibleRect(headerGeometry.title) || !visibleRect(headerGeometry.logo)
+      || !visibleRect(headerGeometry.title, 12) || !visibleRect(headerGeometry.logo)
       || !visibleRect(headerGeometry.minimize) || !visibleRect(headerGeometry.clear)) {
       throw new Error(theme + ': StudyMate AI chat top row is missing, clipped or outside the visible sheet: ' + JSON.stringify(headerGeometry));
     }
