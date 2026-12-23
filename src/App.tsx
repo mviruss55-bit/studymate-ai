@@ -3574,7 +3574,7 @@ export default function App() {
             ...titleBox,
             fontFace: 'Aptos Display', fontSize: selectedTheme.style === 'split' ? 25 : 28,
             bold: true, color: titleColor, margin: 0, breakLine: false,
-            valign: selectedTheme.style === 'split' ? 'mid' : 'mid', fit: 'shrink'
+            valign: 'middle', fit: 'shrink'
           });
           slide.addText(bulletLines.join('\n'), {
             ...bodyBox,
