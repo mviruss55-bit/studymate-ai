@@ -1432,3 +1432,53 @@ html[data-studymate-theme="dark"] .app.dark .reminder-notification-enabled {
     grid-column: 1 / -1 !important;
   }
 }
+
+
+
+/* Two-up week tiles on Android: preserve the week labels without leaving
+   half-screen blank when a week contains only one uploaded document. */
+@media (max-width: 700px) {
+  .app .library-course-folder .library-document-category {
+    display: grid !important;
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    align-items: stretch !important;
+    gap: 9px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .app .library-course-folder .library-document-category > .library-category-heading {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .app .library-course-folder .library-document-category > .library-week-folder {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-column: auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 8px !important;
+  }
+  .app .library-course-folder .library-document-category > .library-week-folder > h5 {
+    min-height: 22px !important;
+    margin: 0 0 7px !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    overflow-wrap: break-word !important;
+  }
+  .app .library-course-folder .library-document-category > .library-week-folder > .gridcards {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .app .library-course-folder .library-document-category > .library-week-folder-unassigned {
+    grid-column: 1 / -1 !important;
+  }
+  .app .library-course-folder .library-document-category > .library-week-folder-unassigned > .gridcards {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 9px !important;
+  }
+}
