@@ -1411,6 +1411,7 @@ export default function App() {
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
   const [masterNotesRevisionInfoOpen, setMasterNotesRevisionInfoOpen] = useState(false);
+  const [masterNotesRevisionRefreshing, setMasterNotesRevisionRefreshing] = useState(false);
   const [masterNotesPdfStatus, setMasterNotesPdfStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [masterNotesActionMessage, setMasterNotesActionMessage] = useState('');
   const masterNotesPdfModuleRef = useRef<typeof import('jspdf') | null>(null);
@@ -3855,6 +3856,29 @@ export default function App() {
     }
   }
 
+  async function refreshMasterNotesRevision() {
+    if (!supabase || !selectedCourse?.id) {
+      setMasterNotesActionMessage('Select a course before refreshing its saved Master Notes.');
+      return;
+    }
+    setMasterNotesRevisionRefreshing(true);
+    setMasterNotesActionMessage('');
+    try {
+      const { data, error } = await supabase
+        .from('master_notes')
+        .select('id, course_id, title, body, revision, updated_at')
+        .eq('course_id', selectedCourse.id)
+        .maybeSingle();
+      if (error) throw error;
+      setMasterNotes(data ?? null);
+      setMasterNotesActionMessage(data ? 'Latest saved Master Notes revision loaded.' : 'No saved Master Notes record was found for this course.');
+    } catch (error) {
+      setMasterNotesActionMessage(error instanceof Error ? error.message : 'Could not refresh the saved Master Notes revision.');
+    } finally {
+      setMasterNotesRevisionRefreshing(false);
+    }
+  }
+
   async function downloadMasterNotesPdf() {
     const sections = Array.isArray(masterNotes?.body?.sections) ? masterNotes.body.sections : [];
     if (!sections.length) {
@@ -5046,8 +5070,8 @@ export default function App() {
                             <small>{masterNotes.updated_at ? 'Last saved ' + new Date(masterNotes.updated_at).toLocaleString() : 'Saved version number for this course'}</small>
                           </div>
                           <p>This counter identifies the latest saved Master Notes. Older revision snapshots are not stored here.</p>
-                          <button type="button" onClick={() => { setMasterNotesRevisionInfoOpen(false); setSyncRevision(value => value + 1); }} disabled={sectionLoading}>
-                            <RefreshCw size={13} className={sectionLoading ? 'spin' : ''} /> {sectionLoading ? 'Refreshing…' : 'Refresh saved notes'}
+                          <button type="button" onClick={() => { setMasterNotesRevisionInfoOpen(false); void refreshMasterNotesRevision(); }} disabled={masterNotesRevisionRefreshing}>
+                            <RefreshCw size={13} className={masterNotesRevisionRefreshing ? 'spin' : ''} /> {masterNotesRevisionRefreshing ? 'Refreshing…' : 'Refresh saved notes'}
                           </button>
                           <button type="button" className="master-notes-revision-close" onClick={() => setMasterNotesRevisionInfoOpen(false)} aria-label="Close revision details"><X size={14} /></button>
                         </div>
