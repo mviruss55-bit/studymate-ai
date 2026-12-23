@@ -1418,6 +1418,12 @@ export default function App() {
   // Preload jsPDF while the notes reader is opening. Waiting for a dynamic
   // import after an iPhone tap can lose Safari's transient download permission.
   useEffect(() => {
+    const readerOpen = page === 'Course Workspace' && courseSection === 'notes' && !masterNotesMinimized;
+    document.documentElement.classList.toggle('studymate-master-notes-open', readerOpen);
+    return () => document.documentElement.classList.remove('studymate-master-notes-open');
+  }, [page, courseSection, masterNotesMinimized]);
+
+  useEffect(() => {
     const sections = masterNotes?.body?.sections;
     if (!Array.isArray(sections) || sections.length === 0) {
       masterNotesPdfModuleRef.current = null;
@@ -4989,28 +4995,64 @@ export default function App() {
                     <button type="button" className="master-notes-restore" onClick={() => setMasterNotesMinimized(false)}><NotebookPen size={18} /> Continue Master Notes <span>{selectedCourse?.course_code || selectedCourse?.title}</span></button>
                   ) : createPortal(<div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
                     <div className="master-notes-window-toolbar">
-                      <div><strong>Master Notes</strong><small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small></div>
-                      <div className="master-notes-window-controls">
-                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><span>—</span></button>
-                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? '↙' : '⛶'}</button>
-                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close">×</button>
+                      <div className="master-notes-toolbar-brand">
+                        <strong>Master Notes</strong>
+                        <small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small>
+                      </div>
+                      <div className="master-notes-window-controls" aria-label="Master Notes window controls">
+                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><Minus size={16} /></button>
+                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} aria-pressed={masterNotesExpanded} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close"><X size={16} /></button>
                       </div>
                     </div>
                     <div className="master-notes-reader-header">
-                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
-                      <span className="assignment-modal-eyebrow">Your course study document</span>
-                      <h2>{masterNotes?.title || 'Master Notes'}</h2>
-                      <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
+                      <div className="master-notes-reader-topline">
+                        <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections"><ChevronLeft size={15} /> Sections</button>
+                        <span className="assignment-modal-eyebrow">COURSE COMPANION</span>
+                      </div>
                       <div className="master-notes-reader-actions">
-                        {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
-                        <button type="button" className="master-notes-ai-action" onClick={() => void downloadMasterNotesPdf()} disabled={!masterNotes?.body?.sections?.length} title="Download all Master Notes chapters as a PDF">
-                          <Download size={15} /> Download PDF
+                        {masterNotes && (
+                          <button
+                            type="button"
+                            className="pill master-notes-revision-pill"
+                            aria-expanded={masterNotesRevisionInfoOpen}
+                            aria-controls="master-notes-revision-info"
+                            onClick={() => setMasterNotesRevisionInfoOpen(open => !open)}
+                            title="View the current saved revision"
+                          >
+                            Revision {masterNotes.revision || 1} <ChevronRight size={12} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="master-notes-ai-action pdf-action"
+                          onClick={() => void downloadMasterNotesPdf()}
+                          disabled={!masterNotes?.body?.sections?.length || masterNotesPdfStatus !== 'ready'}
+                          aria-busy={masterNotesPdfStatus === 'loading'}
+                          title="Prepare and save all Master Notes chapters as a PDF"
+                        >
+                          {masterNotesPdfStatus === 'loading' ? <RefreshCw size={15} className="spin" /> : <Download size={15} />}
+                          {masterNotesPdfStatus === 'loading' ? 'Preparing PDF…' : masterNotesPdfStatus === 'error' ? 'PDF unavailable' : 'Download PDF'}
                         </button>
                         <button type="button" className="master-notes-ai-action primary" onClick={() => askAiAboutMasterNotes()} title="Open StudyMate AI with this course's Master Notes context">
                           <MessageCircle size={15} /> Study with AI
                         </button>
                       </div>
-
+                      {masterNotesRevisionInfoOpen && masterNotes && (
+                        <div className="master-notes-revision-panel" id="master-notes-revision-info" role="region" aria-label="Master Notes revision details">
+                          <div>
+                            <span className="master-notes-revision-label">CURRENT SAVED VERSION</span>
+                            <strong>Revision {masterNotes.revision || 1}</strong>
+                            <small>{masterNotes.updated_at ? 'Last saved ' + new Date(masterNotes.updated_at).toLocaleString() : 'Saved version number for this course'}</small>
+                          </div>
+                          <p>This counter identifies the latest saved Master Notes. Older revision snapshots are not stored here.</p>
+                          <button type="button" onClick={() => { setMasterNotesRevisionInfoOpen(false); setMasterNotesActionMessage('Refreshing the latest saved Master Notes…'); setSyncRevision(value => value + 1); }} disabled={sectionLoading}>
+                            <RefreshCw size={13} className={sectionLoading ? 'spin' : ''} /> {sectionLoading ? 'Refreshing…' : 'Refresh saved notes'}
+                          </button>
+                          <button type="button" className="master-notes-revision-close" onClick={() => setMasterNotesRevisionInfoOpen(false)} aria-label="Close revision details"><X size={14} /></button>
+                        </div>
+                      )}
+                      {masterNotesActionMessage && <p className="master-notes-action-status" role="status">{masterNotesActionMessage}</p>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
