@@ -54,6 +54,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const pptxUtils = fs.readFileSync('src/pptx-utils.ts', 'utf8');
           const styles = fs.readFileSync('src/styles.css', 'utf8');
           const edge = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const checks = [
@@ -73,8 +74,8 @@ jobs:
             ['Document preview explains that final page breaks may vary', app.includes('final page breaks may vary')],
 
             ['Slide preview shows slide navigation, slide content and speaker notes', app.includes('SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}') && app.includes('pptPreviewSlides[Math.min(pptPreviewIndex') && app.includes('Speaker notes')],
-            ['Preview and PPTX export use the same slide parser', app.includes('function parsePowerPointSlides(content: string)') && app.includes('const slides = parsePowerPointSlides(message.content)')],
-            ['PowerPoint parser discards conversational preamble and merges duplicate slide numbers', app.includes('if (!current) continue;') && app.includes('slideByNumber.get(number)') && app.includes('isGenericTitle(existing.title)')],
+            ['Preview and PPTX export use the same testable slide parser', app.includes("from './pptx-utils'") && pptxUtils.includes('export function parsePowerPointSlides') && app.includes('const slides = parsePowerPointSlides(message.content)')],
+            ['PowerPoint parser ignores preamble, requires explicit Slide headings and merges duplicates', pptxUtils.includes('if (!current) continue;') && pptxUtils.includes('slideByNumber.get(number)') && pptxUtils.includes('isGenericTitle(existing.title)') && pptxUtils.includes('slide\\\\s*') && !pptxUtils.includes('const paragraphs = String(content ||')],
             ['PowerPoint file names are based on the first slide heading', app.includes('const firstSlideHeading = extension === \'pptx\'')],
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
@@ -85,6 +86,8 @@ jobs:
             ['PowerPoint download from preview uses the selected theme', app.includes('const selectedThemeId = pptThemeId') && app.includes('exportAiChatMessage(selectedMessage, \'pptx\', selectedThemeId)')],
             ['All fifteen theme names and their distinct design palettes are present', ['Ocean Blue','Midnight Executive','Minimal Paper','Emerald Growth','Royal Purple','Coral Creative','Sunset Warm','Teal Modern','Monochrome Editorial','Skyline Academic','Burgundy Classic','Forest & Cream','Sandstone Neutral','Indigo Future','Black & Gold'].every(name => app.includes("name:'" + name + "'"))],
             ['PowerPoint theme gallery has responsive mobile styling', styles.includes('.sm-ppt-theme-grid') && styles.includes('grid-template-columns:repeat(2,minmax(0,1fr))') && styles.includes('.sm-ppt-slide-layout-split')],
+            ['PowerPoint preview theme geometry matches exported layout dimensions', styles.includes('height:19.8%') && styles.includes('width:31.1%') && styles.includes('left:35.4%') && styles.includes('top:20.3%') && styles.includes('width:1.65%')],
+            ['Dark PowerPoint preview theme renders the same accent stripe and orb as export', styles.includes('.sm-ppt-slide-layout-dark:before') && styles.includes('.sm-ppt-slide-layout-dark:after') && app.includes('pptx.ShapeType.ellipse')],
 
 
           ];
