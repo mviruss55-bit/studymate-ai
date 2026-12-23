@@ -5548,7 +5548,7 @@ export default function App() {
                     <header className="sm-ppt-preview-header">
                       <div>
                         <strong>{documentPreviewFormat === 'docx' ? 'Word document preview' : 'PDF preview'}</strong>
-                        <small>Review your document inside StudyMate before downloading</small>
+                        <small>Review the content inside StudyMate before downloading · final page breaks may vary</small>
                       </div>
                       <button type="button" onClick={() => setDocumentPreviewMessage(null)} aria-label="Close document preview" title="Close preview"><X size={19}/></button>
                     </header>
