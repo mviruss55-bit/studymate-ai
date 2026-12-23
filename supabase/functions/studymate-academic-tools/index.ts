@@ -181,7 +181,7 @@ Deno.serve(async (req:Request)=>{
     if(action==="search_lectures"){
       const query=str(body?.query,240);
       if(query.length<2)return json({error:"Enter at least two characters to search."},400);
-      const ids=Array.isArray(body?.courseIds)?Array.from(new Set(body.courseIds.slice(0,20).map((v:unknown)=>str(v,80)).filter((v:string)=>uuid.test(v)))):[];
+      const rawIds: unknown[] = Array.isArray(body?.courseIds) ? body.courseIds : [];\n      const ids: string[] = Array.from(new Set(rawIds.slice(0,20).map((v:unknown)=>str(v,80)).filter((v:string)=>uuid.test(v))));
       const groups=await Promise.all(ids.map(async(id:string)=>{
         try{
           const course=await getCourse(id);if(!course)return [];
