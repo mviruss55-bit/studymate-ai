@@ -11,6 +11,7 @@ import {
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 import { parsePowerPointSlides } from './pptx-utils';
+import AcademicTools from './AcademicTools';
 
 type Page =
   | 'Home'
@@ -5357,6 +5358,14 @@ export default function App() {
                 {!studyRoomLoading && !studyRoomError && !selectedStudyNotes && (
                   <div className="authcard glass-hover"><div className="authicon"><NotebookPen /></div><h2>No Master Notes yet</h2><p>Upload lecture notes or slides for this course. StudyMate will organise them into your course study document and revision cards. Assessment briefs remain separate.</p><button type="button" className="primary-button" onClick={() => navigate('Lecture Library')}>Add learning materials</button></div>
                 )}
+                <AcademicTools
+                  courses={visibleCourses}
+                  materials={libraryMaterials.filter((item: any) => visibleCourseIds.has(item.course_id))}
+                  assignments={visibleAssignments}
+                  clientId={aiChatMemoryClientId}
+                  selectedCourseId={selectedStudyCourseId}
+                  onOpenSource={openLibraryFile}
+                />
               </section>
             )}
 

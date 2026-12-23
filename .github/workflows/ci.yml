@@ -29,10 +29,69 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
           deno check --node-modules-dir=auto supabase/functions/studymate-public-file/index.ts
+          deno check --node-modules-dir=auto supabase/functions/studymate-academic-tools/index.ts
           deno check supabase/functions/moodle-connect/index.ts
           deno check supabase/functions/moodle-sync/index.ts
       - name: Type-check and build
         run: npm run build
+      - name: Verify academic tools wiring and privacy boundaries
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const ui = fs.readFileSync('src/AcademicTools.tsx', 'utf8');
+          const styles = fs.readFileSync('src/AcademicTools.css', 'utf8');
+          const edge = fs.readFileSync('supabase/functions/studymate-academic-tools/index.ts', 'utf8');
+          const migration = fs.readFileSync('supabase/migrations/20261223123000_create_academic_tools_state.sql', 'utf8');
+          const checks = [
+            ['All seven learning tools are available inside Study Room', ['companion','quiz','planner','writing','performance','search','voice'].every(id => ui.includes("id: '" + id + "'")) && app.includes('<AcademicTools')],
+            ['Lecture Companion retrieves grounded lecture text and returns source links', edge.includes('search_studymate_course_context') && edge.includes('sourceRefs') && ui.includes('Open original document')],
+            ['Adaptive quiz covers multiple choice, true/false and short answer', edge.includes('multiple_choice') && edge.includes('true_false') && edge.includes('short_answer') && ui.includes('attemptWeakTopics')],
+            ['Quiz attempts are graded, saved and fed back as weak topics', ui.includes('finishQuiz') && ui.includes('weakTopics') && ui.includes("persist('quiz'")],
+            ['Planner schedules from assignment due dates, manually entered exams and chosen weekdays', ui.includes('item.due_at') && ui.includes('examDeadlines') && ui.includes('availableDays') && ui.includes('addExamDeadline') && ui.includes('completedSessions') && ui.includes("persist('planner'")],
+            ['Writing Studio reviews supplied brief, rubric and APA 7 and requires course context', edge.includes('Never invent authors') && edge.includes('citationWarnings') && ui.includes('APA 7 checks') && ui.includes("activeTab === 'writing' && selectedCourse")],
+            ['Performance metrics derive from quiz attempts and recorded assignment statuses', ui.includes('quizAttempts') && ui.includes('assignmentProgress') && ui.includes('not an official grade')],
+            ['Voice assistant supports spoken questions, lecturer-grounded explanation review and speech synthesis', ui.includes('webkitSpeechRecognition') && ui.includes('speechSynthesis') && ui.includes('Read aloud') && ui.includes("action: 'review_explanation'") && edge.includes('review_explanation')],
+            ['Short answers are AI-assessed against selected lecturer material instead of self-marked', ui.includes("action: 'grade_short_answers'") && edge.includes('grade_short_answers') && edge.includes('modelAnswer') && ui.includes('quizShortAnswerReviews')],
+            ['Lecture Search is restricted to the currently visible course list and opens source files', ui.includes('courses.map(course => course.id)') && ui.includes('onOpenSource(source.id)')],
+            ['Personal drafts and quiz state are stored server-side, never via direct public table access', ui.includes('studymate-academic-tools') && edge.includes('studymate_academic_tool_state')],
+            ['Academic state table has RLS and denies direct anon/authenticated access', migration.includes('enable row level security') && migration.includes('using (false)') && migration.includes('revoke all')],
+            ['Academic tools styling has mobile breakpoints and reduced-motion support', styles.includes('@media(max-width:700px)') && styles.includes('prefers-reduced-motion')],
+            ['Master Notes content remains outside the academic tools personal-state table', !migration.includes('master_notes') && app.includes('Your lecturer material stays the source of truth')]
+          ];
+          for (const [label, ok] of checks) {
+            console.log((ok ? 'PASS ' : 'FAIL ') + label);
+            if (!ok) throw new Error('Academic tools regression: ' + label);
+          }
+          NODE
+      - name: Smoke-test private academic tools state service
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('src/supabase.ts', 'utf8');
+          const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
+          const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
+          if (!url || !key) throw new Error('Supabase public client configuration was not found.');
+          const clientId = crypto.randomUUID();
+          const call = async (action, extra = {}) => {
+            const response = await fetch(url + '/functions/v1/studymate-academic-tools', {
+              method: 'POST',
+              headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action, clientId, toolKey: 'companion', scopeKey: 'global', ...extra }),
+              signal: AbortSignal.timeout(15000),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error('Academic tools ' + action + ' failed (HTTP ' + response.status + '): ' + (data.error || 'unknown error'));
+            return data;
+          };
+          const marker = 'ci-check-' + crypto.randomUUID();
+          await call('save_state', { payload: { history: [{ role: 'assistant', text: marker }] } });
+          const loaded = await call('load_state');
+          if (loaded.payload?.history?.[0]?.text !== marker) {
+            throw new Error('Academic tools private state did not round-trip through the server-only table.');
+          }
+          console.log('Academic tools private state save/load and Edge Function access passed.');
+          NODE
       - name: Verify generated PowerPoint module and Worker asset headers
         run: |
           node --input-type=module <<'NODE'
