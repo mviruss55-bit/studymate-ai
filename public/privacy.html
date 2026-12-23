@@ -1,53 +1,85 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StudyMate AI — Privacy Policy</title>
-<style>
-body{margin:0;background:#f5f7fb;color:#182235;font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:36px auto;padding:32px;background:#fff;border:1px solid #e7ecf4;border-radius:20px}
-h1,h2{line-height:1.25}h1{font-size:30px;margin:0 0 8px}h2{font-size:19px;margin-top:28px}
-.meta{color:#738198;font-size:13px}a{color:#376ed0}
-@media(max-width:600px){main{margin:12px;padding:22px;border-radius:16px}h1{font-size:25px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>StudyMate AI — Privacy Notice</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f2f5f9;--card:#fff;--ink:#172235;--muted:#53647a;--border:#dce4ed;--accent:#347dbb}
+    @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#0d1117;--ink:#f1f5f9;--muted:#bdc8d5;--border:#28323e;--accent:#8ec5fa}}
+    *{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.68 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    main{max-width:820px;margin:24px auto;padding:clamp(22px,5vw,48px);background:var(--card);border:1px solid var(--border);border-radius:24px;box-shadow:0 12px 36px rgba(20,40,70,.08)}
+    h1,h2{line-height:1.25;letter-spacing:-.02em}h1{font-size:clamp(28px,5vw,38px);margin:6px 0 8px}h2{font-size:20px;margin:30px 0 8px}.eyebrow,.meta{color:var(--muted);font-size:13px}.eyebrow{font-weight:800;letter-spacing:.12em}.review{padding:12px 15px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--accent) 8%,var(--card));color:var(--ink)}a{color:var(--accent);overflow-wrap:anywhere}li{padding-left:4px;margin:5px 0}.placeholder{font-weight:700;color:var(--ink)}footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:13px}
+    @media(max-width:600px){body{padding:8px}main{margin:8px auto;border-radius:18px}}
+  </style>
 </head>
-<body><main>
-<p class="meta">STUDYMATE AI · PRIVACY</p>
-<h1>Privacy Policy</h1>
-<p class="meta">Draft for review · Effective date: 22 December 2026</p>
-<p>This policy describes the StudyMate AI read-only integration for ChatGPT. It is a draft and must be reviewed and completed by the StudyMate AI operator before public release.</p>
+<body>
+<main>
+  <p class="eyebrow">STUDYMATE AI · PRIVACY</p>
+  <h1>Privacy Notice</h1>
+  <p class="meta">Prepared 23 December 2026 · Pre-publication draft</p>
+  <p class="review"><strong>Operator action required before public release.</strong> The operator's legal name, monitored support email, business/contact address, final retention schedule and governing jurisdiction must be confirmed. This document is an operationally informed draft, not a legal opinion.</p>
 
-<h2>Information accessed</h2>
-<p>When you connect your StudyMate account and use the ChatGPT integration, it may retrieve the following information from your own StudyMate account:</p>
-<ul>
-<li>Your StudyMate account identifier, available profile display information and account email address.</li>
-<li>Your course names and course codes.</li>
-<li>Your assessment titles, descriptions, due dates and saved statuses, including exam-related records.</li>
-<li>Titles and short text excerpts from lecturer-provided lecture notes and lecture slides/presentations.</li>
-<li>Your StudyMate Master Notes.</li>
-</ul>
+  <h2>1. Who operates StudyMate AI</h2>
+  <p>StudyMate AI is an independent learning workspace for course materials, assessment deadlines and AI-supported study. It is not an official product of Zikura International College, Moodle, Apple, Google, OpenAI or Cloudflare. The person or entity legally responsible for the service must be identified here before publication:</p>
+  <ul>
+    <li>Operator/legal name: <span class="placeholder">[INSERT OPERATOR OR REGISTERED ENTITY NAME]</span></li>
+    <li>Support and privacy contact: <span class="placeholder">[INSERT MONITORED SUPPORT EMAIL]</span></li>
+    <li>Postal/business address: <span class="placeholder">[INSERT CONTACT ADDRESS]</span></li>
+  </ul>
 
-<h2>Information not accessed</h2>
-<p>The integration is designed to be read-only. It does not provide tools to create, edit or delete StudyMate records. OAuth access is restricted by database policies and does not provide access to original uploaded files in private Storage, Moodle connection records or tokens, internal note-update records, study tasks, tutorials or synchronization logs.</p>
+  <h2>2. Information processed</h2>
+  <p>Depending on the feature used, StudyMate AI may process:</p>
+  <ul>
+    <li><strong>Shared classroom information:</strong> course names and codes, lecturer-provided materials, extracted text, assignments, due dates, statuses, Master Notes and related course metadata.</li>
+    <li><strong>Manager account information:</strong> account email, profile information and authentication records for approved people who sign in to upload or manage classroom content.</li>
+    <li><strong>Uploaded files:</strong> PDFs, Word documents, PowerPoint presentations and text files, together with file names, hashes, extracted text and processing metadata.</li>
+    <li><strong>Study interactions:</strong> questions and relevant conversation context sent to an AI model, selected course/screen context, and saved Academic Tools state. Chat transcripts in the website are session-only and are not restored after a session ends.</li>
+    <li><strong>Background notification data:</strong> when a device enables Web Push, its push-service endpoint and cryptographic subscription keys are stored server-side so deadline notifications can be delivered. These keys are not account passwords.</li>
+    <li><strong>Technical and security data:</strong> service logs, request metadata, rate-limit fingerprints and operational diagnostics processed by the hosting, database and security providers.</li>
+  </ul>
 
-<h2>How information is used</h2>
-<p>The information retrieved is sent to ChatGPT so it can answer your requests and display your StudyMate overview. The integration does not intentionally create a separate copy of your course content or Master Notes. Requests are processed by the StudyMate service and by OpenAI according to the privacy terms and settings that apply to your ChatGPT account.</p>
+  <h2>3. Shared classroom and uploaded materials</h2>
+  <p>The student workspace is configured as a shared classroom. Course, assignment, lecturer-material and Master Notes records intended for the classroom are readable by visitors to the workspace. Do not upload confidential, sensitive or personally identifying information about another person unless you have the required authority and lawful basis to share it.</p>
+  <p>Original uploaded files are held in a private Supabase Storage bucket. The StudyMate document service creates short-lived signed links for supported previews/downloads. The underlying course library and extracted content may nevertheless be available to anyone who can access the public shared classroom. Private Storage does not make shared classroom content private.</p>
 
-<h2>Sharing and disclosure</h2>
-<p>The integration does not sell your personal information or use it for advertising. Information is disclosed to ChatGPT when you invoke the integration. Do not connect an account unless you are comfortable sharing the requested StudyMate information with ChatGPT.</p>
+  <h2>4. How AI features use information</h2>
+  <p>When you ask StudyMate AI a question, relevant prompt text and course-material excerpts may be sent from the StudyMate service to its configured AI providers, including Cloudflare Workers AI and Google Gemini. The service uses retrieved lecturer material to ground answers. Provider processing is subject to the provider's own terms, privacy documentation, model configuration and account settings.</p>
+  <ul>
+    <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a></li>
+    <li><a href="https://ai.google.dev/gemini-api/terms">Google Gemini API Additional Terms</a></li>
+    <li><a href="https://ai.google.dev/gemini-api/terms#data-use">Google Gemini API data-use terms</a></li>
+  </ul>
+  <p>AI output can be inaccurate, incomplete or outdated. Verify deadlines, course instructions, academic citations and other important information against official lecturer or institutional sources. StudyMate AI does not guarantee a particular model or uninterrupted AI availability.</p>
 
-<h2>Account connection and revocation</h2>
-<p>You must sign in to your own StudyMate account and approve the requested connection. You can disconnect the integration through ChatGPT's connected-app controls. The StudyMate operator should also provide an account-level method for reviewing and revoking OAuth grants before public release.</p>
+  <h2>5. Background notifications</h2>
+  <p>If you enable deadline notifications, the browser asks for notification permission and creates a Web Push subscription. StudyMate stores the subscription endpoint and encryption keys in a database table that is not directly readable by ordinary visitors or authenticated students. The delivery service sends a short deadline reminder through the browser/device push provider. Push delivery can be disabled from StudyMate on that device; removing the browser subscription also removes the server-side registration. Expired subscriptions are removed automatically. Delivery records are scheduled for deletion after 90 days, and inactive subscriptions after 180 days since last device sync.</p>
+  <p>Push providers such as Apple, Google or Mozilla process the delivery request under their own service terms. Notification previews may be visible on a locked device; adjust device notification privacy settings accordingly.</p>
 
-<h2>Security</h2>
-<p>StudyMate uses authenticated access and row-level security to restrict records to the signed-in account. The ChatGPT integration exposes read-only tools and checks the token issuer and resource audience. No online system can guarantee absolute security; keep your account credentials private and disconnect access if you suspect unauthorized use.</p>
+  <h2>6. Storage, security and access controls</h2>
+  <p>StudyMate uses Supabase for its database, authentication, private file storage and server-side functions, and Cloudflare for its website and AI Worker. The database applies row-level security, private tables for service-only data, and server-side rate limits. Secrets used by server-side services are kept out of browser code and repository files. No online system can guarantee absolute security.</p>
+  <ul>
+    <li><a href="https://supabase.com/privacy">Supabase Privacy Policy</a></li>
+    <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a></li>
+  </ul>
 
-<h2>Children and student information</h2>
-<p>Use the integration only if you are permitted to use ChatGPT and StudyMate under the applicable service terms and age requirements. Do not submit another person's personal information unless you have permission and a lawful basis to do so.</p>
+  <h2>7. Retention</h2>
+  <p>Shared classroom records and uploaded materials remain in the service while they are part of the active course library or are otherwise required by the operator. Website chat transcripts are session-only; saved Academic Tools state is handled separately. Push subscription records are removed when a device unsubscribes, an endpoint expires, or the subscription is inactive for 180 days. Push delivery receipts are retained for 90 days. Infrastructure logs are retained according to the configured retention of the underlying providers. A complete account/content deletion schedule and contact process must be confirmed by the operator before release.</p>
 
-<h2>Changes</h2>
-<p>This policy may be updated as the integration changes. The current version should be published at the privacy-policy URL shown in the ChatGPT app listing.</p>
+  <h2>8. Your choices and requests</h2>
+  <p>You can decline browser notifications or disable an existing push subscription. Approved managers can use the account controls available in StudyMate. For a request to access, correct or delete information, or to ask a privacy question, contact the operator using the monitored address that must be inserted above. The operator must provide a working process to verify requests and respond under the laws that apply.</p>
 
-<h2>Contact</h2>
-<p><strong>Before publication, replace this placeholder with the operator's monitored support email and legal contact details:</strong> [INSERT STUDYMATE SUPPORT EMAIL]</p>
-</main></body></html>
+  <h2>9. Children and student information</h2>
+  <p>StudyMate is an educational service. It should only be used by people who meet the minimum age requirements of the applicable service providers and who are permitted to use it under their institution's rules. Do not upload another student's personal information or coursework without appropriate authority.</p>
+
+  <h2>10. Changes and governing law</h2>
+  <p>This notice may change when the service, integrations or legal requirements change. The operator must specify the governing jurisdiction and any required complaint or regulator contact before publication:</p>
+  <p class="placeholder">[CONFIRM GOVERNING JURISDICTION AND APPLICABLE PRIVACY/EDUCATION REQUIREMENTS]</p>
+
+  <footer>
+    StudyMate AI · Privacy notice · Version 0.2 · Pre-publication legal review required. Do not treat this draft as final until the operator details and legal review are completed.
+  </footer>
+</main>
+</body>
+</html>
