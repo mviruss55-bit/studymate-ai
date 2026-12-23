@@ -10341,6 +10341,35 @@ html[data-studymate-theme="dark"] .floating-ai-chat-composer .sm-attach-btn{
 .sm-ppt-slide-rule{width:58px;height:4px;margin:0 0 13px;border-radius:8px;background:#4a7cc9}
 .sm-ppt-slide-canvas ul{display:flex;flex-direction:column;gap:7px;max-height:calc(100% - 100px);overflow:hidden;margin:0;padding-left:21px;color:#334761;font-size:clamp(10px,1.45vw,16px);line-height:1.35}
 .sm-ppt-slide-canvas li{padding-left:2px}
+
+.sm-ppt-slide-canvas.has-visual ul{max-height:40%}
+.sm-ppt-slide-layout-split.has-visual ul{max-height:39%;top:12.7%}
+.sm-ppt-visual-row{
+  position:absolute;left:6%;right:6%;bottom:12%;display:flex;align-items:stretch;justify-content:center;
+  gap:clamp(3px,.7vw,9px);min-height:12%;z-index:2;
+}
+.sm-ppt-slide-layout-split .sm-ppt-visual-row{left:35.4%;right:5%;bottom:12%}
+.sm-ppt-visual-row span{
+  flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;
+  padding:5px 7px;border:1px solid var(--ppt-accent);border-radius:7px;
+  background:var(--ppt-surface);color:var(--ppt-text);text-align:center;
+  font-size:clamp(7px,1vw,12px);font-weight:760;line-height:1.18;overflow-wrap:anywhere;
+  box-shadow:0 3px 9px rgba(20,40,70,.08);
+}
+.sm-ppt-visual-row b{
+  flex:0 0 auto;align-self:center;color:var(--ppt-accent2);font-size:clamp(12px,1.7vw,20px);line-height:1;
+}
+.sm-ppt-visual-row-cycle span{border-radius:999px}
+.sm-ppt-visual-row-timeline span{border-bottom-width:3px}
+@media(max-width:600px){
+  .sm-ppt-slide-canvas.has-visual ul{max-height:34%}
+  .sm-ppt-slide-layout-split.has-visual ul{max-height:34%;top:13.5%}
+  .sm-ppt-visual-row{left:5%;right:5%;bottom:10%;gap:3px}
+  .sm-ppt-slide-layout-split .sm-ppt-visual-row{left:35.4%;right:5%;bottom:10%}
+  .sm-ppt-visual-row span{padding:3px 3px;font-size:7px;border-radius:4px}
+  .sm-ppt-visual-row b{font-size:11px}
+}
+
 .sm-ppt-slide-footer{position:absolute;right:clamp(18px,4vw,42px);bottom:clamp(12px,2vw,20px);font-size:9px;font-weight:800;letter-spacing:.12em;color:#8798b1}
 .sm-ppt-speaker-notes{margin-top:13px;padding:13px 14px;border:1px solid rgba(83,117,164,.14);border-radius:13px;background:rgba(255,255,255,.72)}
 .sm-ppt-speaker-notes>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
