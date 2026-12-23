@@ -10889,3 +10889,51 @@ html[data-studymate-theme="dark"] .mobile-nav.liquid-nav .lg-dock-tab > .lg-dock
     transform: none !important;
   }
 }
+
+
+/* Extend shared motion physics to overlays, readers and document previews. */
+.assignment-modal-backdrop,
+.course-workspace-backdrop,
+.manager-auth-backdrop,
+.sm-ppt-preview-backdrop {
+  animation-duration: 220ms !important;
+  animation-timing-function: var(--sm-motion-ease-ui) !important;
+}
+.assignment-modal {
+  animation-duration: 320ms !important;
+  animation-timing-function: var(--sm-motion-ease) !important;
+}
+.course-workspace-window {
+  animation-duration: 360ms !important;
+  animation-timing-function: var(--sm-motion-ease) !important;
+}
+.manager-auth-card,
+.sm-ppt-preview-dialog {
+  animation: sm-motion-dialog-in 340ms var(--sm-motion-ease) both;
+}
+.master-notes-view {
+  animation: sm-motion-fullscreen-in 320ms var(--sm-motion-ease) both;
+}
+@keyframes sm-motion-dialog-in {
+  from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes sm-motion-fullscreen-in {
+  from { opacity: 0; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assignment-modal-backdrop,
+  .assignment-modal,
+  .course-workspace-backdrop,
+  .course-workspace-window,
+  .manager-auth-backdrop,
+  .manager-auth-card,
+  .master-notes-view,
+  .sm-ppt-preview-backdrop,
+  .sm-ppt-preview-dialog {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
