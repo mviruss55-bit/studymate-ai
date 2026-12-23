@@ -140,14 +140,14 @@ Deno.serve(async (req:Request)=>{
       const course=await getCourse(str(body?.courseId,80));
       const topic=str(body?.topic,160),explanation=str(body?.explanation,4000);
       if(!course)return json({error:"Choose an available course first."},404);
-      if(!topic||explanation.split(/\\s+/).filter(Boolean).length<12)
+      if(!topic||explanation.split(/\s+/).filter(Boolean).length<12)
         return json({error:"Choose a topic and explain it in at least 12 words before requesting feedback."},400);
       const context=makeContext(await retrieve(course,topic+" "+explanation.slice(0,500)+" key concepts definitions relationships examples",28));
       if(!context.text)return json({error:"No matching lecturer material was found for this topic. Add the relevant lecture notes or slides first."},404);
-      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\\nTOPIC: "+topic
-        +"\\nSTUDENT'S EXPLANATION:\\n"+explanation
-        +"\\nLECTURER COURSE MATERIAL:\\n"+context.text
-        +"\\nCompare the student's explanation with the lecturer material only. Identify correct explanation, strengths, meaningful gaps and any statements that conflict with the supplied source. Do not mark an omission as wrong if the source does not cover it. Do not add unsupported facts. Give practical feedback and one follow-up recall question. Cite only source IDs supplied. Return JSON with overallFeedback, strengths[], gaps[], corrections[], nextQuestion and sourceRefs[].";
+      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\nTOPIC: "+topic
+        +"\nSTUDENT'S EXPLANATION:\n"+explanation
+        +"\nLECTURER COURSE MATERIAL:\n"+context.text
+        +"\nCompare the student's explanation with the lecturer material only. Identify correct explanation, strengths, meaningful gaps and any statements that conflict with the supplied source. Do not mark an omission as wrong if the source does not cover it. Do not add unsupported facts. Give practical feedback and one follow-up recall question. Cite only source IDs supplied. Return JSON with overallFeedback, strengths[], gaps[], corrections[], nextQuestion and sourceRefs[].";
       const result=await generate(prompt,3000),v=result.data||{};
       const allowed=new Set(context.sources.map((s:any)=>s.sourceRef));
       const refs=Array.isArray(v.sourceRefs)?v.sourceRefs.filter((ref:string)=>allowed.has(ref)):[];
@@ -162,7 +162,7 @@ Deno.serve(async (req:Request)=>{
     if(action==="review_writing"){
       const course=await getCourse(str(body?.courseId,80)),draft=str(body?.draft,24000);
       if(!course)return json({error:"Choose an available course first."},404);
-      if(draft.split(/\\s+/).filter(Boolean).length<30)return json({error:"Add at least 30 words of your own draft before requesting a review."},400);
+      if(draft.split(/\s+/).filter(Boolean).length<30)return json({error:"Add at least 30 words of your own draft before requesting a review."},400);
       const type=str(body?.writingType||"academic writing",80),brief=str(body?.assignmentBrief,6000),rubric=str(body?.rubric,6000);
       const context=makeContext(await retrieve(course,"APA 7 academic writing "+type+" structure citation reference list "+brief.slice(0,350),24));
       const prompt="COURSE: "+course.title+"\nWRITING TYPE: "+type+"\nASSIGNMENT BRIEF:\n"+(brief||"Not supplied")
