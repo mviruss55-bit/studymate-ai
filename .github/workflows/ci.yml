@@ -128,6 +128,7 @@ jobs:
           const edge = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const chatSendHandler = app.slice(app.indexOf('async function sendAiChatMessage()'), app.indexOf('async function refreshMasterNotesRevision()'));
           const checks = [
+            ['Daily provider quota errors are distinguished from short-lived rate limits', edge.includes('dailyQuotaExhausted') && edge.includes('after the provider quota resets') && edge.includes('wait a few minutes before trying again.')],
             ['Unified Liquid Glass design system loads after the legacy stylesheet', mainEntry.includes("import './styles.css';") && mainEntry.includes("import './liquid-glass-system.css';") && mainEntry.indexOf("import './styles.css';") < mainEntry.indexOf("import './liquid-glass-system.css';")],
             ['Liquid Glass uses adaptive semantic tokens for light and true-black dark appearance', liquidGlass.includes('--sm-glass:') && liquidGlass.includes('--sm-card:') && liquidGlass.includes('html[data-studymate-theme="dark"]') && liquidGlass.includes('--sm-page: #000000')],
             ['Navigation is a floating regular-glass layer with a single active lens', liquidGlass.includes('.app .lg-header') && liquidGlass.includes('.app .sidebar') && liquidGlass.includes('.app .mobile-nav.liquid-nav.lg-dock') && liquidGlass.includes('.lg-dock-indicator')],
