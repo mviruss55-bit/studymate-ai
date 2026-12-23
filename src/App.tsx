@@ -5621,10 +5621,22 @@ export default function App() {
                       {pptPreviewSlides.length ? (
                         <>
                           <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
-                          <div className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style} style={{ background: '#' + activePptTheme.background, color: '#' + activePptTheme.text }}>
+                          <div
+                            className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style}
+                            style={{
+                              background: '#' + activePptTheme.background,
+                              color: '#' + activePptTheme.text,
+                              '--ppt-accent': '#' + activePptTheme.accent,
+                              '--ppt-accent2': '#' + activePptTheme.accent2,
+                              '--ppt-surface': '#' + activePptTheme.surface,
+                              '--ppt-title': (activePptTheme.style === 'top-band' || activePptTheme.style === 'split' ? '#FFFFFF' : '#' + activePptTheme.title),
+                              '--ppt-text': '#' + activePptTheme.text,
+                              '--ppt-muted': '#' + activePptTheme.muted,
+                            } as React.CSSProperties}
+                          >
                             <div className="sm-ppt-slide-brand" style={{ color: '#' + activePptTheme.muted }}>PRESENTATION PREVIEW · {activePptTheme.name.toUpperCase()}</div>
                             <h2 style={{ color: '#' + activePptTheme.title }}>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
-                            <div className="sm-ppt-slide-rule" style={{ background: '#' + activePptTheme.accent }}/>
+                            <div className="sm-ppt-slide-rule" style={{ background: '#' + (activePptTheme.style === 'top-band' || activePptTheme.style === 'split' ? activePptTheme.accent2 : activePptTheme.accent) }}/>
                             <ul style={{ color: '#' + activePptTheme.text }}>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
                             <div className="sm-ppt-slide-footer" style={{ color: '#' + activePptTheme.muted }}>{(pptPreviewIndex + 1).toString().padStart(2, '0')} / {pptPreviewSlides.length}</div>
                           </div>
