@@ -8,7 +8,7 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 - Multi-file upload for PDF, DOCX, PPTX and TXT, with text extraction, course classification and chronological organisation.
 - SHA-256 duplicate detection in the upload flow, backed by a global unique database index on non-null content hashes.
 - Master Notes built from eligible lecturer notes and presentations/slides. Assessment briefs are kept separate.
-- Home deadline reminders and browser notifications use a 15-day deadline window. Browser notifications require permission and the app to be open; background push is not configured.
+- Home deadline reminders and browser notifications use a 15-day deadline window. iOS notifications are displayed through the registered service worker; other supported browsers use the Notifications API. Browser notifications require permission and StudyMate to be open; background push delivery is not configured.
 - Study Room revision cards, structured AI study guides and course-aware tutor chat. Chat transcripts are session-only and are not restored after the session ends; saved Academic Tools state is stored separately.
 - AI uses retrieval-augmented generation (RAG): it grounds answers in the selected course, Master Notes and uploaded lecturer materials instead of treating the model's generic memory as the course syllabus.
 - Optional live web research uses Gemini's Google Search grounding through the Interactions API, with provider-returned URLs displayed under a **Sources** section. When enabled, it can be used for every normal text chat question, including course learning, assignments, research and current information; Master Notes remain the primary teaching authority, with web sources used as supporting evidence.
