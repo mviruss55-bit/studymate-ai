@@ -782,16 +782,7 @@ html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .mobile
     background: #080A0E !important;
   }
 }
-html[data-studymate-transparency="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
-html[data-studymate-transparency="reduced"] .mobile-nav.liquid-nav.lg-dock {
-  background: #F7F9FC !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
-html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .mobile-nav.liquid-nav.lg-dock {
-  background: #080A0E !important;
-}
+
 html[data-studymate-motion="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header *,
 html[data-studymate-motion="reduced"] .mobile-nav.liquid-nav.lg-dock * {
   animation: none !important;
