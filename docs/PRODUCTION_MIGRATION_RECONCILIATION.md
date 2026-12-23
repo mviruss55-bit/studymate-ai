@@ -5,11 +5,12 @@
 
 ## Current finding
 
-The production migration history contains **24 applied entries**. The repository contains **11 SQL migration files**, of which **10 now match a production version/name exactly**. The older initial shared-classroom file is still a separate, non-versioned repository file and must be compared with the production baseline before being treated as a migration.
+The production migration history contains **25 applied entries**. The repository contains **12 SQL migration files**, of which **11 match a production version/name exactly**. The older initial shared-classroom file is still a separate, non-versioned repository file and must be compared with the production baseline before being treated as a migration.
 
-The two migrations added during release hardening have been renamed to the exact versions recorded in production:
+The Web Push and delivery-index migrations now match the exact versions recorded in production:
 - `20261223133731_studymate_web_push.sql`
 - `20261223134613_studymate_push_retention_cleanup.sql`
+- `20261223192352_index_studymate_push_deliveries_endpoint_hash.sql`
 
 The Academic Tools migration is also aligned to its production version:
 - `20261223075939_create_academic_tools_state.sql`
@@ -39,6 +40,7 @@ The repository also contains `20261222_shared_classroom_public_workspace.sql`, a
 
 - Added and applied the Web Push subscription/delivery schema and server-only Vault configuration.
 - Added and applied push-subscription and delivery-history retention scheduling.
+- Added and applied a dedicated `endpoint_hash` index on `studymate_push_deliveries`; the primary-key index begins with `assignment_id` and does not cover this referencing-column lookup.
 - Renamed the two new migration files to match the exact versions Supabase recorded.
 - Renamed the Academic Tools migration file to match its recorded production version.
 - Kept ordinary student access restricted by the existing RLS policies and kept push tables inaccessible to `anon` and `authenticated`.

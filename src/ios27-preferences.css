@@ -531,7 +531,7 @@ html.studymate-standalone body #root > .app > .main > header.lg-header {
   z-index: 4 !important;
   order: 0 !important;
   display: grid !important;
-  grid-template-columns: 40px minmax(0, 1fr) 40px !important;
+  grid-template-columns: 42px minmax(0, 1fr) 42px !important;
   align-items: center !important;
   justify-content: stretch !important;
   flex: 0 0 auto !important;
@@ -539,21 +539,23 @@ html.studymate-standalone body #root > .app > .main > header.lg-header {
   box-sizing: border-box !important;
   width: 100% !important;
   min-width: 0 !important;
-  min-height: calc(62px + env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(72px + env(safe-area-inset-top, 0px)) !important;
   height: auto !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px !important;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 13px 8px !important;
   overflow: visible !important;
   visibility: visible !important;
   opacity: 1 !important;
   transform: none !important;
-  background: rgba(250,252,255,.96) !important;
+  isolation: isolate !important;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.48), transparent 66%), linear-gradient(180deg, rgba(251,253,255,.985), rgba(241,247,254,.96)) !important;
   border: 0 !important;
   border-bottom: 1px solid rgba(76,103,139,.16) !important;
-  box-shadow: 0 4px 16px rgba(30,53,84,.06) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
-  backdrop-filter: blur(20px) saturate(175%) !important;
+  box-shadow: 0 6px 22px rgba(30,53,84,.075), inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(94,125,165,.08) !important;
+  /* Keep the identity bar crisp; glass is reserved for its controls and dock. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
@@ -561,12 +563,12 @@ html.studymate-standalone body #root > .app > .main > header.lg-header {
   z-index: 1 !important;
   display: grid !important;
   place-items: center !important;
-  flex: 0 0 38px !important;
-  width: 38px !important;
-  min-width: 38px !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  max-height: 38px !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
   margin: 0 !important;
   padding: 0 !important;
   visibility: visible !important;
@@ -606,11 +608,11 @@ html.studymate-standalone body #root > .app > .main > header.lg-header {
   opacity: 1 !important;
 }
 .floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
-  flex: 0 0 30px !important;
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 30px !important;
-  min-height: 30px !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
   overflow: hidden !important;
   border-radius: 50% !important;
   clip-path: circle(50%) !important;
@@ -650,4 +652,209 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
   order: 2 !important;
   flex: 0 0 auto !important;
+}
+
+
+
+/* Body-level portal polish: the chat and dock are siblings of #root, not
+   descendants of .app, so their materials and accessibility fallbacks stay global. */
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  isolation: isolate !important;
+  contain: paint !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header::before {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.42), transparent 64%),
+    linear-gradient(110deg, rgba(255,255,255,.14), transparent 38%, transparent 72%, rgba(255,255,255,.10)) !important;
+  opacity: .82 !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat,
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  border: 1px solid rgba(92,124,166,.16) !important;
+  border-radius: 50% !important;
+  color: #526A88 !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(231,240,251,.84)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 3px 9px rgba(34,60,96,.075) !important;
+  cursor: pointer !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition: transform 160ms cubic-bezier(.22,1,.36,1), background-color 160ms ease, box-shadow 160ms ease !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat:disabled {
+  opacity: .52 !important;
+  cursor: default !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat:focus-visible,
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat:focus-visible {
+  outline: 3px solid rgba(68,137,210,.34) !important;
+  outline-offset: 2px !important;
+}
+@media (hover:hover) and (pointer:fine) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat:hover,
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat:not(:disabled):hover {
+    border-color: rgba(78,133,197,.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 5px 13px rgba(34,60,96,.12) !important;
+  }
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat:active,
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat:not(:disabled):active {
+  transform: scale(.94) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.075), transparent 66%), linear-gradient(180deg, rgba(12,16,22,.99), rgba(5,7,10,.99)) !important;
+  border-bottom-color: rgba(220,235,251,.13) !important;
+  box-shadow: 0 6px 22px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.075), inset 0 -1px 0 rgba(0,0,0,.45) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header::before {
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.08), transparent 64%), linear-gradient(110deg, rgba(255,255,255,.04), transparent 38%, transparent 72%, rgba(255,255,255,.025)) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  color: #DCE8F7 !important;
+  background: linear-gradient(145deg, rgba(36,46,60,.96), rgba(19,27,38,.96)) !important;
+  border-color: rgba(211,228,249,.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 3px 10px rgba(0,0,0,.26) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat:disabled { opacity: .54 !important; }
+
+/* The bottom dock is portalled to body too: keep its selected lens and material
+   consistent with the rest of the functional glass layer in either theme. */
+.mobile-nav.liquid-nav.lg-dock {
+  background:
+    radial-gradient(ellipse at var(--glass-x,50%) var(--glass-y,0%), rgba(255,255,255,.44), transparent 58%),
+    radial-gradient(ellipse at 50% -18%, rgba(255,255,255,.48), transparent 62%),
+    linear-gradient(145deg, rgba(250,252,255,.80), rgba(221,231,245,.60) 56%, rgba(245,249,255,.76)) !important;
+  border: 1px solid rgba(255,255,255,.90) !important;
+  box-shadow: 0 19px 44px rgba(24,43,73,.17), 0 3px 10px rgba(24,43,73,.075), inset 0 1.35px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(67,89,124,.12) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(190%) contrast(1.03) !important;
+  backdrop-filter: blur(26px) saturate(190%) contrast(1.03) !important;
+}
+.mobile-nav.liquid-nav.lg-dock .lg-dock-tab[aria-selected="true"] { color: #236BB1 !important; }
+.mobile-nav.liquid-nav.lg-dock .lg-dock-indicator {
+  background: radial-gradient(ellipse at 34% 0%, rgba(255,255,255,.92), transparent 66%), linear-gradient(145deg, rgba(255,255,255,.86), rgba(213,229,251,.72)) !important;
+  border: 1px solid rgba(255,255,255,.94) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(87,116,157,.10), 0 4px 13px rgba(46,88,145,.15) !important;
+}
+html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock {
+  background:
+    radial-gradient(ellipse at var(--glass-x,50%) var(--glass-y,0%), rgba(153,199,247,.17), transparent 60%),
+    radial-gradient(ellipse at 50% -20%, rgba(255,255,255,.10), transparent 62%),
+    linear-gradient(145deg, rgba(38,49,67,.94), rgba(17,26,40,.94) 58%, rgba(31,43,62,.94)) !important;
+  border-color: rgba(226,239,255,.20) !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.42), inset 0 1.3px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.30) !important;
+}
+html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock .lg-dock-tab[aria-selected="true"] { color: #F3F7FF !important; }
+html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock .lg-dock-indicator {
+  background: radial-gradient(ellipse at 34% 0%, rgba(255,255,255,.20), transparent 66%), linear-gradient(145deg, rgba(112,145,186,.34), rgba(59,79,111,.30)) !important;
+  border-color: rgba(227,239,255,.24) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.16), 0 4px 13px rgba(0,0,0,.20) !important;
+}
+
+/* User and OS reduced-transparency preferences must reach the body portal. */
+html[data-studymate-transparency="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-transparency="reduced"] .mobile-nav.liquid-nav.lg-dock {
+  background: #F7F9FC !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .mobile-nav.liquid-nav.lg-dock {
+  background: #080A0E !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  .mobile-nav.liquid-nav.lg-dock {
+    background: #F7F9FC !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock {
+    background: #080A0E !important;
+  }
+}
+
+html[data-studymate-motion="reduced"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header *,
+html[data-studymate-motion="reduced"] .mobile-nav.liquid-nav.lg-dock * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header *,
+  .mobile-nav.liquid-nav.lg-dock * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  .mobile-nav.liquid-nav.lg-dock {
+    background: #F7F9FC !important;
+  }
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock {
+    background: #080A0E !important;
+  }
+}
+
+
+/* Higher-specificity preference overrides must win over theme-specific
+   chat-header materials declared by the base stylesheet. */
+/* Portal surfaces are outside #root/.app; keep all of them readable when
+   the student's Reduce transparency preference is enabled. */
+html[data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
+html[data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+html[data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+html[data-studymate-theme="light"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  background: #F7F9FC !important;
+}
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .global-ai-chat-bubble,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] body .mobile-nav.liquid-nav.lg-dock {
+  background: #080A0E !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .global-ai-chat-bubble,
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+  .mobile-nav.liquid-nav.lg-dock {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #F7F9FC !important;
+  }
+  html[data-studymate-theme="dark"] .global-ai-chat-bubble,
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer,
+  html[data-studymate-theme="dark"] .mobile-nav.liquid-nav.lg-dock {
+    background: #080A0E !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .global-ai-chat-bubble,
+  body .floating-ai-chat.sm-chat-sheet *,
+  body .mobile-nav.liquid-nav.lg-dock * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -643,6 +643,23 @@ jobs:
           console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
 
           NODE
+      - name: Verify timing-safe Worker internal-key authentication
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const worker = fs.readFileSync('src/index.ts', 'utf8');
+          const start = worker.indexOf('const supplied =');
+          const end = worker.indexOf('let body: any;', start);
+          if (start < 0 || end < 0) throw new Error('Worker authentication block was not found.');
+          const auth = worker.slice(start, end);
+          if (!auth.includes('timingSafeEqual(')) throw new Error('Worker must use Cloudflare Web Crypto timingSafeEqual.');
+          if (!auth.includes('crypto.subtle.digest("SHA-256"')) throw new Error('Worker must hash both values to fixed-size digests before comparison.');
+          if (auth.includes('supplied.length !== configuredKey.length')
+            || auth.includes('suppliedLength') || auth.includes('configuredLength')) {
+            throw new Error('Worker authentication must not expose key length or return early on length mismatch.');
+          }
+          console.log('Worker internal-key comparison is fixed-length and timing-safe.');
+          NODE
       - name: Validate Cloudflare Preview bindings
         run: node --input-type=module -e "import fs from 'node:fs'; const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8')); if (config.ai?.binding !== 'AI' || config.previews?.ai?.binding !== 'AI') throw new Error('Production and Preview Workers AI bindings must both be configured as AI.'); console.log('Production and Preview Workers AI bindings are configured.');"
       - name: Validate Cloudflare Workers configuration

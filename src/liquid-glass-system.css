@@ -1060,8 +1060,9 @@ html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet > .floating-a
   background: rgba(250,252,255,.94) !important;
   border-bottom: 1px solid rgba(76,103,139,.14) !important;
   box-shadow: 0 4px 16px rgba(30,53,84,.045) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
-  backdrop-filter: blur(20px) saturate(175%) !important;
+  /* The chat transcript is a solid reading canvas; do not stack a blur over it. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages {
   color: #182337 !important;
@@ -1111,8 +1112,9 @@ html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet .floating-ai-
 
 /* Dark mode stays true black with a restrained graphite glass composer. */
 html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
-  min-height: calc(54px + env(safe-area-inset-top,0px)) !important;
-  padding: calc(4px + env(safe-area-inset-top,0px)) 11px 4px !important;
+  /* Geometry is shared across themes; dark mode only changes the material. */
+  min-height: calc(72px + env(safe-area-inset-top,0px)) !important;
+  padding: calc(8px + env(safe-area-inset-top,0px)) 13px 8px !important;
 }
 html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-minimize-chat,
 html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-clear-chat {

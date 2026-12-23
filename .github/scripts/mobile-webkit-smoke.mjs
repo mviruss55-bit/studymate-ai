@@ -139,6 +139,10 @@ try {
     }
     await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'normal');
+    const reducedTransparencyToggle = preferencesMenu.locator('.preferences-switch-row')
+      .filter({ hasText: 'Reduce transparency' }).locator('input[type="checkbox"]');
+    await reducedTransparencyToggle.evaluate(el => { el.click(); });
+    await page.waitForFunction(() => document.documentElement.dataset.studymateTransparency === 'reduced');
     await page.keyboard.press('Escape');
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
     console.log('PASS preferences controls update device state and Larger text causes no horizontal overflow');
@@ -352,6 +356,7 @@ try {
       const min = el.querySelector('.sm-ai-minimize-chat')?.getBoundingClientRect();
       const clr = el.querySelector('.sm-ai-clear-chat')?.getBoundingClientRect();
       return {
+        left: r.left, right: r.right,
         top: r.top, bottom: r.bottom, height: r.height,
         panelTop: panel.top, panelBottom: panel.bottom,
         display: s.display, position: s.position, flexShrink: s.flexShrink,
@@ -362,15 +367,22 @@ try {
         clear: clr ? { x: clr.x, y: clr.y, width: clr.width, height: clr.height } : null,
       };
     });
-    const visibleRect = (r, minHeight = 26) => Boolean(r && r.width >= 26 && r.height >= minHeight
-      && r.y >= headerGeometry.panelTop && r.y + r.height <= headerGeometry.panelBottom
+    const insideHeader = (r, minWidth = 26, minHeight = 26) => Boolean(r
+      && r.width >= minWidth && r.height >= minHeight
+      && r.x >= headerGeometry.left - 1 && r.x + r.width <= headerGeometry.right + 1
+      && r.y >= headerGeometry.top - 1 && r.y + r.height <= headerGeometry.bottom + 1
       && r.y + r.height > 0 && r.y < 844);
+    const titleText = (await headerTitle.textContent())?.trim();
     if (headerGeometry.display !== 'grid' || headerGeometry.position !== 'relative'
-      || headerGeometry.flexShrink !== '0' || headerGeometry.height < 60
+      || headerGeometry.flexShrink !== '0' || headerGeometry.height < 68
       || headerGeometry.top < -1 || headerGeometry.top > 4
       || headerGeometry.visibility !== 'visible' || headerGeometry.opacity < .95
-      || !visibleRect(headerGeometry.title, 12) || !visibleRect(headerGeometry.logo)
-      || !visibleRect(headerGeometry.minimize) || !visibleRect(headerGeometry.clear)) {
+      || titleText !== 'StudyMate AI'
+      || !insideHeader(headerGeometry.title, 60, 14)
+      || !insideHeader(headerGeometry.logo, 26, 26)
+      || !insideHeader(headerGeometry.minimize, 32, 32)
+      || !insideHeader(headerGeometry.clear, 32, 32)) {
+
       throw new Error(theme + ': StudyMate AI chat top row is missing, clipped or outside the visible sheet: ' + JSON.stringify(headerGeometry));
     }
     if (!(await headerTitle.isVisible()) || !(await headerLogo.isVisible())
@@ -378,8 +390,80 @@ try {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
     console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
+    const reducedTransparency = await page.evaluate(() => {
+      const root = document.documentElement;
+      const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
+      const dock = document.querySelector('.mobile-nav.liquid-nav.lg-dock');
+      const launcher = document.querySelector('.global-ai-chat-bubble');
+      const composer = document.querySelector('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer');
+      const readFilters = element => {
+        if (!element) return { standard: 'missing', webkit: 'missing' };
+        const style = getComputedStyle(element);
+        return {
+          standard: style.backdropFilter,
+          webkit: style.getPropertyValue('-webkit-backdrop-filter') || style.webkitBackdropFilter || '',
+          inline: element.style.cssText,
+        };
+      };
+      const matchedHeaderFilters = [];
+      const collectRules = rules => {
+        for (const rule of rules) {
+          if (rule.selectorText && rule.style) {
+            try {
+              if (header && header.matches(rule.selectorText)) {
+                const standard = rule.style.getPropertyValue('backdrop-filter');
+                const webkit = rule.style.getPropertyValue('-webkit-backdrop-filter');
+                if (standard || webkit) matchedHeaderFilters.push({
+                  selector: rule.selectorText, standard, webkit,
+                  standardPriority: rule.style.getPropertyPriority('backdrop-filter'),
+                  webkitPriority: rule.style.getPropertyPriority('-webkit-backdrop-filter'),
+                });
+              }
+            } catch { /* Ignore unsupported CSSOM selectors. */ }
+          }
+          if (rule.cssRules) collectRules(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { collectRules(sheet.cssRules); } catch { /* Ignore cross-origin stylesheets. */ }
+      }
+      return {
+        rootTheme: root.dataset.studymateTheme,
+        rootTransparency: root.dataset.studymateTransparency,
+        header: readFilters(header),
+        dock: readFilters(dock),
+        launcher: readFilters(launcher),
+        composer: readFilters(composer),
+        matchedHeaderFilters: matchedHeaderFilters.slice(-12),
+      };
+    });
+    const filtersDisabled = value => value.standard === 'none'
+      && (value.webkit === '' || value.webkit === 'none');
+    if (reducedTransparency.rootTransparency !== 'reduced'
+      || !filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)
+      || !filtersDisabled(reducedTransparency.launcher) || !filtersDisabled(reducedTransparency.composer)) {
+      throw new Error(theme + ': the in-app Reduce transparency preference must disable standard and WebKit backdrop filters on the launcher, header, composer and dock: ' + JSON.stringify(reducedTransparency));
+    }
+
     await minimize.evaluate(element => element.click());
-    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
+    await page.waitForFunction(() => {
+      const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+      const chatPanel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      return launcher?.getAttribute('aria-expanded') === 'false'
+        && (!chatPanel || chatPanel.hasAttribute('inert'));
+    }, { timeout: 5000 });
+    const closedState = await page.evaluate(() => {
+      const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+      const chatPanel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      return {
+        expanded: launcher?.getAttribute('aria-expanded'),
+        panelDetached: !chatPanel,
+        panelInert: chatPanel?.hasAttribute('inert') ?? false,
+      };
+    });
+    if (closedState.expanded !== 'false' || (!closedState.panelDetached && !closedState.panelInert)) {
+      throw new Error(theme + ': minimise did not close and deactivate the chat panel: ' + JSON.stringify(closedState));
+    }
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
 
     if (pageErrors.length) throw new Error(theme + ' browser page errors: ' + pageErrors.join(' | '));
