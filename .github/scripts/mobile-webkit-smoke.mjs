@@ -59,6 +59,17 @@ try {
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+    const headerMetrics = await page.locator('.app .main > .lg-header').evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const background = style.backgroundColor.match(/\\d+(?:\\.\\d+)?/g)?.map(Number) || [];
+      return { top: rect.top, height: rect.height, position: style.position, alpha: background.length > 3 ? background[3] : 1 };
+    });
+    if (headerMetrics.top > 1 || (headerMetrics.position !== 'sticky' && headerMetrics.position !== 'fixed')
+      || headerMetrics.height > 100 || headerMetrics.alpha < .94) {
+      throw new Error(theme + ': iPhone top toolbar is not compact, docked and opaque behind the system status area: ' + JSON.stringify(headerMetrics));
+    }
+    console.log('PASS ' + theme + ' compact top toolbar sits directly below the iOS status area');
 
     const preferencesTrigger = page.locator('.preferences-trigger');
     if (!(await preferencesTrigger.isVisible())) throw new Error(theme + ': top-bar Preferences control is missing.');
@@ -73,9 +84,21 @@ try {
         throw new Error(theme + ': Preferences is missing the ' + label + ' control.');
       }
     }
+    const largerTextToggle = preferencesMenu.locator('.preferences-switch-row').filter({ hasText: 'Larger text' }).locator('input[type="checkbox"]');
+    const baseFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
+    await largerTextToggle.check({ force: true });
+    await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'large');
+    const largerFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
+    if (largerFont < baseFont * 1.08) {
+      throw new Error(theme + ': Larger text does not scale real page copy: ' + JSON.stringify({ baseFont, largerFont }));
+    }
+    const largeTextOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (largeTextOverflow) throw new Error(theme + ': Larger text causes horizontal page overflow.');
+    await largerTextToggle.uncheck({ force: true });
+    await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'normal');
     await page.keyboard.press('Escape');
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS preferences menu exposes theme and interface controls');
+    console.log('PASS preferences controls work and Larger text scales page copy without overflow');
     // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
     await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
     const statusEdge = await page.evaluate(() => {
@@ -117,8 +140,11 @@ try {
             <span class="reminders-panel-icon">◷</span>
             <span class="reminders-panel-heading">
               <strong>Deadline reminders</strong>
-              <small>15-day upcoming deadline tracking is on by default, with a 10-day overdue period.</small>
-              <small class="reminder-notification-message">Browser notification permission granted</small>
+              <small>Tracks deadlines due within 15 days; overdue items remain visible for 10 days.</small>
+              <div class="reminder-notification-row">
+                <strong>Background notifications</strong>
+                <button class="reminder-notification-toggle" aria-pressed="false"><span>Off</span><span class="reminder-notification-switch"><i></i></span></button>
+              </div>
             </span>
           </div>
           <div class="reminders-category-actions">
@@ -142,8 +168,8 @@ try {
       const rect = el => { const r = el.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}; };
       const reminderToggle = rect(fixture.querySelector('.reminders-panel-toggle'));
       const reminderActions = rect(fixture.querySelector('.reminders-category-actions'));
-      const reminderNotice = fixture.querySelector('.reminder-notification-message');
-      const noticeStyle = getComputedStyle(reminderNotice);
+      const notificationRow = rect(fixture.querySelector('.reminder-notification-row'));
+      const notificationToggle = rect(fixture.querySelector('.reminder-notification-toggle'));
       const assignmentHeading = rect(fixture.querySelector('.assignment-help-current-heading'));
       const rows = [...fixture.querySelectorAll('.assignment-help-item')].map(row => ({
         row: rect(row),
@@ -151,13 +177,14 @@ try {
         status: rect(row.querySelector('.assignment-help-item-status'))
       }));
       fixture.remove();
-      return {reminderToggle,reminderActions,notice:{fontSize:noticeStyle.fontSize,height:rect(reminderNotice).height},assignmentHeading,rows};
+      return {reminderToggle,reminderActions,notificationRow,notificationToggle,assignmentHeading,rows};
     });
     if (layout.reminderActions.top < layout.reminderToggle.bottom + 10) {
       throw new Error(theme + ': reminder counters overlap the reminder message/header.');
     }
-    if (Number.parseFloat(layout.notice.fontSize) > 13 || layout.notice.height > 34) {
-      throw new Error(theme + ': reminder permission message is not a compact status chip.');
+    if (layout.notificationToggle.height < 32 || layout.notificationToggle.height > 44
+      || layout.notificationRow.right > 360 || layout.notificationToggle.left < layout.notificationRow.left) {
+      throw new Error(theme + ': single background notification On/Off switch is not compact or contained.');
     }
     if (layout.rows.length !== 3) throw new Error(theme + ': coursework assignment rows were not rendered.');
     for (let i = 0; i < layout.rows.length; i++) {
