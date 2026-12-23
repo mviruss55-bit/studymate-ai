@@ -352,6 +352,7 @@ try {
       const min = el.querySelector('.sm-ai-minimize-chat')?.getBoundingClientRect();
       const clr = el.querySelector('.sm-ai-clear-chat')?.getBoundingClientRect();
       return {
+        left: r.left, right: r.right,
         top: r.top, bottom: r.bottom, height: r.height,
         panelTop: panel.top, panelBottom: panel.bottom,
         display: s.display, position: s.position, flexShrink: s.flexShrink,
@@ -365,12 +366,22 @@ try {
     const visibleRect = (r, minHeight = 26) => Boolean(r && r.width >= 26 && r.height >= minHeight
       && r.y >= headerGeometry.panelTop && r.y + r.height <= headerGeometry.panelBottom
       && r.y + r.height > 0 && r.y < 844);
+    const insideHeader = (r, minWidth = 26, minHeight = 26) => Boolean(r
+      && r.width >= minWidth && r.height >= minHeight
+      && r.x >= headerGeometry.left - 1 && r.x + r.width <= headerGeometry.right + 1
+      && r.y >= headerGeometry.top - 1 && r.y + r.height <= headerGeometry.bottom + 1
+      && r.y + r.height > 0 && r.y < 844);
+    const titleText = (await headerTitle.textContent())?.trim();
     if (headerGeometry.display !== 'grid' || headerGeometry.position !== 'relative'
-      || headerGeometry.flexShrink !== '0' || headerGeometry.height < 60
+      || headerGeometry.flexShrink !== '0' || headerGeometry.height < 68
       || headerGeometry.top < -1 || headerGeometry.top > 4
       || headerGeometry.visibility !== 'visible' || headerGeometry.opacity < .95
-      || !visibleRect(headerGeometry.title, 12) || !visibleRect(headerGeometry.logo)
-      || !visibleRect(headerGeometry.minimize) || !visibleRect(headerGeometry.clear)) {
+      || titleText !== 'StudyMate AI'
+      || !insideHeader(headerGeometry.title, 60, 14)
+      || !insideHeader(headerGeometry.logo, 26, 26)
+      || !insideHeader(headerGeometry.minimize, 32, 32)
+      || !insideHeader(headerGeometry.clear, 32, 32)) {
+
       throw new Error(theme + ': StudyMate AI chat top row is missing, clipped or outside the visible sheet: ' + JSON.stringify(headerGeometry));
     }
     if (!(await headerTitle.isVisible()) || !(await headerLogo.isVisible())
