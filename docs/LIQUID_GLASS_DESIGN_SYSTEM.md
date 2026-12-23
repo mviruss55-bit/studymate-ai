@@ -59,6 +59,8 @@ These surfaces share the design system's radius, border, typography, tonal hiera
 - Global tokens and components live in `src/liquid-glass-system.css`.
 - The design-system stylesheet is imported after `src/styles.css` from `src/main.tsx`, making it the final application-wide visual layer.
 - Academic Tools component-specific layout remains in `src/AcademicTools.css`; the global system harmonises its content surfaces and controls.
+- The AI chat sheet and mobile navigation dock are rendered with a React portal into `document.body`. Their functional-layer styles and accessibility fallbacks therefore use body-level selectors in `src/ios27-preferences.css`; do not scope these portal rules under `.app`.
+- Keep the chat identity row non-shrinking and outside the scrolling transcript. WebKit acceptance checks measure its actual bounds and use text-appropriate dimensions rather than treating a text line as a 26px icon target.
 - Add regression checks to `.github/workflows/ci.yml` whenever the material hierarchy, accessibility fallbacks or responsive behaviours change.
 
 ## Token guidance
