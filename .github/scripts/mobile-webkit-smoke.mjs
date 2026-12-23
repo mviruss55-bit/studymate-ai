@@ -61,6 +61,77 @@ try {
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
     await assertNoHorizontalOverflow(page, theme + ' Home viewport has no horizontal overflow');
 
+    // Regression-test the exact iPhone layouts reported by the student.
+    // These fixture nodes use the production class names and loaded stylesheets.
+    const layout = await page.evaluate(() => {
+      const app = document.querySelector('.app');
+      if (!app) throw new Error('StudyMate app root was not found for layout regression checks.');
+      const fixture = document.createElement('div');
+      fixture.style.cssText = 'position:fixed;left:0;top:0;width:min(360px,calc(100vw - 30px));visibility:hidden;pointer-events:none;z-index:-1;';
+      fixture.innerHTML = `
+        <section class="reminders-panel home-deadline-reminders" style="width:100%">
+          <div class="reminders-panel-toggle">
+            <span class="reminders-panel-icon">◷</span>
+            <span class="reminders-panel-heading">
+              <strong>Deadline reminders</strong>
+              <small>15-day upcoming deadline tracking is on by default, with a 10-day overdue period.</small>
+              <small class="reminder-notification-message">Browser notification permission granted</small>
+            </span>
+          </div>
+          <div class="reminders-category-actions">
+            <button class="reminders-category-button">Upcoming <b>0</b></button>
+            <button class="reminders-category-button overdue">Overdue <b>1</b></button>
+            <button class="reminders-category-button">Submission status to verify <b>7</b></button>
+          </div>
+        </section>
+        <section class="assignment-help-current" style="width:100%;margin-top:12px">
+          <div class="assignment-help-current-heading">
+            <div><strong>Coursework to work on</strong><small>Academic Writing Skills</small></div>
+            <button>All assignments ›</button>
+          </div>
+          ${['Academic Writing Skills — In-class Essay','Academic Writing Skills — Written Report','Academic Writing Skills — Presentation'].map((title, i) => `
+            <button class="assignment-help-item">
+              <span class="assignment-help-item-copy"><strong>${title}</strong><small>Written assessment · Due 30 Jan 2027</small></span>
+              <span class="assignment-help-item-status">${i === 0 ? 'Overdue' : 'Upcoming'}</span>
+            </button>`).join('')}
+        </section>`;
+      app.appendChild(fixture);
+      const rect = el => { const r = el.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}; };
+      const reminderToggle = rect(fixture.querySelector('.reminders-panel-toggle'));
+      const reminderActions = rect(fixture.querySelector('.reminders-category-actions'));
+      const reminderNotice = fixture.querySelector('.reminder-notification-message');
+      const noticeStyle = getComputedStyle(reminderNotice);
+      const assignmentHeading = rect(fixture.querySelector('.assignment-help-current-heading'));
+      const rows = [...fixture.querySelectorAll('.assignment-help-item')].map(row => ({
+        row: rect(row),
+        copy: rect(row.querySelector('.assignment-help-item-copy')),
+        status: rect(row.querySelector('.assignment-help-item-status'))
+      }));
+      fixture.remove();
+      return {reminderToggle,reminderActions,notice:{fontSize:noticeStyle.fontSize,height:rect(reminderNotice).height},assignmentHeading,rows};
+    });
+    if (layout.reminderActions.top < layout.reminderToggle.bottom + 10) {
+      throw new Error(theme + ': reminder counters overlap the reminder message/header.');
+    }
+    if (Number.parseFloat(layout.notice.fontSize) > 13 || layout.notice.height > 34) {
+      throw new Error(theme + ': reminder permission message is not a compact status chip.');
+    }
+    if (layout.rows.length !== 3) throw new Error(theme + ': coursework assignment rows were not rendered.');
+    for (let i = 0; i < layout.rows.length; i++) {
+      const item = layout.rows[i];
+      if (item.copy.right > item.status.left - 4) {
+        throw new Error(theme + ': coursework title/date text collides with its deadline badge.');
+      }
+      if (item.row.height < 58) {
+        throw new Error(theme + ': coursework row has insufficient vertical space.');
+      }
+      if (i > 0 && item.row.top < layout.rows[i - 1].row.bottom + 4) {
+        throw new Error(theme + ': coursework rows overlap each other.');
+      }
+    }
+    console.log('PASS ' + theme + ' reminder and coursework phone layouts stay separated');
+
+
     const contentWidth = await page.locator('.app .content').evaluate(el => el.getBoundingClientRect().width);
     if (contentWidth > 390 || contentWidth < 300) throw new Error(theme + ': main content width is outside the iPhone viewport.');
 
