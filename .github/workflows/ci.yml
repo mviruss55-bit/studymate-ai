@@ -80,6 +80,10 @@ jobs:
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
             ['AI presentation instructions use the native editable visual syntax', edge.includes('Visual: process | Assess needs') && edge.includes('Visual: timeline | Stage 1') && edge.includes('editable native PowerPoint shapes')],
+            ['Editable process visuals render in both the in-app preview and PPTX file', app.includes('activePptPreviewVisualItems') && app.includes('sm-ppt-visual-row') && app.includes('const visualItems = item.visual?.items?.slice(0, 5)') && app.includes('if (hasVisual)') && app.includes('slide.addShape(pptx.ShapeType.rect')],
+            ['Visual preview styling supports process, timeline and cycle diagrams', styles.includes('.sm-ppt-visual-row-process') || styles.includes('.sm-ppt-visual-row') && styles.includes('.sm-ppt-visual-row-cycle') && styles.includes('.sm-ppt-visual-row-timeline')],
+            ['Visual line is documented once in the AI presentation prompt', (edge.split('Visual: process | Assess needs').length - 1) === 1],
+
             ['PowerPoint maker offers exactly fifteen named themes', (app.match(/\{ id:'/g) || []).length === 15 && app.includes('const AI_PPT_THEMES: AiPptTheme[]')],
             ['PowerPoint theme gallery allows selecting a design', app.includes('sm-ppt-theme-grid') && app.includes('setPptThemeId(theme.id)') && app.includes('aria-pressed={pptThemeId === theme.id}')],
             ['Selected PowerPoint theme changes the actual PPTX export palette and layout', app.includes('requestedThemeId: string = pptThemeId') && app.includes('selectedTheme = AI_PPT_THEMES.find') && app.includes('slide.background = { color: selectedTheme.background }') && app.includes('selectedTheme.style === \'split\'')],
