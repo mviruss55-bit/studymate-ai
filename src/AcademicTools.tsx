@@ -97,7 +97,6 @@ export default function AcademicTools({
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [quizSummary, setQuizSummary] = useState<{ score: number; total: number; weakTopics: string[] } | null>(null);
   const [plannerHours, setPlannerHours] = useState(2);
-  const [plannerDays, setPlannerDays] = useState(5);
   const [availableDays, setAvailableDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [completedSessions, setCompletedSessions] = useState<string[]>([]);
   const [examDeadlines, setExamDeadlines] = useState<ExamDeadline[]>([]);
