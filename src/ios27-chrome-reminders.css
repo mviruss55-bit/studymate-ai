@@ -366,8 +366,8 @@ html[data-theme="dark"] .app .home-deadline-reminders .reminder-notification-tog
    leaving a large empty band above the Home page. */
 html.studymate-standalone::before {
   z-index: 1 !important;
-  height: env(safe-area-inset-top, 0px) !important;
-  min-height: 0 !important;
+  height: max(56px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
+  min-height: 56px !important;
 }
 .app .main > .lg-header {
   position: sticky !important;
@@ -380,7 +380,8 @@ html.studymate-standalone::before {
 }
 @media (max-width: 700px) {
   html.studymate-standalone::before {
-    height: env(safe-area-inset-top, 0px) !important;
+    height: max(56px, calc(env(safe-area-inset-top, 0px) + 8px)) !important;
+    min-height: 56px !important;
   }
   .app .main > .lg-header {
     min-height: calc(64px + env(safe-area-inset-top, 0px)) !important;
