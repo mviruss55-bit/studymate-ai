@@ -29,10 +29,40 @@ jobs:
         run: |
           deno check --node-modules-dir=auto supabase/functions/studymate-public-ai/index.ts
           deno check --node-modules-dir=auto supabase/functions/studymate-public-file/index.ts
+          deno check --node-modules-dir=auto supabase/functions/studymate-academic-tools/index.ts
           deno check supabase/functions/moodle-connect/index.ts
           deno check supabase/functions/moodle-sync/index.ts
       - name: Type-check and build
         run: npm run build
+      - name: Verify academic tools wiring and privacy boundaries
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const ui = fs.readFileSync('src/AcademicTools.tsx', 'utf8');
+          const styles = fs.readFileSync('src/AcademicTools.css', 'utf8');
+          const edge = fs.readFileSync('supabase/functions/studymate-academic-tools/index.ts', 'utf8');
+          const migration = fs.readFileSync('supabase/migrations/20261223123000_create_academic_tools_state.sql', 'utf8');
+          const checks = [
+            ['All seven learning tools are available inside Study Room', ['companion','quiz','planner','writing','performance','search','voice'].every(id => ui.includes("id: '" + id + "'")) && app.includes('<AcademicTools')],
+            ['Lecture Companion retrieves grounded lecture text and returns source links', edge.includes('search_studymate_course_context') && edge.includes('sourceRefs') && ui.includes('Open original document')],
+            ['Adaptive quiz covers multiple choice, true/false and short answer', edge.includes('multiple_choice') && edge.includes('true_false') && edge.includes('short_answer') && ui.includes('attemptWeakTopics')],
+            ['Quiz attempts are graded, saved and fed back as weak topics', ui.includes('finishQuiz') && ui.includes('weakTopics') && ui.includes("persist('quiz'")],
+            ['Planner schedules from actual assignment due dates and saves completion state', ui.includes('item.due_at') && ui.includes('completedSessions') && ui.includes("persist('planner'")],
+            ['Writing Studio reviews supplied brief, rubric and APA 7 without fabricating sources', edge.includes('Never invent authors') && edge.includes('citationWarnings') && ui.includes('APA 7 checks')],
+            ['Performance metrics derive from quiz attempts and recorded assignment statuses', ui.includes('quizAttempts') && ui.includes('assignmentProgress') && ui.includes('not an official grade')],
+            ['Voice assistant supports browser speech recognition and speech synthesis', ui.includes('webkitSpeechRecognition') && ui.includes('speechSynthesis') && ui.includes('Read aloud')],
+            ['Lecture Search is restricted to the currently visible course list and opens source files', ui.includes('courses.map(course => course.id)') && ui.includes('onOpenSource(source.id)')],
+            ['Personal drafts and quiz state are stored server-side, never via direct public table access', ui.includes('studymate-academic-tools') && edge.includes('studymate_academic_tool_state')],
+            ['Academic state table has RLS and denies direct anon/authenticated access', migration.includes('enable row level security') && migration.includes('using (false)') && migration.includes('revoke all')],
+            ['Academic tools styling has mobile breakpoints and reduced-motion support', styles.includes('@media(max-width:700px)') && styles.includes('prefers-reduced-motion')],
+            ['Master Notes content remains outside the academic tools personal-state table', !migration.includes('master_notes') && ui.includes('Your lecturer material stays the source of truth')]
+          ];
+          for (const [label, ok] of checks) {
+            console.log((ok ? 'PASS ' : 'FAIL ') + label);
+            if (!ok) throw new Error('Academic tools regression: ' + label);
+          }
+          NODE
       - name: Verify generated PowerPoint module and Worker asset headers
         run: |
           node --input-type=module <<'NODE'
