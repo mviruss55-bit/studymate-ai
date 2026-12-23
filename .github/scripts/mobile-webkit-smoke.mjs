@@ -62,7 +62,7 @@ try {
 
     const preferencesTrigger = page.locator('.preferences-trigger');
     if (!(await preferencesTrigger.isVisible())) throw new Error(theme + ': top-bar Preferences control is missing.');
-    await preferencesTrigger.evaluate((element) => (element as HTMLButtonElement).click());
+    await preferencesTrigger.evaluate((element) => element.click());
     if (await preferencesTrigger.getAttribute('aria-expanded') !== 'true') {
       throw new Error(theme + ': Preferences trigger did not open its menu.');
     }
