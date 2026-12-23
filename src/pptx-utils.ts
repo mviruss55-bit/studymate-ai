@@ -29,7 +29,7 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
 
   for (const row of String(content || '').replace(/\r/g, '').split('\n')) {
     const raw = row.trim();
-    const slideMatch = raw.match(/^(?:#{1,3}\s*)?(?:slide\s*)?(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
+    const slideMatch = raw.match(/^(?:#{1,3}\\s*)?slide\\s*(\\d{1,2})\\s*[:.)—–-]\\s*(.+)$/i);
     if (slideMatch) {
       const number = Number(slideMatch[1]);
       const nextTitle = clean(slideMatch[2]);
@@ -68,12 +68,6 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
     if (bullet.toLowerCase() === current.title.toLowerCase()) continue;
     current.body.push(bullet);
   }
-  if (!slides.length) {
-    const paragraphs = String(content || '').split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-    for (let index = 0; index < paragraphs.length; index += 1) {
-      const lines = paragraphs[index].split('\n').map(clean).filter(Boolean);
-      if (lines.length) slides.push({ number: index + 1, title: lines[0], body: lines.slice(1), notes: [] });
-    }
-  }
+  // Refuse unstructured prose rather than silently exporting it as fake slides.
   return slides;
 }
