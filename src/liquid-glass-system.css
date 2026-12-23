@@ -1,0 +1,944 @@
+/* ============================================================
+   STUDYMATE AI — LIQUID GLASS DESIGN SYSTEM
+   Inspired by Apple's published Liquid Glass HIG and WWDC
+   principles: functional glass layer, clear content layer,
+   adaptive tint, edge highlights, depth-aware shadows and motion.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+  --sm-page: #F3F6FB;
+  --sm-page-glow-a: rgba(191,214,250,.24);
+  --sm-page-glow-b: rgba(198,230,233,.18);
+  --sm-card: rgba(255,255,255,.86);
+  --sm-card-raised: #FFFFFF;
+  --sm-card-muted: #F5F8FC;
+  --sm-text: #182337;
+  --sm-text-secondary: #52647B;
+  --sm-text-muted: #75859A;
+  --sm-border: rgba(72,101,144,.16);
+  --sm-border-strong: rgba(72,101,144,.24);
+  --sm-accent: #397FC5;
+  --sm-accent-hover: #286BB1;
+  --sm-accent-soft: rgba(65,133,205,.11);
+  --sm-success: #288B69;
+  --sm-warning: #AD762A;
+  --sm-danger: #C45C68;
+
+  /* Regular Liquid Glass: controls and navigation only. */
+  --sm-glass: rgba(248,251,255,.68);
+  --sm-glass-strong: rgba(247,250,255,.84);
+  --sm-glass-border: rgba(255,255,255,.82);
+  --sm-glass-edge: rgba(255,255,255,.92);
+  --sm-glass-shadow:
+    0 12px 30px rgba(25,45,78,.11),
+    0 2px 7px rgba(25,45,78,.055),
+    inset 0 1px 0 rgba(255,255,255,.94);
+  --sm-glass-shadow-active:
+    0 6px 18px rgba(25,45,78,.10),
+    inset 0 1px 2px rgba(255,255,255,.82);
+  --sm-glass-blur: 22px;
+  --sm-glass-saturate: 185%;
+
+  /* Standard content surfaces: readable, calm and not glass-on-glass. */
+  --sm-content-shadow:
+    0 8px 24px rgba(26,47,81,.055),
+    inset 0 1px 0 rgba(255,255,255,.84);
+  --sm-radius-card: 22px;
+  --sm-radius-control: 15px;
+  --sm-radius-small: 11px;
+  --sm-ease: cubic-bezier(.2,.8,.2,1);
+  --sm-ease-spring: cubic-bezier(.22,1,.36,1);
+  --sm-motion-fast: 160ms;
+  --sm-motion-standard: 240ms;
+  --sm-motion-slow: 360ms;
+}
+
+html[data-studymate-theme="dark"],
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --sm-page: #000000;
+  --sm-page-glow-a: rgba(34,70,112,.10);
+  --sm-page-glow-b: rgba(18,65,76,.07);
+  --sm-card: #0C0F13;
+  --sm-card-raised: #12171D;
+  --sm-card-muted: #171D24;
+  --sm-text: #F3F6FA;
+  --sm-text-secondary: #C2CCD8;
+  --sm-text-muted: #9BA9B9;
+  --sm-border: rgba(210,225,244,.12);
+  --sm-border-strong: rgba(210,225,244,.20);
+  --sm-accent: #83B9F2;
+  --sm-accent-hover: #A2CCF7;
+  --sm-accent-soft: rgba(96,157,221,.15);
+  --sm-success: #70C5A5;
+  --sm-warning: #E4B96F;
+  --sm-danger: #F08E99;
+
+  --sm-glass: rgba(18,22,28,.72);
+  --sm-glass-strong: rgba(15,19,25,.90);
+  --sm-glass-border: rgba(226,237,250,.16);
+  --sm-glass-edge: rgba(255,255,255,.24);
+  --sm-glass-shadow:
+    0 14px 34px rgba(0,0,0,.48),
+    0 2px 8px rgba(0,0,0,.34),
+    inset 0 1px 0 rgba(255,255,255,.12);
+  --sm-glass-shadow-active:
+    0 7px 18px rgba(0,0,0,.40),
+    inset 0 1px 2px rgba(255,255,255,.13);
+  --sm-content-shadow:
+    0 8px 22px rgba(0,0,0,.20),
+    inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+html, body, #root {
+  min-height: 100%;
+  background-color: var(--sm-page) !important;
+  color: var(--sm-text);
+}
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: color-mix(in srgb,var(--sm-text-muted) 40%,transparent) transparent;
+}
+body {
+  color: var(--sm-text) !important;
+  background:
+    radial-gradient(ellipse 78% 42% at 5% -6%,var(--sm-page-glow-a),transparent 72%),
+    radial-gradient(ellipse 62% 44% at 100% 28%,var(--sm-page-glow-b),transparent 72%),
+    var(--sm-page) !important;
+  font-family: 'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+html[data-studymate-theme="dark"] body {
+  background:
+    radial-gradient(ellipse 72% 38% at 10% -8%,rgba(23,49,80,.10),transparent 70%),
+    #000000 !important;
+}
+.app {
+  min-height: 100dvh;
+  color: var(--sm-text) !important;
+  background: transparent !important;
+}
+.app .content {
+  width: 100%;
+  max-width: 1380px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(20px,2.7vw,38px) clamp(16px,3vw,42px) clamp(112px,10vw,140px);
+}
+.app .main {
+  min-width: 0;
+  color: var(--sm-text);
+}
+.app h1,.app h2,.app h3,.app h4 {
+  color: var(--sm-text);
+  text-wrap: pretty;
+}
+.app p,.app li,.app label {
+  text-wrap: pretty;
+}
+
+/* ------------------------------------------------------------
+   FUNCTIONAL LAYER — one floating glass plane for navigation.
+   ------------------------------------------------------------ */
+.app > .sidebar,
+.app .sidebar {
+  color: var(--sm-text);
+  background: var(--sm-glass-strong) !important;
+  border: 1px solid var(--sm-glass-border) !important;
+  box-shadow: var(--sm-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(var(--sm-glass-blur)) saturate(var(--sm-glass-saturate));
+  backdrop-filter: blur(var(--sm-glass-blur)) saturate(var(--sm-glass-saturate));
+}
+.app .brand,
+.app .brand b,
+.app .brand small,
+.app .navlabel,
+.app .sidebottom {
+  color: var(--sm-text);
+}
+.app .brand small,
+.app .sidebottom small {
+  color: var(--sm-text-muted);
+}
+.app .navitem {
+  min-height: 43px;
+  color: var(--sm-text-secondary) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  transition:
+    color var(--sm-motion-fast) var(--sm-ease),
+    background var(--sm-motion-standard) var(--sm-ease),
+    border-color var(--sm-motion-standard) var(--sm-ease),
+    transform var(--sm-motion-fast) var(--sm-ease-spring) !important;
+}
+.app .navitem.active {
+  color: var(--sm-accent-hover) !important;
+  background: var(--sm-accent-soft) !important;
+  border-color: color-mix(in srgb,var(--sm-accent) 24%,transparent) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.35) !important;
+}
+html[data-studymate-theme="dark"] .app .navitem.active {
+  color: #D7EAFE !important;
+  background: rgba(76,133,194,.18) !important;
+  border-color: rgba(126,177,228,.20) !important;
+}
+
+.app .main > .lg-header,
+.app .lg-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 90 !important;
+  min-height: 72px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: calc(9px + env(safe-area-inset-top,0px)) clamp(14px,2.4vw,30px) 9px !important;
+  color: var(--sm-text) !important;
+  background: var(--sm-glass) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--sm-glass-border) !important;
+  box-shadow: 0 5px 22px rgba(18,35,60,.055),inset 0 1px rgba(255,255,255,.50) !important;
+  -webkit-backdrop-filter: blur(var(--sm-glass-blur)) saturate(var(--sm-glass-saturate)) !important;
+  backdrop-filter: blur(var(--sm-glass-blur)) saturate(var(--sm-glass-saturate)) !important;
+  isolation: isolate;
+}
+.app .lg-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 16% 0%,rgba(255,255,255,.34),transparent 48%),
+    linear-gradient(180deg,rgba(255,255,255,.10),transparent 62%);
+  opacity: .72;
+}
+html[data-studymate-theme="dark"] .app .lg-header::before {
+  background:
+    radial-gradient(ellipse at 16% 0%,rgba(255,255,255,.09),transparent 48%),
+    linear-gradient(180deg,rgba(255,255,255,.035),transparent 62%);
+}
+.app .mobilebrand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: max-content;
+  color: var(--sm-text) !important;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -.025em;
+}
+.app .search {
+  color: var(--sm-text-muted) !important;
+  background: color-mix(in srgb,var(--sm-card-raised) 58%,transparent) !important;
+  border: 1px solid var(--sm-border) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.58) !important;
+}
+html[data-studymate-theme="dark"] .app .search {
+  color: var(--sm-text-muted) !important;
+  background: rgba(255,255,255,.035) !important;
+  border-color: var(--sm-border) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035) !important;
+}
+
+/* Controls use a regular glass treatment; only primary actions are tinted. */
+.app .lg-icon-btn,
+.app .iconbtn,
+.app .profile,
+.app .glass-back,
+.app .assignment-modal-close,
+.app .reminders-panel-toggle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--sm-text) !important;
+  background:
+    radial-gradient(ellipse at 27% 0%,rgba(255,255,255,.56),transparent 66%),
+    var(--sm-glass) !important;
+  border: 1px solid var(--sm-glass-border) !important;
+  box-shadow: var(--sm-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(175%) !important;
+  backdrop-filter: blur(18px) saturate(175%) !important;
+  transition:
+    transform var(--sm-motion-fast) var(--sm-ease-spring),
+    box-shadow var(--sm-motion-standard) var(--sm-ease),
+    border-color var(--sm-motion-standard) var(--sm-ease) !important;
+}
+html[data-studymate-theme="dark"] .app .lg-icon-btn,
+html[data-studymate-theme="dark"] .app .iconbtn,
+html[data-studymate-theme="dark"] .app .profile,
+html[data-studymate-theme="dark"] .app .glass-back,
+html[data-studymate-theme="dark"] .app .assignment-modal-close,
+html[data-studymate-theme="dark"] .app .reminders-panel-toggle {
+  background:
+    radial-gradient(ellipse at 27% 0%,rgba(255,255,255,.12),transparent 66%),
+    var(--sm-glass) !important;
+  border-color: var(--sm-glass-border) !important;
+}
+.app .lg-icon-btn:hover,
+.app .iconbtn:hover,
+.app .profile:hover,
+.app .glass-back:hover,
+.app .assignment-modal-close:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb,var(--sm-accent) 30%,var(--sm-glass-border)) !important;
+}
+.app .lg-icon-btn:active,
+.app .iconbtn:active,
+.app .profile:active,
+.app .glass-back:active,
+.app .assignment-modal-close:active,
+.app .reminders-panel-toggle:active {
+  transform: scale(.955);
+  box-shadow: var(--sm-glass-shadow-active) !important;
+}
+
+/* A single Liquid Glass navigation dock; controls inside stay transparent. */
+.app .lg-dock-wrap {
+  pointer-events: none;
+}
+.app .mobile-nav.liquid-nav.lg-dock {
+  position: relative !important;
+  isolation: isolate;
+  color: var(--sm-text-secondary) !important;
+  background:
+    radial-gradient(ellipse at var(--glass-x,50%) var(--glass-y,0%),rgba(255,255,255,.40),transparent 58%),
+    radial-gradient(ellipse at 50% -20%,rgba(255,255,255,.48),transparent 58%),
+    var(--sm-glass) !important;
+  border: 1px solid var(--sm-glass-border) !important;
+  box-shadow:
+    0 15px 38px rgba(16,35,62,.16),
+    0 3px 10px rgba(16,35,62,.08),
+    inset 0 1.2px 0 rgba(255,255,255,.88),
+    inset 0 -1px 0 rgba(255,255,255,.18) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(205%) !important;
+  backdrop-filter: blur(28px) saturate(205%) !important;
+}
+html[data-studymate-theme="dark"] .app .mobile-nav.liquid-nav.lg-dock {
+  background:
+    radial-gradient(ellipse at var(--glass-x,50%) var(--glass-y,0%),rgba(164,202,246,.16),transparent 58%),
+    radial-gradient(ellipse at 50% -20%,rgba(255,255,255,.10),transparent 58%),
+    rgba(19,23,29,.80) !important;
+  border-color: rgba(235,244,255,.18) !important;
+  box-shadow:
+    0 16px 38px rgba(0,0,0,.56),
+    0 3px 10px rgba(0,0,0,.35),
+    inset 0 1.2px 0 rgba(255,255,255,.16),
+    inset 0 -1px 0 rgba(255,255,255,.045) !important;
+}
+.app .mobile-nav.liquid-nav.lg-dock .lg-dock-tab {
+  color: var(--sm-text-secondary) !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  transition: color var(--sm-motion-fast) var(--sm-ease),transform var(--sm-motion-fast) var(--sm-ease-spring) !important;
+}
+.app .mobile-nav.liquid-nav.lg-dock .lg-dock-tab[aria-selected="true"] {
+  color: var(--sm-accent) !important;
+}
+.app .mobile-nav.liquid-nav.lg-dock .lg-dock-indicator {
+  border: 1px solid color-mix(in srgb,var(--sm-accent) 32%,transparent) !important;
+  border-radius: 19px !important;
+  background:
+    radial-gradient(ellipse at 35% 0%,rgba(255,255,255,.74),transparent 65%),
+    color-mix(in srgb,var(--sm-accent) 17%,var(--sm-glass-strong)) !important;
+  box-shadow:
+    inset 0 1px rgba(255,255,255,.68),
+    0 3px 12px rgba(45,101,164,.12) !important;
+}
+html[data-studymate-theme="dark"] .app .mobile-nav.liquid-nav.lg-dock .lg-dock-indicator {
+  background:
+    radial-gradient(ellipse at 35% 0%,rgba(255,255,255,.15),transparent 65%),
+    rgba(63,119,178,.22) !important;
+  border-color: rgba(141,190,239,.32) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.13),0 3px 12px rgba(0,0,0,.22) !important;
+}
+
+/* ------------------------------------------------------------
+   CONTENT LAYER — standard materials keep reading easy.
+   No blur on long-form notes, lists, forms or learning cards.
+   ------------------------------------------------------------ */
+.app .tile,
+.app .authcard,
+.app .connect,
+.app .sectiongrid > button,
+.app .course-picker-card,
+.app .course-assignment-card,
+.app .assignment-help-hub,
+.app .assignment-course-picker,
+.app .assignment-course-option,
+.app .assignment-category-group,
+.app .assignment-summary-row,
+.app .assignment-help-current,
+.app .assignment-help-item,
+.app .home-deadline-reminders,
+.app .reminders-panel,
+.app .reminders-detail-list,
+.app .reminder-detail-item,
+.app .library-upload-panel,
+.app .library-course-folder,
+.app .library-document-category,
+.app .library-week-folder,
+.app .library-material-card,
+.app .study-personalization,
+.app .study-flashcard,
+.app .study-room-chapters,
+.app .ai-study-panel,
+.app .master-notes-window,
+.app .master-notes-reader,
+.app .master-notes-contents,
+.app .master-notes-chapter,
+.app .settings-card,
+.app .assignment-modal,
+.app .course-workspace-window,
+.app .academic-tools {
+  color: var(--sm-text);
+  background: var(--sm-card) !important;
+  border: 1px solid var(--sm-border) !important;
+  border-radius: var(--sm-radius-card);
+  box-shadow: var(--sm-content-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.app .tile,
+.app .authcard,
+.app .connect,
+.app .sectiongrid > button,
+.app .course-picker-card,
+.app .course-assignment-card,
+.app .assignment-category-group,
+.app .library-material-card,
+.app .study-flashcard,
+.app .settings-card,
+.app .academic-tools {
+  transition:
+    border-color var(--sm-motion-standard) var(--sm-ease),
+    box-shadow var(--sm-motion-standard) var(--sm-ease),
+    transform var(--sm-motion-standard) var(--sm-ease-spring) !important;
+}
+.app .tile::before,
+.app .tile::after {
+  pointer-events: none;
+}
+.app .tile h3,
+.app .authcard h2,
+.app .settings-card h2,
+.app .assignment-help-heading h2,
+.app .assignment-help-current-heading strong,
+.app .assignment-help-item-copy strong,
+.app .library-course-folder-header h3,
+.app .study-room-intro h2,
+.app .study-flashcard h3,
+.app .study-room-chapters h3,
+.app .master-notes-window h2,
+.app .academic-tools h2,
+.app .academic-tools h3,
+.app .academic-tools h4 {
+  color: var(--sm-text) !important;
+}
+.app .tile p,
+.app .authcard p,
+.app .connect p,
+.app .sub,
+.app .eyebrow,
+.app .sectionhead p,
+.app .settings-card p,
+.app .assignment-help-heading p,
+.app .assignment-help-current-heading small,
+.app .assignment-help-item-copy small,
+.app .library-material-summary,
+.app .study-room-intro p,
+.app .study-flashcard > p,
+.app .study-room-chapters small {
+  color: var(--sm-text-secondary) !important;
+}
+html[data-studymate-theme="dark"] .app .tile,
+html[data-studymate-theme="dark"] .app .authcard,
+html[data-studymate-theme="dark"] .app .connect,
+html[data-studymate-theme="dark"] .app .sectiongrid > button,
+html[data-studymate-theme="dark"] .app .course-picker-card,
+html[data-studymate-theme="dark"] .app .course-assignment-card,
+html[data-studymate-theme="dark"] .app .assignment-help-hub,
+html[data-studymate-theme="dark"] .app .assignment-help-current,
+html[data-studymate-theme="dark"] .app .assignment-course-picker,
+html[data-studymate-theme="dark"] .app .assignment-course-option,
+html[data-studymate-theme="dark"] .app .assignment-category-group,
+html[data-studymate-theme="dark"] .app .assignment-summary-row,
+html[data-studymate-theme="dark"] .app .assignment-help-item,
+html[data-studymate-theme="dark"] .app .home-deadline-reminders,
+html[data-studymate-theme="dark"] .app .reminders-panel,
+html[data-studymate-theme="dark"] .app .reminders-detail-list,
+html[data-studymate-theme="dark"] .app .reminder-detail-item,
+html[data-studymate-theme="dark"] .app .library-upload-panel,
+html[data-studymate-theme="dark"] .app .library-course-folder,
+html[data-studymate-theme="dark"] .app .library-document-category,
+html[data-studymate-theme="dark"] .app .library-week-folder,
+html[data-studymate-theme="dark"] .app .library-material-card,
+html[data-studymate-theme="dark"] .app .study-personalization,
+html[data-studymate-theme="dark"] .app .study-flashcard,
+html[data-studymate-theme="dark"] .app .study-room-chapters,
+html[data-studymate-theme="dark"] .app .ai-study-panel,
+html[data-studymate-theme="dark"] .app .master-notes-window,
+html[data-studymate-theme="dark"] .app .master-notes-reader,
+html[data-studymate-theme="dark"] .app .master-notes-contents,
+html[data-studymate-theme="dark"] .app .master-notes-chapter,
+html[data-studymate-theme="dark"] .app .settings-card,
+html[data-studymate-theme="dark"] .app .assignment-modal,
+html[data-studymate-theme="dark"] .app .course-workspace-window,
+html[data-studymate-theme="dark"] .app .academic-tools {
+  color: var(--sm-text) !important;
+  background: var(--sm-card) !important;
+  border-color: var(--sm-border) !important;
+  box-shadow: var(--sm-content-shadow) !important;
+}
+html[data-studymate-theme="dark"] .app .tile p,
+html[data-studymate-theme="dark"] .app .authcard p,
+html[data-studymate-theme="dark"] .app .connect p,
+html[data-studymate-theme="dark"] .app .sub,
+html[data-studymate-theme="dark"] .app .eyebrow,
+html[data-studymate-theme="dark"] .app .sectionhead p,
+html[data-studymate-theme="dark"] .app .settings-card p,
+html[data-studymate-theme="dark"] .app .assignment-help-heading p,
+html[data-studymate-theme="dark"] .app .assignment-help-current-heading small,
+html[data-studymate-theme="dark"] .app .assignment-help-item-copy small,
+html[data-studymate-theme="dark"] .app .library-material-summary,
+html[data-studymate-theme="dark"] .app .study-room-intro p,
+html[data-studymate-theme="dark"] .app .study-flashcard > p,
+html[data-studymate-theme="dark"] .app .study-room-chapters small {
+  color: var(--sm-text-secondary) !important;
+}
+
+/* Home, reminders and learning hierarchy. */
+.app .home-card-kicker,
+.app .assignment-help-course-label,
+.app .library-folder-eyebrow {
+  color: var(--sm-accent) !important;
+}
+.app .tileicon,
+.app .authicon,
+.app .assignment-help-heading-icon,
+.app .assignment-help-tool-icon,
+.app .library-panel-icon,
+.app .at-header-mark {
+  color: var(--sm-accent) !important;
+  background: var(--sm-accent-soft) !important;
+  border: 1px solid var(--sm-border) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.55) !important;
+}
+.app .assignment-help-tool,
+.app .assignment-help-current,
+.app .assignment-help-item,
+.app .assignment-summary-row,
+.app .library-material-card,
+.app .at-answer,
+.app .at-question-card,
+.app .at-review {
+  border-color: var(--sm-border) !important;
+}
+.app .assignment-help-tool,
+.app .assignment-help-current,
+.app .at-answer,
+.app .at-question-card,
+.app .at-review {
+  background: var(--sm-card-muted) !important;
+}
+html[data-studymate-theme="dark"] .app .assignment-help-tool,
+html[data-studymate-theme="dark"] .app .assignment-help-current,
+html[data-studymate-theme="dark"] .app .at-answer,
+html[data-studymate-theme="dark"] .app .at-question-card,
+html[data-studymate-theme="dark"] .app .at-review {
+  background: var(--sm-card-raised) !important;
+}
+.app .assignment-help-ai {
+  background: color-mix(in srgb,var(--sm-accent) 10%,var(--sm-card)) !important;
+  border: 1px solid color-mix(in srgb,var(--sm-accent) 25%,var(--sm-border)) !important;
+  box-shadow: none !important;
+}
+.app .assignment-help-ai strong,
+.app .assignment-help-ai small,
+.app .assignment-help-ai > div {
+  color: var(--sm-text-secondary) !important;
+}
+.app .assignment-help-ai > button {
+  min-height: 42px;
+  background: var(--sm-accent) !important;
+  color: #FFFFFF !important;
+  border: 1px solid color-mix(in srgb,var(--sm-accent) 75%,white) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 13px color-mix(in srgb,var(--sm-accent) 22%,transparent) !important;
+}
+
+/* Academic Tools: content remains clear; tabs and actions carry the glass language. */
+.app .academic-tools {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.app .academic-tools .at-tabs {
+  display: flex;
+  gap: 7px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 3px 2px 12px;
+  scrollbar-width: none;
+}
+.app .academic-tools .at-tabs::-webkit-scrollbar { display: none; }
+.app .academic-tools .at-tabs button {
+  min-height: 42px;
+  flex: 0 0 auto;
+  border-radius: 999px !important;
+  color: var(--sm-text-secondary) !important;
+  background: var(--sm-card-muted) !important;
+  border: 1px solid var(--sm-border) !important;
+  box-shadow: none !important;
+}
+.app .academic-tools .at-tabs button.active {
+  color: var(--sm-accent) !important;
+  background: var(--sm-accent-soft) !important;
+  border-color: color-mix(in srgb,var(--sm-accent) 35%,var(--sm-border)) !important;
+}
+.app .academic-tools .at-tabs button > .at-tab-indicator { display: none !important; }
+.app .academic-tools .at-question-form textarea,
+.app .academic-tools .at-field-label textarea,
+.app .academic-tools .at-search-form input,
+.app .academic-tools .at-exam-form input,
+.app .academic-tools .at-planner-settings select,
+.app .academic-tools .at-writing-meta select,
+.app .academic-tools .at-course-picker select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--sm-text) !important;
+  background: var(--sm-card-raised) !important;
+  border: 1px solid var(--sm-border-strong) !important;
+  border-radius: var(--sm-radius-control) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.62) !important;
+}
+html[data-studymate-theme="dark"] .app .academic-tools .at-question-form textarea,
+html[data-studymate-theme="dark"] .app .academic-tools .at-field-label textarea,
+html[data-studymate-theme="dark"] .app .academic-tools .at-search-form input,
+html[data-studymate-theme="dark"] .app .academic-tools .at-exam-form input,
+html[data-studymate-theme="dark"] .app .academic-tools .at-planner-settings select,
+html[data-studymate-theme="dark"] .app .academic-tools .at-writing-meta select,
+html[data-studymate-theme="dark"] .app .academic-tools .at-course-picker select {
+  box-shadow: inset 0 1px rgba(255,255,255,.035) !important;
+}
+
+/* ------------------------------------------------------------
+   CONTROL LANGUAGE — shared shapes, touch feedback and focus.
+   ------------------------------------------------------------ */
+.app button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    transform var(--sm-motion-fast) var(--sm-ease-spring),
+    box-shadow var(--sm-motion-standard) var(--sm-ease),
+    border-color var(--sm-motion-standard) var(--sm-ease),
+    background-color var(--sm-motion-standard) var(--sm-ease);
+}
+.app button:focus-visible,
+.app a:focus-visible,
+.app input:focus-visible,
+.app textarea:focus-visible,
+.app select:focus-visible {
+  outline: 3px solid color-mix(in srgb,var(--sm-accent) 48%,transparent) !important;
+  outline-offset: 3px !important;
+}
+.app input,
+.app textarea,
+.app select {
+  color: var(--sm-text);
+  border-color: var(--sm-border-strong);
+}
+.app input::placeholder,
+.app textarea::placeholder {
+  color: var(--sm-text-muted);
+  opacity: 1;
+}
+.app .primary,
+.app .primary-button,
+.app .primary-button:enabled,
+.app .at-primary-wide,
+.app .at-question-form button,
+.app .at-search-form button,
+.app .at-quiz-toolbar button,
+.app .at-planner-settings button,
+.app .at-exam-form button {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#438CD1,#3277BC) !important;
+  border: 1px solid rgba(255,255,255,.34) !important;
+  border-radius: 13px !important;
+  box-shadow:
+    0 5px 14px rgba(49,113,180,.18),
+    inset 0 1px rgba(255,255,255,.34) !important;
+}
+.app button:disabled {
+  cursor: not-allowed !important;
+}
+.app .tile[role="button"],
+.app .tile.lg-pressable {
+  cursor: pointer;
+}
+@media (hover:hover) and (pointer:fine) {
+  .app .tile:hover,
+  .app .authcard.glass-hover:hover,
+  .app .course-assignment-card:hover,
+  .app .library-material-card:hover,
+  .app .settings-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb,var(--sm-accent) 24%,var(--sm-border)) !important;
+    box-shadow: 0 12px 28px rgba(24,48,82,.09),inset 0 1px rgba(255,255,255,.82) !important;
+  }
+  html[data-studymate-theme="dark"] .app .tile:hover,
+  html[data-studymate-theme="dark"] .app .authcard.glass-hover:hover,
+  html[data-studymate-theme="dark"] .app .course-assignment-card:hover,
+  html[data-studymate-theme="dark"] .app .library-material-card:hover,
+  html[data-studymate-theme="dark"] .app .settings-card:hover {
+    box-shadow: 0 12px 28px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.045) !important;
+  }
+}
+.app button:active:not(:disabled) {
+  transform: scale(.975);
+}
+
+/* One primary action tint; the rest of the controls stay neutral glass. */
+.app .lg-header .lg-icon-btn,
+.app .mobile-nav .lg-dock-tab {
+  background-color: transparent !important;
+}
+.app .mobile-nav .lg-dock-tab[aria-selected="true"] {
+  color: var(--sm-accent) !important;
+}
+
+/* Menus and temporary surfaces: thicker, more opaque glass for legibility. */
+.app .profile-menu,
+.app .reminders-detail-list,
+.app .course-workspace-window-header,
+.app .master-notes-window-toolbar,
+.app .assignment-modal-header,
+.app .sm-ppt-preview-header {
+  color: var(--sm-text) !important;
+  background: var(--sm-glass-strong) !important;
+  border-color: var(--sm-glass-border) !important;
+  box-shadow: var(--sm-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+}
+.app .assignment-modal-backdrop,
+.app .course-workspace-backdrop,
+.app .sm-ppt-preview-backdrop,
+.app .sm-doc-preview-backdrop {
+  background: rgba(15,24,38,.40) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html[data-studymate-theme="dark"] .app .assignment-modal-backdrop,
+html[data-studymate-theme="dark"] .app .course-workspace-backdrop,
+html[data-studymate-theme="dark"] .app .sm-ppt-preview-backdrop,
+html[data-studymate-theme="dark"] .app .sm-doc-preview-backdrop {
+  background: rgba(0,0,0,.72) !important;
+}
+
+/* Study room and library must never exceed the viewport width. */
+.app .study-room,
+.app .library-course-folders,
+.app .library-course-tools,
+.app .master-notes-view,
+.app .assignment-category-list,
+.app .settings-stack,
+.app .academic-tools {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.app .study-room > *,
+.app .library-course-folders > *,
+.app .library-course-tools > *,
+.app .academic-tools * {
+  min-width: 0;
+}
+.app .study-room-course-label select,
+.app .library-search,
+.app .library-search input {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Chat overlay is one cohesive, opaque content surface with glass controls. */
+.app .floating-ai-chat.sm-chat-sheet {
+  background: var(--sm-page) !important;
+  color: var(--sm-text) !important;
+}
+.app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-header {
+  background: var(--sm-glass-strong) !important;
+  border-bottom: 1px solid var(--sm-glass-border) !important;
+  box-shadow: 0 5px 18px rgba(0,0,0,.055) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+}
+.app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  background: var(--sm-glass-strong) !important;
+  border-top: 1px solid var(--sm-glass-border) !important;
+  box-shadow: 0 -6px 22px rgba(0,0,0,.055) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+}
+.app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea {
+  color: var(--sm-text) !important;
+  background: var(--sm-card-raised) !important;
+  border: 1px solid var(--sm-border-strong) !important;
+}
+.app .floating-ai-chat.sm-chat-sheet .sm-attach-btn,
+.app .floating-ai-chat.sm-chat-sheet .sm-mic-btn {
+  color: var(--sm-text-secondary) !important;
+  background: var(--sm-glass) !important;
+  border: 1px solid var(--sm-glass-border) !important;
+  box-shadow: var(--sm-glass-shadow) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(175%) !important;
+  backdrop-filter: blur(16px) saturate(175%) !important;
+}
+.app .floating-ai-chat.sm-chat-sheet .sm-send-btn {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#4B96DE,#347CC2) !important;
+  border: 1px solid rgba(255,255,255,.36) !important;
+  box-shadow: 0 5px 14px rgba(45,111,177,.24),inset 0 1px rgba(255,255,255,.38) !important;
+}
+html[data-studymate-theme="dark"] .app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-header,
+html[data-studymate-theme="dark"] .app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  background: rgba(10,12,16,.92) !important;
+  border-color: rgba(220,235,251,.12) !important;
+}
+html[data-studymate-theme="dark"] .app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea {
+  color: #F3F6FA !important;
+  background: #12171D !important;
+}
+
+/* Scrollbars and selection use the same restrained accent. */
+::selection {
+  color: #FFFFFF;
+  background: color-mix(in srgb,var(--sm-accent) 65%,#1C4774);
+}
+html[data-studymate-theme="dark"] ::selection {
+  color: #FFFFFF;
+  background: #356EAA;
+}
+html[data-studymate-theme="dark"] ::-webkit-scrollbar-track { background: #050608; }
+html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4C; border-radius: 999px; }
+
+/* Responsive system: preserve the floating functional layer and readable content. */
+@media (max-width: 700px) {
+  .app .main { margin-left: 0 !important; min-width: 0 !important; }
+  .app .main > .lg-header,
+  .app .lg-header {
+    min-height: 66px !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: calc(7px + env(safe-area-inset-top,0px)) 12px 7px !important;
+  }
+  .app .mobilebrand { font-size: 15px !important; gap: 8px !important; }
+  .app .mobilebrand .studymate-ai-logo { width: 31px; height: 31px; }
+  .app .lg-header .search { display: none !important; }
+  .app .lg-header .iconbtn,
+  .app .lg-header .profile {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    border-radius: 50% !important;
+  }
+  .app .content {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 18px 15px calc(116px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  .app .gridcards {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 11px !important;
+  }
+  .app .tile {
+    min-width: 0 !important;
+    padding: 15px !important;
+    border-radius: 19px !important;
+  }
+  .app .tile h3 { font-size: 14px !important; }
+  .app .tile p { font-size: 11px !important; line-height: 1.5 !important; }
+  .app .authcard,
+  .app .settings-card,
+  .app .assignment-help-hub,
+  .app .academic-tools {
+    padding: 15px !important;
+    border-radius: 20px !important;
+  }
+  .app .study-room { gap: 15px !important; }
+  .app .mobile-nav.liquid-nav.lg-dock {
+    min-height: 66px !important;
+    height: 66px !important;
+    border-radius: 24px !important;
+    padding: 5px !important;
+  }
+  .app .mobile-nav.liquid-nav.lg-dock .lg-dock-tab {
+    min-height: 54px !important;
+    height: 54px !important;
+    border-radius: 18px !important;
+  }
+  .app .global-ai-chat-bubble,
+  .app .lg-ai-fab {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    padding: 2px !important;
+  }
+  .app .content > * { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 380px) {
+  .app .content { padding-inline: 12px !important; }
+  .app .gridcards { gap: 9px !important; }
+  .app .tile { padding: 12px !important; }
+  .app .mobilebrand { font-size: 14px !important; }
+}
+
+/* Performance and accessibility: reduce blur, animation and translucent stacking
+   when the platform or user asks for a simplified visual experience. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app .lg-header,
+  .app .sidebar,
+  .app .mobile-nav.liquid-nav.lg-dock,
+  .app .lg-icon-btn,
+  .app .iconbtn,
+  .app .profile,
+  .app .glass-back {
+    background: var(--sm-glass-strong) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app .lg-header,
+  .app .sidebar,
+  .app .mobile-nav.liquid-nav.lg-dock,
+  .app .lg-icon-btn,
+  .app .iconbtn,
+  .app .profile,
+  .app .glass-back,
+  .app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-header,
+  .app .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+    background: var(--sm-glass-strong) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
