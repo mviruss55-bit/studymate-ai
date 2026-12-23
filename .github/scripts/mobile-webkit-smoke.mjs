@@ -394,12 +394,15 @@ try {
       const root = document.documentElement;
       const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
       const dock = document.querySelector('.mobile-nav.liquid-nav.lg-dock');
+      const launcher = document.querySelector('.global-ai-chat-bubble');
+      const composer = document.querySelector('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer');
       const readFilters = element => {
         if (!element) return { standard: 'missing', webkit: 'missing' };
         const style = getComputedStyle(element);
         return {
           standard: style.backdropFilter,
           webkit: style.getPropertyValue('-webkit-backdrop-filter') || style.webkitBackdropFilter || '',
+          inline: element.style.cssText,
         };
       };
       const matchedHeaderFilters = [];
@@ -429,14 +432,17 @@ try {
         rootTransparency: root.dataset.studymateTransparency,
         header: readFilters(header),
         dock: readFilters(dock),
+        launcher: readFilters(launcher),
+        composer: readFilters(composer),
         matchedHeaderFilters: matchedHeaderFilters.slice(-12),
       };
     });
     const filtersDisabled = value => value.standard === 'none'
       && (value.webkit === '' || value.webkit === 'none');
     if (reducedTransparency.rootTransparency !== 'reduced'
-      || !filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)) {
-      throw new Error(theme + ': the in-app Reduce transparency preference must disable standard and WebKit backdrop filters on both portal surfaces: ' + JSON.stringify(reducedTransparency));
+      || !filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)
+      || !filtersDisabled(reducedTransparency.launcher) || !filtersDisabled(reducedTransparency.composer)) {
+      throw new Error(theme + ': the in-app Reduce transparency preference must disable standard and WebKit backdrop filters on the launcher, header, composer and dock: ' + JSON.stringify(reducedTransparency));
     }
 
     await minimize.evaluate(element => element.click());
