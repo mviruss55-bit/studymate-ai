@@ -4404,7 +4404,7 @@ export default function App() {
     if (newlyNotified.length) {
       try { window.localStorage.setItem('studymate-15-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
     }
-  }, [visibleAssignments]);
+  }, [visibleAssignments, deadlineNotificationPermission]);
 
   async function enableDeadlineNotifications() {
     setDeadlineNotificationMessage('');
