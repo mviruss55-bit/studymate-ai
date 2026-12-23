@@ -643,6 +643,11 @@ jobs:
         run: npx wrangler deploy --dry-run
       - name: Validate separate Mini AI Worker bundle
         run: npx wrangler deploy --dry-run --config mini-ai/wrangler.jsonc
+      - name: Run iPhone-sized WebKit browser smoke tests
+        run: |
+          npm install --no-save --package-lock=false playwright@latest
+          npx playwright install --with-deps webkit
+          node .github/scripts/mobile-webkit-smoke.mjs
       - name: Deploy to Cloudflare Workers (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: npx wrangler deploy
