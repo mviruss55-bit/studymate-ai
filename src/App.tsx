@@ -5709,8 +5709,8 @@ export default function App() {
                   aria-expanded={aiChatBubbleOpen}
                   aria-busy={aiChatLoading}
                   aria-controls="studymate-floating-chat"
-                  aria-label={aiChatBubbleOpen ? "Close StudyMate AI chat" : "Open StudyMate AI chat"}
-                  title="Drag to move · tap to chat"
+                  aria-label={aiChatBubbleOpen ? "Minimize StudyMate AI chat" : aiChatLoading ? "Return to StudyMate AI; answer still in progress" : "Open StudyMate AI chat"}
+                  title={aiChatLoading && !aiChatBubbleOpen ? "StudyMate is still answering — tap to return" : "Drag to move · tap to chat"}
                   >
                   <span className="sm-ai-launcher-halo" aria-hidden="true" />
                   <span className="sm-ai-launcher-core" aria-hidden="true">
@@ -5743,12 +5743,19 @@ export default function App() {
                 aria-label="StudyMate AI chat"
               >
                 <header className="floating-ai-chat-header">
-                                    <div className="sm-ai-header-identity">
+                                    <button
+                    type="button"
+                    className="sm-ai-minimize-chat lg-pressable"
+                    onClick={() => setAiChatBubbleOpen(false)}
+                    aria-label={aiChatLoading ? "Minimize chat; StudyMate will keep answering" : "Minimize chat; keep this conversation"}
+                    title={aiChatLoading ? "Minimize — your answer will continue" : "Minimize chat"}
+                  >
+                    <Minus size={17} />
+                  </button>
+                  <div className="sm-ai-header-identity">
                     <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><StudyMateAiLogo size="header" /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
-                    <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
                   </div>
-                  <span className="sm-ai-header-session"><i aria-hidden="true" />Current chat only</span>
-                  <button type="button" className="sm-ai-clear-chat lg-pressable" onClick={clearAiChatConversation} disabled={!aiChatMessages.length || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing} aria-label="Clear current conversation" title="Clear conversation"><Trash2 size={17} /><span>Clear</span></button>
+                  <button type="button" className="sm-ai-clear-chat lg-pressable" onClick={clearAiChatConversation} disabled={!aiChatMessages.length || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing} aria-label="Clear current conversation" title="Clear conversation"><Trash2 size={17} /></button>
                 </header>
                 <div
                   ref={aiChatMessagesRef}
