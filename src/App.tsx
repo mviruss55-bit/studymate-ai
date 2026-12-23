@@ -6,7 +6,7 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X, Eye
 } from 'lucide-react';
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
@@ -46,6 +46,81 @@ type AiChatMessage = {
   attachments?: AiChatAttachmentPreview[];
   exportFormats?: AiChatExportFormat[];
 };
+
+type AiChatSlide = {
+  number: number;
+  title: string;
+  body: string[];
+  notes: string[];
+};
+
+function parsePowerPointSlides(content: string): AiChatSlide[] {
+  const slides: AiChatSlide[] = [];
+  const slideByNumber = new Map<number, AiChatSlide>();
+  let current: AiChatSlide | null = null;
+  let inNotes = false;
+  const clean = (value: string) => String(value || '')
+    .replace(/^\s{0,3}#{1,6}\s*/, '')
+    .replace(/^\s*[-*+]\s+/, '')
+    .replace(/^\s*\d+[.)]\s+/, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/_(.*?)_/g, '$1')
+    .replace(/\x60(.*?)\x60/g, '$1')
+    .trim();
+  const isGenericTitle = (value: string) => /^(title|title and company overview|company overview|presentation overview|overview)$/i.test(value.trim());
+
+  for (const row of String(content || '').replace(/\r/g, '').split('\n')) {
+    const raw = row.trim();
+    const slideMatch = raw.match(/^(?:#{1,3}\s*)?(?:slide\s*)?(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
+    if (slideMatch) {
+      const number = Number(slideMatch[1]);
+      const nextTitle = clean(slideMatch[2]);
+      const existing = slideByNumber.get(number);
+      if (existing) {
+        current = existing;
+        if (isGenericTitle(existing.title) && nextTitle && !isGenericTitle(nextTitle)) existing.title = nextTitle;
+      } else {
+        current = { number, title: nextTitle, body: [], notes: [] };
+        slideByNumber.set(number, current);
+        slides.push(current);
+      }
+      inNotes = false;
+      continue;
+    }
+    // Ignore conversational introductions and apologies before the first slide.
+    if (!current) continue;
+    const noteMatch = raw.match(/^(?:[-*+]\s*)?(?:\*\*)?speaker notes?(?:\*\*)?\s*:\s*(.*)$/i);
+    if (noteMatch) {
+      inNotes = true;
+      if (noteMatch[1].trim()) current.notes.push(clean(noteMatch[1]));
+      continue;
+    }
+    if (!raw) continue;
+    if (inNotes) {
+      current.notes.push(clean(raw));
+      continue;
+    }
+    const bullet = clean(raw);
+    if (!bullet || /^(on[- ]slide bullets?|slide content)\s*:?$/i.test(bullet)) continue;
+    if (/^(?:slide )?title\s*:/i.test(bullet)) {
+      const titleText = bullet.replace(/^(?:slide )?title\s*:/i, '').trim();
+      if (titleText.toLowerCase() === current.title.toLowerCase()) continue;
+      if (isGenericTitle(current.title) && titleText) { current.title = titleText; continue; }
+    }
+    if (bullet.toLowerCase() === current.title.toLowerCase()) continue;
+    current.body.push(bullet);
+  }
+  if (!slides.length) {
+    const paragraphs = String(content || '').split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
+    for (let index = 0; index < paragraphs.length; index += 1) {
+      const lines = paragraphs[index].split('\n').map(clean).filter(Boolean);
+      if (lines.length) slides.push({ number: index + 1, title: lines[0], body: lines.slice(1), notes: [] });
+    }
+  }
+  return slides;
+}
 
 type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
 
@@ -1385,6 +1460,9 @@ export default function App() {
   const [quizScore, setQuizScore] = useState(0);
   const [quizComplete, setQuizComplete] = useState(false);
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
+  const [pptPreviewMessage, setPptPreviewMessage] = useState<AiChatMessage | null>(null);
+  const [pptPreviewIndex, setPptPreviewIndex] = useState(0);
+  const pptPreviewSlides = useMemo(() => pptPreviewMessage ? parsePowerPointSlides(pptPreviewMessage.content) : [], [pptPreviewMessage]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
   const [aiChatMemoryStatus, setAiChatMemoryStatus] = useState<'ready' | 'loading' | 'saving' | 'saved' | 'error'>('ready');
@@ -1486,6 +1564,7 @@ export default function App() {
       const target = event.target;
       if (target instanceof Element && target.closest('.floating-ai-chat-messages')) return;
       if (target instanceof Element && target.closest('.floating-ai-chat-composer')) return;
+      if (target instanceof Element && target.closest('.sm-ppt-preview-content')) return;
       event.preventDefault();
     };
     document.addEventListener('touchmove', stopBackgroundTouch, { passive: false });
@@ -3397,51 +3476,7 @@ export default function App() {
         pptx.subject = 'Academic presentation';
         pptx.title = title.replace(/\.pptx$/i, '');
         pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos' };
-        const lines = message.content.replace(/\r/g, '').split('\n');
-        const slides: { title: string; body: string[]; notes: string[] }[] = [];
-        let current: { title: string; body: string[]; notes: string[] } | null = null;
-        let inNotes = false;
-        for (const row of lines) {
-          const slideMatch = row.trim().match(/^(?:#{1,3}\s*)?(?:slide\s*)?(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
-          if (slideMatch) {
-            current = { title: cleanExportLine(slideMatch[2]), body: [], notes: [] };
-            slides.push(current); inNotes = false; continue;
-          }
-          if (!current) {
-            const heading = row.trim().match(/^#{1,3}\s+(.+)$/);
-            if (heading) {
-              current = { title: cleanExportLine(heading[1]), body: [], notes: [] };
-              slides.push(current); inNotes = false; continue;
-            }
-            if (row.trim()) {
-              current = { title: 'Presentation overview', body: [], notes: [] };
-              slides.push(current);
-            }
-          }
-          if (!current) continue;
-          if (/^\s*(?:\*\*)?speaker notes?(?:\*\*)?\s*:/i.test(row.trim())) {
-            inNotes = true;
-            const note = row.replace(/^\s*(?:\*\*)?speaker notes?(?:\*\*)?\s*:/i, '').trim();
-            if (note) current.notes.push(note);
-            continue;
-          }
-          if (inNotes) {
-            if (row.trim()) current.notes.push(cleanExportLine(row));
-          } else if (row.trim()) {
-            current.body.push(cleanExportLine(row));
-          }
-        }
-        if (!slides.length) {
-          const paragraphs = message.content.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-          for (let index = 0; index < paragraphs.length; index += 1) {
-            slides.push({
-              title: index === 0 ? 'Overview' : 'Key point ' + index,
-              body: paragraphs[index].split('\n').map(cleanExportLine).filter(Boolean),
-              notes: []
-            });
-          }
-        }
-        if (!slides.length) throw new Error('There was no slide content to export.');
+        const slides = parsePowerPointSlides(message.content);
         for (let index = 0; index < slides.length; index += 1) {
           const item = slides[index];
           const slide = pptx.addSlide();
@@ -5384,6 +5419,11 @@ export default function App() {
                         <div className="chat-markdown">{renderChatMarkdown(message.content)}</div>
                         {message.role === 'assistant' && message.exportFormats?.length ? (
                           <div className="sm-chat-export-actions" aria-label="Download this answer">
+                            {message.exportFormats.includes('pptx') && (
+                              <button type="button" className="sm-chat-preview-trigger" onClick={() => { setPptPreviewMessage(message); setPptPreviewIndex(0); }} title="Preview PowerPoint slides before downloading">
+                                <Eye size={13} />Preview slides
+                              </button>
+                            )}
                             <span>Download</span>
                             {message.exportFormats.map(format => (
                               <button key={format} type="button" onClick={() => void exportAiChatMessage(message, format)} title={format === 'docx' ? 'Download Word document' : format === 'pptx' ? 'Download PowerPoint presentation' : 'Download PDF'}>
@@ -5447,6 +5487,41 @@ export default function App() {
                   <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || aiChatMemoryLoading || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><Send size={18} /></button>
                 </form>
               </section>
+
+              {pptPreviewMessage && (
+                <div className="sm-ppt-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setPptPreviewMessage(null); }}>
+                  <section className="sm-ppt-preview-dialog" role="dialog" aria-modal="true" aria-label="PowerPoint slide preview">
+                    <header className="sm-ppt-preview-header">
+                      <div><strong>PowerPoint preview</strong><small>Preview slides and speaker notes before downloading</small></div>
+                      <button type="button" onClick={() => setPptPreviewMessage(null)} aria-label="Close PowerPoint preview" title="Close preview"><X size={19}/></button>
+                    </header>
+                    <div className="sm-ppt-preview-content">
+                      {pptPreviewSlides.length ? (
+                        <>
+                          <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
+                          <div className="sm-ppt-slide-canvas">
+                            <div className="sm-ppt-slide-brand">STUDYMATE AI · PRESENTATION</div>
+                            <h2>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
+                            <div className="sm-ppt-slide-rule"/>
+                            <ul>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
+                            <div className="sm-ppt-slide-footer">{(pptPreviewIndex + 1).toString().padStart(2, '0')} / {pptPreviewSlides.length}</div>
+                          </div>
+                          <div className="sm-ppt-speaker-notes">
+                            <div><strong>Speaker notes</strong><span>Presenter view</span></div>
+                            <p>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.notes.join('\n') || 'No separate speaker notes were supplied for this slide.'}</p>
+                          </div>
+                        </>
+                      ) : <p className="sm-ppt-preview-empty">No slide headings were found in this presentation.</p>}
+                    </div>
+                    <footer className="sm-ppt-preview-footer">
+                      <button type="button" className="sm-ppt-nav-button" disabled={pptPreviewIndex <= 0} onClick={() => setPptPreviewIndex(index => Math.max(0, index - 1))}><ChevronLeft size={16}/>Previous</button>
+                      <button type="button" className="sm-ppt-nav-button" disabled={pptPreviewIndex >= pptPreviewSlides.length - 1} onClick={() => setPptPreviewIndex(index => Math.min(pptPreviewSlides.length - 1, index + 1))}>Next<ChevronRight size={16}/></button>
+                      <button type="button" className="sm-ppt-download-button" onClick={() => { const selectedMessage = pptPreviewMessage; setPptPreviewMessage(null); if (selectedMessage) void exportAiChatMessage(selectedMessage, 'pptx'); }} disabled={!pptPreviewSlides.length}><Download size={15}/>Download PowerPoint</button>
+                    </footer>
+                  </section>
+                </div>
+              )}
+
               </>
             )}
 
