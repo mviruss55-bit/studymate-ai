@@ -368,6 +368,7 @@ jobs:
             ['Public document preview returns archive and preview metadata', ['archiveEntry:', 'mimeType:', 'fileName:', 'previewText:'].every(field => file.includes(field))],
             ['Browser deadline notifications use a 15-day window', app.includes('noticeEnd.setDate(noticeEnd.getDate() + 15)') && app.includes('studymate-15-day-deadline-notifications-v1')],
             ['Deadline notification history uses one consistent key and migrates the legacy key', app.includes("readNotificationHistory('studymate-15-day-deadline-notifications-v1')") && app.includes("readNotificationHistory('studymate-30-day-deadline-notifications-v1')") && app.includes("setItem('studymate-15-day-deadline-notifications-v1'")],
+            ['Deadline notifications re-evaluate immediately after browser permission is granted', app.includes('}, [visibleAssignments, deadlineNotificationPermission]);')],
             ['Home reminder copy matches its 15-day upcoming filter', app.includes('Due within the next 15 days') && app.includes('No assessments are due within the next 15 days.')],
             ['Home deadline reminders use a 15-day window', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15)')],
             ['Upload queue cleanup covers JSZip import failures', app.includes("    try {\n      const { default: JSZip } = await import('jszip');") && app.includes('The upload queue stopped before all documents finished')],
