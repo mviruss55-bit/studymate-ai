@@ -548,6 +548,8 @@ jobs:
           console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
 
           NODE
+      - name: Validate Cloudflare Preview bindings
+        run: node --input-type=module -e "import fs from 'node:fs'; const config = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8')); if (config.ai?.binding !== 'AI' || config.previews?.ai?.binding !== 'AI') throw new Error('Production and Preview Workers AI bindings must both be configured as AI.'); console.log('Production and Preview Workers AI bindings are configured.');"
       - name: Validate Cloudflare Workers configuration
         run: npx wrangler deploy --dry-run
       - name: Validate separate Mini AI Worker bundle
