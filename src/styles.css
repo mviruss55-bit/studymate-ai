@@ -12371,3 +12371,295 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-c
     transform: none !important;
   }
 }
+
+
+/* ==========================================================
+   STUDYMATE CHATGPT-INSPIRED SESSION UI + ICON-ONLY DOCK
+   Expanded dock keeps names; compact dock is five icons only.
+========================================================== */
+@media (max-width: 700px) {
+  .mobile-nav.liquid-nav.lg-dock {
+    transition:
+      width 360ms cubic-bezier(.2,.9,.25,1),
+      max-width 360ms cubic-bezier(.2,.9,.25,1),
+      min-height 360ms cubic-bezier(.2,.9,.25,1),
+      height 360ms cubic-bezier(.2,.9,.25,1),
+      padding 360ms cubic-bezier(.2,.9,.25,1),
+      border-radius 360ms cubic-bezier(.2,.9,.25,1),
+      opacity 260ms ease,
+      box-shadow 360ms ease !important;
+  }
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk {
+    box-sizing: border-box !important;
+    width: min(100%, 318px) !important;
+    max-width: min(318px, calc(100vw - 28px)) !important;
+    min-height: 56px !important;
+    height: 56px !important;
+    padding: 4px 6px !important;
+    gap: 2px !important;
+    border-radius: 24px !important;
+    opacity: .97 !important;
+    transform: translate3d(0,3px,0) scale(.985) !important;
+    transform-origin: 50% 100% !important;
+  }
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-tab {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    height: 46px !important;
+    gap: 0 !important;
+    padding: 3px 1px !important;
+    border-radius: 17px !important;
+  }
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-label {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    overflow: hidden !important;
+    transform: translateY(4px) !important;
+  }
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-icon {
+    display: grid !important;
+    width: 100% !important;
+    height: 100% !important;
+    place-items: center !important;
+    margin: 0 auto !important;
+    transform: none !important;
+  }
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-tab[aria-selected="true"] .lg-dock-indicator {
+    inset: 0 3px !important;
+    border-radius: 16px !important;
+  }
+}
+
+/* Chat identity and session control. No "memory saved" or restore messaging. */
+.floating-ai-chat-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+.sm-ai-header-identity {
+  display: flex !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+}
+.sm-ai-header-course {
+  display: block !important;
+  max-width: min(52vw, 420px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  opacity: .72 !important;
+}
+.sm-ai-header-session {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+  color: #64809E !important;
+  font-size: 10px !important;
+  font-weight: 720 !important;
+  white-space: nowrap !important;
+}
+.sm-ai-header-session i {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: #35B887 !important;
+  box-shadow: 0 0 8px rgba(53,184,135,.30) !important;
+}
+.sm-ai-clear-chat {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(113,153,204,.22) !important;
+  border-radius: 20px !important;
+  color: #607995 !important;
+  background: rgba(255,255,255,.34) !important;
+  font-size: 11px !important;
+  font-weight: 740 !important;
+  cursor: pointer !important;
+}
+.sm-ai-clear-chat:disabled {
+  opacity: .38 !important;
+  cursor: not-allowed !important;
+}
+.sm-ai-clear-chat:not(:disabled):active {
+  transform: scale(.96) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-session {
+  color: #A7BCD5 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-clear-chat {
+  color: #D6E4F7 !important;
+  background: rgba(34,49,69,.70) !important;
+  border-color: rgba(177,202,235,.18) !important;
+}
+
+/* A single floating composer, modelled on modern conversational apps. */
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 7px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-height: 60px !important;
+  margin: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 7px 8px !important;
+  border: 1px solid rgba(124,157,199,.28) !important;
+  border-radius: 31px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.70),transparent 75%),
+    linear-gradient(145deg,rgba(255,255,255,.91),rgba(238,245,254,.84)) !important;
+  box-shadow:
+    0 8px 28px rgba(30,57,93,.10),
+    inset 0 1px 0 rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(175%) !important;
+  backdrop-filter: blur(24px) saturate(175%) !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea {
+  display: block !important;
+  flex: 1 1 auto !important;
+  align-self: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  max-height: 132px !important;
+  margin: 0 !important;
+  padding: 10px 5px !important;
+  resize: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  color: #17283F !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font: inherit !important;
+  font-size: 16px !important;
+  line-height: 1.35 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea::placeholder {
+  color: #8392A5 !important;
+  -webkit-text-fill-color: #8392A5 !important;
+  opacity: 1 !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-attach-btn,
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-mic-btn,
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-send-btn {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-attach-btn {
+  color: #48627F !important;
+  background: rgba(222,232,246,.72) !important;
+  border: 1px solid rgba(113,153,204,.20) !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-mic-btn {
+  color: #536D8A !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-send-btn {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#2096EA,#1478D0) !important;
+  border: 1px solid rgba(255,255,255,.38) !important;
+  box-shadow: 0 4px 12px rgba(18,112,199,.27),inset 0 1px 0 rgba(255,255,255,.40) !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer button:disabled {
+  opacity: .38 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  border-color: rgba(177,202,235,.21) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(66,91,126,.32),transparent 75%),
+    linear-gradient(145deg,rgba(28,41,59,.98),rgba(17,27,42,.98)) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.10) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea {
+  color: #F0F5FC !important;
+  -webkit-text-fill-color: #F0F5FC !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea::placeholder {
+  color: #91A4BE !important;
+  -webkit-text-fill-color: #91A4BE !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-attach-btn {
+  color: #D8E7F8 !important;
+  background: rgba(62,84,115,.48) !important;
+  border-color: rgba(185,209,241,.17) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-mic-btn {
+  color: #E1EDFA !important;
+}
+@media (max-width: 420px) {
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-header {
+    gap: 8px !important;
+    padding-inline: 10px !important;
+  }
+  .sm-ai-header-session {
+    display: none !important;
+  }
+  .sm-ai-clear-chat {
+    min-width: 36px !important;
+    width: 36px !important;
+    padding: 0 !important;
+  }
+  .sm-ai-clear-chat span {
+    display: none !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+    gap: 5px !important;
+    margin-inline: 10px !important;
+    padding: 6px !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-attach-btn,
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-mic-btn,
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer .sm-send-btn {
+    flex-basis: 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav.liquid-nav.lg-dock,
+  .mobile-nav.liquid-nav.lg-dock.is-shrunk {
+    transition: none !important;
+  }
+  .sm-ai-clear-chat,
+  .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
