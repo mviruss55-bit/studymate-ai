@@ -553,8 +553,9 @@ html.studymate-standalone body #root > .app > .main > header.lg-header {
   border: 0 !important;
   border-bottom: 1px solid rgba(76,103,139,.16) !important;
   box-shadow: 0 6px 22px rgba(30,53,84,.075), inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(94,125,165,.08) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
-  backdrop-filter: blur(20px) saturate(175%) !important;
+  /* Keep the identity bar crisp; glass is reserved for its controls and dock. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
