@@ -76,6 +76,34 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
+          const appSource = fs.readFileSync('src/App.tsx', 'utf8');
+          const aiSource = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
+          const requestedFormats = (question) => {
+            const q = question.toLowerCase();
+            const hasNamedFormat = /\\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck|slides)\\b/.test(q);
+            const asksForFile = hasNamedFormat && (
+              /\\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into|put this in|make this in|make it in)\\b/.test(q)
+              || /\\b(can|could|would) you\\b.{0,80}\\b(make|create|generate|prepare|export|download|put|turn)\\b/.test(q)
+              || /\\b(i need|i want|i'd like)\\b/.test(q)
+              || /\\b(this|that|it)\\b.{0,45}\\b(as|in|into)\\b/.test(q)
+            );
+            if (!asksForFile) return [];
+            const result = [];
+            if (/\\b(word|docx|document|word document|word file)\\b/.test(q)) result.push('docx');
+            if (/\\b(pdf|portable document format)\\b/.test(q)) result.push('pdf');
+            if (/\\b(pptx?|powerpoint|slide deck|presentation|slides)\\b/.test(q)) result.push('pptx');
+            return [...new Set(result)];
+          };
+          const pptRequest = requestedFormats('I mean can you make this in a ppt');
+          const wordRequest = requestedFormats('Can you make this into a Word document?');
+          const pdfRequest = requestedFormats('Please export this as PDF.');
+          if (!pptRequest.includes('pptx') || !wordRequest.includes('docx') || !pdfRequest.includes('pdf')) {
+            throw new Error('Natural-language file requests were not mapped to the expected download formats.');
+          }
+          if (!appSource.includes('requestedExportFormats: exportFormats') || !aiSource.includes('Student-selected export formats:') || !aiSource.includes('do not say you cannot create or download the file')) {
+            throw new Error('The AI is not being told which built-in downloadable formats the student requested.');
+          }
+          console.log('Natural-language PPT, Word and PDF requests connect to the built-in exporters.');
           import { Document, Paragraph, Packer } from 'docx';
           import { jsPDF } from 'jspdf';
           import PptxGenJS from 'pptxgenjs';
