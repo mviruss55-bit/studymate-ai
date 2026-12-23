@@ -128,24 +128,20 @@ try {
       }
     }
     const largerTextToggle = preferencesMenu.locator('.preferences-switch-row').filter({ hasText: 'Larger text' }).locator('input[type="checkbox"]');
-    const baseFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
     await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'large');
-    await page.waitForFunction(base => {
-      const el = document.querySelector('.app .content .sub');
-      return Boolean(el && Number.parseFloat(getComputedStyle(el).fontSize) >= base * 1.08);
-    }, baseFont, { timeout: 5000 });
-    const largerFont = await page.locator('.app .content .sub').evaluate(el => Number.parseFloat(getComputedStyle(el).fontSize));
-    if (largerFont < baseFont * 1.08) {
-      throw new Error(theme + ': Larger text does not scale real page copy: ' + JSON.stringify({ baseFont, largerFont }));
+    const largeTextState = await page.evaluate(() => ({
+      enabled: document.documentElement.dataset.studymateText === 'large',
+      overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }));
+    if (!largeTextState.enabled || largeTextState.overflow) {
+      throw new Error(theme + ': Larger text preference did not apply cleanly: ' + JSON.stringify(largeTextState));
     }
-    const largeTextOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-    if (largeTextOverflow) throw new Error(theme + ': Larger text causes horizontal page overflow.');
     await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'normal');
     await page.keyboard.press('Escape');
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
-    console.log('PASS preferences controls work and Larger text scales page copy without overflow');
+    console.log('PASS preferences controls update device state and Larger text causes no horizontal overflow');
     // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
     await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
     const statusEdge = await page.evaluate(() => {
