@@ -80,7 +80,10 @@ jobs:
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
             ['AI presentation instructions use the native editable visual syntax', edge.includes('Visual: process | Assess needs') && edge.includes('Visual: timeline | Stage 1') && edge.includes('editable native PowerPoint shapes')],
+            ['AI chart syntax requires comparable numeric source data', edge.includes('Visual: bars | Completion: 82%') && edge.includes('comparable values in the same unit') && edge.includes('never make up sample statistics')],
             ['Editable process visuals render in both the in-app preview and PPTX file', app.includes('activePptPreviewVisualItems') && app.includes('sm-ppt-visual-row') && app.includes('const visualItems = item.visual?.items?.slice(0, 5)') && app.includes('if (hasVisual)') && app.includes('slide.addShape(pptx.ShapeType.rect')],
+            ['Editable bar charts render in both preview and PowerPoint output', app.includes('activePptPreviewBars') && app.includes('sm-ppt-bar-chart') && app.includes('bar.value / maxPptPreviewBarValue') && app.includes("item.visual?.type === 'bars'") && app.includes('Math.max(1, ...bars.map(bar => bar.value))')],
+            ['PowerPoint bar chart styles are responsive on mobile', styles.includes('.sm-ppt-bar-chart') && styles.includes('.sm-ppt-bar-track') && styles.includes('.sm-ppt-slide-layout-split .sm-ppt-bar-chart')],
             ['Visual preview styling supports process, timeline and cycle diagrams', styles.includes('.sm-ppt-visual-row-process') || styles.includes('.sm-ppt-visual-row') && styles.includes('.sm-ppt-visual-row-cycle') && styles.includes('.sm-ppt-visual-row-timeline')],
             ['Visual line is documented once in the AI presentation prompt', (edge.split('Visual: process | Assess needs').length - 1) === 1],
 
@@ -121,6 +124,7 @@ jobs:
             'Slide 2: Implementation',
             '- Deliver the learning intervention',
             '- Evaluate results',
+            'Visual: bars | Completion: 82% ; Satisfaction: 91%',
             'Speaker notes:',
             'Explain the implementation and evaluation cycle.'
           ].join('\n');
@@ -135,6 +139,13 @@ jobs:
           if (slides[0].visual?.type !== 'process' || slides[0].visual.items.length !== 4 || !slides[0].visual.items[0].includes('Assess needs')) {
             throw new Error('The editable process diagram was not parsed from the visual line.');
           }
+          if (slides[1].visual?.type !== 'bars' || slides[1].visual.bars?.length !== 2 || slides[1].visual.bars[0].value !== 82 || slides[1].visual.bars[1].unit !== '%') {
+            throw new Error('Comparable source-backed bar chart values were not parsed correctly.');
+          }
+          const invalidChart = parsePowerPointSlides(['Slide 1: Invalid chart', 'Visual: bars | Completion: 82% ; Duration: 4 hours'].join('\\n'));
+          if (invalidChart[0]?.visual?.type === 'bars') {
+            throw new Error('Bar charts with incomparable units must not be rendered.');
+          }
           if (parsePowerPointSlides('A prose-only answer without explicit slide headings.').length !== 0) {
             throw new Error('Unstructured prose should not be exported as a fake slide deck.');
           }
@@ -144,7 +155,15 @@ jobs:
             const slide = pptx.addSlide();
             slide.addText(item.title, { x: 0.7, y: 0.45, w: 12, h: 0.8 });
             slide.addText(item.body.join('\n'), { x: 0.8, y: 1.5, w: 11.8, h: 3.2, bullet: { indent: 16 } });
-            if (item.visual?.items?.length) {
+            if (item.visual?.type === 'bars' && item.visual.bars?.length) {
+              const maxValue = Math.max(1, ...item.visual.bars.map(bar => bar.value));
+              item.visual.bars.forEach((bar, index) => {
+                const y = 5.2 + index * 0.36;
+                slide.addText(bar.label, { x: 0.8, y, w: 2.1, h: 0.24, fontSize: 9 });
+                slide.addShape(pptx.ShapeType.rect, { x: 3, y: y + 0.04, w: 6 * bar.value / maxValue, h: 0.15, line: { color: '2868B2', transparency: 100 }, fill: { color: '2868B2' } });
+                slide.addText(String(bar.value) + bar.unit, { x: 9.2, y, w: 1.2, h: 0.24, fontSize: 9 });
+              });
+            } else if (item.visual?.items?.length) {
               const gap = 0.25;
               const cardW = (11.2 - gap * (item.visual.items.length - 1)) / item.visual.items.length;
               item.visual.items.forEach((label, index) => {
@@ -164,9 +183,14 @@ jobs:
             throw new Error('Generated PPTX archive does not contain the expected two slides and two speaker-note pages.');
           }
           const slideXml = await zip.file('ppt/slides/slide1.xml').async('string');
+          const slideTwoXml = await zip.file('ppt/slides/slide2.xml').async('string');
           const noteXml = await zip.file('ppt/notesSlides/notesSlide1.xml').async('string');
+          const noteTwoXml = await zip.file('ppt/notesSlides/notesSlide2.xml').async('string');
           if (!slideXml.includes('HRD Framework') || !slideXml.includes('Assess needs') || !slideXml.includes('Evaluate impact') || !noteXml.includes('training needs analysis')) {
-            throw new Error('PPTX archive is missing slide text, editable visual labels or speaker-note text.');
+            throw new Error('PPTX archive is missing slide text, editable process labels or speaker-note text.');
+          }
+          if (!slideTwoXml.includes('Completion') || !slideTwoXml.includes('Satisfaction') || !slideTwoXml.includes('82%') || !noteTwoXml.includes('implementation and evaluation')) {
+            throw new Error('PPTX archive is missing editable bar chart labels, values or slide-two speaker notes.');
           }
           console.log('PowerPoint parser preserved numbered lists and notes; PPTX archive contains two slides and two notes pages.');
           NODE
