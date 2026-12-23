@@ -314,3 +314,56 @@ html[data-studymate-transparency="reduced"] .app .floating-ai-chat.sm-chat-sheet
 @media (prefers-reduced-motion: reduce) {
   .app .preferences-menu { animation: none !important; }
 }
+
+
+/* Larger text is a workspace-wide accessibility setting, not a label-only tweak.
+   Scale readable copy and controls, and let cards/forms reflow instead of clipping. */
+html[data-studymate-text="large"] .app .content :is(p, li, .sub, .muted, .settings-label, .reminders-panel-heading small, .reminders-detail-copy small, .reminders-detail-date, .reminders-detail-heading, .reminders-empty, .study-room-chapters small, .study-flashcard > small, .library-file-meta, .assignment-modal-description, .assignment-detail-row) {
+  font-size: 1.12em !important;
+  line-height: 1.55 !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content :is(input, select, textarea, .settings-input) {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  font-size: max(17px, 1.08em) !important;
+  line-height: 1.45 !important;
+}
+html[data-studymate-text="large"] .app .content :is(.tile p, .authcard p, .connect p, .sectionhead p, .reminder-detail-copy, .assignment-help-item-copy, .study-room-chapters article, .library-material-copy, .course-assignment-card) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content :is(.tile h3, .authcard h3, h2, h3, .study-flashcard h3) {
+  font-size: 1.06em !important;
+  line-height: 1.32 !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content :is(button, .primary-button, .secondary-button, .reminders-category-button, .assignment-help-item) {
+  min-height: 46px !important;
+  height: auto !important;
+  white-space: normal !important;
+  line-height: 1.4 !important;
+}
+html[data-studymate-text="large"] .app .content .reminders-category-button {
+  padding: 12px 14px !important;
+}
+html[data-studymate-text="large"] .app .mobile-nav.liquid-nav.lg-dock .lg-dock-label {
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+}
+html[data-studymate-text="large"] .app .preferences-menu {
+  max-height: min(78dvh, 680px) !important;
+  overflow-y: auto !important;
+}
+html[data-studymate-text="large"] .app .content :is(.tile, .authcard, .connect, .assignment-category-group, .study-flashcard, .study-room-chapters) {
+  min-width: 0 !important;
+  min-height: max-content !important;
+}
+@media (max-width: 700px) {
+  html[data-studymate-text="large"] .app .content {
+    padding-inline: max(14px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(14px, env(safe-area-inset-right, 0px)) !important;
+  }
+}

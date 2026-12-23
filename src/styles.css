@@ -13635,3 +13635,54 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-chat-proce
 
 /* On iOS 27+, let WebKit sample the actual page canvas for the status area.
    The legacy translucent status-bar meta tag can introduce a light scrim. */
+
+
+/* Compact iPhone top chrome: fill the Dynamic Island/status area with the page
+   surface, then place the StudyMate controls immediately below the safe inset. */
+@media (max-width: 700px) {
+  .app .main > .lg-header {
+    position: sticky !important;
+    top: 0 !important;
+    box-sizing: border-box !important;
+    min-height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+    padding:
+      calc(5px + env(safe-area-inset-top, 0px))
+      max(12px, env(safe-area-inset-right, 0px))
+      6px
+      max(12px, env(safe-area-inset-left, 0px)) !important;
+    gap: 6px !important;
+    background: rgba(248,250,254,.97) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(175%) !important;
+    backdrop-filter: blur(22px) saturate(175%) !important;
+    border-bottom: 1px solid rgba(95,120,157,.13) !important;
+    box-shadow: 0 4px 18px rgba(28,47,76,.055) !important;
+  }
+  .app .main > .content {
+    padding-top: 15px !important;
+  }
+}
+html[data-studymate-theme="dark"] .app .main > .lg-header,
+html[data-theme="dark"] .app .main > .lg-header,
+html[data-studymate-theme="dark"] .app.dark .main > .lg-header {
+  background: rgba(8,10,15,.97) !important;
+  border-bottom-color: rgba(225,235,249,.10) !important;
+  box-shadow: 0 4px 18px rgba(0,0,0,.25) !important;
+}
+@media (max-width: 700px) {
+  html[data-studymate-theme="dark"] .app .main > .content,
+  html[data-theme="dark"] .app .main > .content {
+    padding-top: 15px !important;
+  }
+}
+.study-flashcard-kind {
+  display: inline-flex !important;
+  width: fit-content !important;
+  margin: 2px 0 4px !important;
+  color: #477EB6 !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  letter-spacing: .13em !important;
+}
+html[data-studymate-theme="dark"] .study-flashcard-kind {
+  color: #A9CFF5 !important;
+}
