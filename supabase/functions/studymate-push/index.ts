@@ -141,20 +141,37 @@ async function verifyCronRequest(request: Request, rawBody: string): Promise<boo
   return constantTimeEqual(expected, signature.toLowerCase());
 }
 
-async function consumeDeviceQuota(admin: SupabaseClient, action: string, deviceId: string): Promise<boolean> {
-  const fingerprint = await sha256("push:" + action + ":" + deviceId);
-  const { data, error } = await admin.rpc("consume_studymate_public_quota", {
-    p_fingerprint: fingerprint,
+async function consumeDeviceQuota(admin: SupabaseClient, action: string, deviceId: string, request: Request): Promise<boolean> {
+  const deviceFingerprint = await sha256("push:" + action + ":device:" + deviceId);
+  const { data: deviceAllowed, error: deviceError } = await admin.rpc("consume_studymate_public_quota", {
+    p_fingerprint: deviceFingerprint,
     p_limit: 30,
     p_window_seconds: 3600,
   });
-  if (error) throw new Error("Notification request could not be rate-checked.");
-  return data === true;
+  if (deviceError) throw new Error("Notification request could not be rate-checked.");
+  if (deviceAllowed !== true) return false;
+
+  // Also cap setup attempts per network so callers cannot evade the device
+  // limit by generating a fresh browser UUID on every request.
+  const clientAddress = request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-real-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+  if (clientAddress) {
+    const networkFingerprint = await sha256("push:" + action + ":network:" + clientAddress);
+    const { data: networkAllowed, error: networkError } = await admin.rpc("consume_studymate_public_quota", {
+      p_fingerprint: networkFingerprint,
+      p_limit: 90,
+      p_window_seconds: 3600,
+    });
+    if (networkError) throw new Error("Notification request could not be rate-checked.");
+    if (networkAllowed !== true) return false;
+  }
+  return true;
 }
 
-async function subscribe(deviceId: string, subscription: PushSubscriptionPayload): Promise<void> {
+async function subscribe(deviceId: string, subscription: PushSubscriptionPayload, request: Request): Promise<void> {
   const admin = getAdmin();
-  if (!(await consumeDeviceQuota(admin, "subscribe", deviceId))) {
+  if (!(await consumeDeviceQuota(admin, "subscribe", deviceId, request))) {
     throw new Response("Too many notification setup attempts. Try again later.", { status: 429 });
   }
   const endpointHash = await sha256(subscription.endpoint);
@@ -171,9 +188,9 @@ async function subscribe(deviceId: string, subscription: PushSubscriptionPayload
   if (error) throw new Error("The device subscription could not be saved.");
 }
 
-async function unsubscribe(deviceId: string, endpoint: string): Promise<void> {
+async function unsubscribe(deviceId: string, endpoint: string, request: Request): Promise<void> {
   const admin = getAdmin();
-  if (!(await consumeDeviceQuota(admin, "unsubscribe", deviceId))) {
+  if (!(await consumeDeviceQuota(admin, "unsubscribe", deviceId, request))) {
     throw new Response("Too many notification setup attempts. Try again later.", { status: 429 });
   }
   const [endpointHash, deviceHash] = await Promise.all([sha256(endpoint), sha256(deviceId)]);
@@ -244,7 +261,7 @@ async function dispatchDueReminders(): Promise<Record<string, number>> {
         title: "Upcoming StudyMate deadline",
         body: String(assignment.title || "Assessment") + " is due in " + daysLeft + " day(s) · " + courseTitle,
         url: "/",
-        tag: "studymate-deadline-" + await sha256(deliveryKey).then(value => value.slice(0, 32)),
+        tag: "studymate-deadline-" + assignment.id + ":" + dueAt.slice(0, 10),
       };
       try {
         await (webpush as any).sendNotification({
@@ -306,7 +323,7 @@ Deno.serve(async (request: Request) => {
       if (!isValidDeviceId(body.deviceId) || !isValidSubscription(body.subscription)) {
         return json({ error: "Invalid device or push subscription." }, 400, origin);
       }
-      await subscribe(body.deviceId, body.subscription);
+      await subscribe(body.deviceId, body.subscription, request);
       return json({ ok: true }, 200, origin);
     }
 
@@ -314,7 +331,7 @@ Deno.serve(async (request: Request) => {
       if (!isValidDeviceId(body.deviceId) || typeof body.endpoint !== "string" || !isAllowedPushEndpoint(body.endpoint)) {
         return json({ error: "Invalid device or subscription endpoint." }, 400, origin);
       }
-      await unsubscribe(body.deviceId, body.endpoint);
+      await unsubscribe(body.deviceId, body.endpoint, request);
       return json({ ok: true }, 200, origin);
     }
 
