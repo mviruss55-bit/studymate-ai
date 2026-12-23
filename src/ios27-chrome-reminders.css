@@ -358,3 +358,35 @@ html[data-theme="dark"] .app .home-deadline-reminders .reminder-notification-tog
     transition: none !important;
   }
 }
+
+
+/* iOS standalone top-edge fix:
+   The status-bar backing layer must never sit above the app toolbar.
+   Previously its near-maximum z-index covered the sticky header on iPhone,
+   leaving a large empty band above the Home page. */
+html.studymate-standalone::before {
+  z-index: 1 !important;
+  height: env(safe-area-inset-top, 0px) !important;
+  min-height: 0 !important;
+}
+.app .main > .lg-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+@media (max-width: 700px) {
+  html.studymate-standalone::before {
+    height: env(safe-area-inset-top, 0px) !important;
+  }
+  .app .main > .lg-header {
+    min-height: calc(64px + env(safe-area-inset-top, 0px)) !important;
+    margin-top: 0 !important;
+  }
+  .app .main > .content {
+    padding-top: 24px !important;
+  }
+}
