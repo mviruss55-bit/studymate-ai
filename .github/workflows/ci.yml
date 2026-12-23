@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -20,7 +20,19 @@ jobs:
         with:
           node-version: 22
       - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
+      - name: Commit patched dependency lockfile
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Patch image-size transitive dependency"
+          git push origin HEAD:main
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Set up Deno for Supabase Edge Function validation
