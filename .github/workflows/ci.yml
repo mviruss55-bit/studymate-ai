@@ -137,6 +137,7 @@ jobs:
           const ai = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const file = fs.readFileSync('supabase/functions/studymate-public-file/index.ts', 'utf8');
           const oauth = fs.readFileSync('chatgpt-app/oauth-read-only-policies.sql', 'utf8');
+          const curriculumMigration = fs.readFileSync('supabase/migrations/20261223051656_create_bhrm_three_year_curriculum_knowledge_map.sql', 'utf8');
           const checks = [
             ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('hourly StudyMate chat-memory limit')],
             ['Public document preview returns archive and preview metadata', ['archiveEntry:', 'mimeType:', 'fileName:', 'previewText:'].every(field => file.includes(field))],
@@ -154,6 +155,13 @@ jobs:
             ['Web-grounded responses display provider-returned citations', ai.includes('annotation?.type !== "url_citation"') && ai.includes('**Sources**') && ai.includes('X-StudyMate-Web-Sources')],
             ['Live web research has a separate hourly usage guard', ai.includes('studymate-web:') && ai.includes('p_limit: 6, p_window_seconds: 3600')],
             ['Web-search failures never allow invented citations', ai.includes('Do not claim to have searched the internet or fabricate citations.') && ai.includes('Do not claim to have searched online or cite unverified URLs.')],
+            ['BHRM degree catalogue is retrieved from the service-only curriculum table', ai.includes('studymate_bhrm_module_catalog') && ai.includes('programmeKnowledgeContext') && ai.includes('from("studymate_bhrm_module_catalog")')],
+            ['Three-year BHRM progression is included in the assistant context', ai.includes('BHRM THREE-YEAR PROGRAMME KNOWLEDGE MAP') && ai.includes('PROGRAMME-WIDE INTEGRATION') && ai.includes('MNQF Level 7')],
+            ['The AI labels year bands as indicative, not official semester allocations', ai.includes('not a published year/semester allocation') && ai.includes('never claim these bands are the official timetable')],
+            ['Current shared MKT101 remains distinct from official BHRM modules', ai.includes('shared cross-programme subject; not confirmed as a BHRM module') && curriculumMigration.includes('MKT101')],
+            ['The curriculum catalogue contains all 24 official BHRM module codes', ['ACC101','ACC211','ACC214','ACC215','ACC312','ECO102','ECO103','ECO201','ENG101','HRM101','HRM201','HRM202','HRM203','ICT101','LAW301','MAT302','MGT101','MGT102','MGT202','MGT301','MGT302','MGT303','MKT301','URP301'].every(code => curriculumMigration.includes('"' + code + '"'))],
+            ['Curriculum catalogue is restricted to the backend service role', curriculumMigration.includes('enable row level security') && curriculumMigration.includes('revoke all on table public.studymate_bhrm_module_catalog from anon, authenticated') && curriculumMigration.includes('grant select on table public.studymate_bhrm_module_catalog to service_role')],
+            ['The assistant follows lecturer briefs and rubrics over generic programme context', ai.includes('The actual assignment brief, marking rubric, lecturer slides and module guide are authoritative.') && ai.includes('not an official Zikura course outline and must not override uploaded lecturer material.')],
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
