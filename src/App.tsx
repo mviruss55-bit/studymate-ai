@@ -100,6 +100,17 @@ const nav = [
 
 const mobileNav = nav.slice(0, 5);
 
+type StudyMateAiLogoSize = 'brand' | 'header' | 'launcher' | 'hero';
+
+function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
+  return (
+    <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
+      <span className="studymate-ai-logo-highlight" />
+      <Sparkles className="studymate-ai-logo-glyph" strokeWidth={1.75} />
+    </span>
+  );
+}
+
 type LongPressOptions = {
   holdDelay?: number;
   moveTolerance?: number;
@@ -1607,6 +1618,54 @@ export default function App() {
       root.style.overflow = previous.rootOverflow;
       root.style.overscrollBehavior = previous.overscroll;
       window.scrollTo(0, savedScrollY);
+    };
+
+  }, [aiChatBubbleOpen]);
+
+  // Use native back navigation instead of a second close button in the chat.
+  // The iPhone edge-swipe, Android/browser Back and Escape all dismiss this overlay.
+  useEffect(() => {
+    if (!aiChatBubbleOpen) return;
+    const previousState = window.history.state;
+    const marker = 'studymate-ai-chat-overlay';
+    window.history.pushState({
+      ...(previousState && typeof previousState === 'object' ? previousState : {}),
+      __studymateAiChatOverlay: marker
+    }, '', window.location.href);
+
+    let edgeStart: { x: number; y: number } | null = null;
+    const handlePopState = () => setAiChatBubbleOpen(false);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAiChatBubbleOpen(false);
+    };
+    const handleTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      edgeStart = touch && touch.clientX <= 22
+        ? { x: touch.clientX, y: touch.clientY }
+        : null;
+    };
+    const handleTouchEnd = (event: TouchEvent) => {
+      if (!edgeStart) return;
+      const touch = event.changedTouches[0];
+      const deltaX = touch.clientX - edgeStart.x;
+      const deltaY = Math.abs(touch.clientY - edgeStart.y);
+      edgeStart = null;
+      if (deltaX >= 92 && deltaY <= 76) setAiChatBubbleOpen(false);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchend', handleTouchEnd);
+      // A close initiated inside the app should not leave an extra history entry.
+      if (window.history.state?.__studymateAiChatOverlay === marker) {
+        window.history.replaceState(previousState, '', window.location.href);
+      }
     };
   }, [aiChatBubbleOpen]);
 
@@ -4516,7 +4575,7 @@ export default function App() {
     return (
       <div className="auth-screen">
         <div className="auth-loading">
-          <div className="auth-brandmark"><GraduationCap size={27} /></div>
+          <div className="auth-brandmark"><StudyMateAiLogo size="brand" /></div>
           <b>StudyMate AI</b>
           <span>Preparing your learning space…</span>
         </div>
@@ -4539,7 +4598,7 @@ export default function App() {
       <aside className="sidebar">
 
         <div className="brand">
-          <div className="brandmark"><GraduationCap /></div>
+          <div className="brandmark"><StudyMateAiLogo size="brand" /></div>
           <div>
             <b>StudyMate AI</b>
             <small>Your learning space</small>
@@ -4573,7 +4632,7 @@ export default function App() {
 
         <header className="lg-header lg-surface">
           <div className="mobilebrand">
-            <GraduationCap /> StudyMate AI
+            <StudyMateAiLogo size="brand" /> StudyMate AI
           </div>
 
           <div className="search">
@@ -5639,10 +5698,7 @@ export default function App() {
                   >
                   <span className="sm-ai-launcher-halo" aria-hidden="true" />
                   <span className="sm-ai-launcher-core" aria-hidden="true">
-                    <span className="sm-ai-launcher-glint" />
-                    <span className="sm-ai-launcher-orbit" />
-                    <MessageCircle size={19} strokeWidth={2.05} />
-                    <span className="sm-ai-orb-spark" aria-hidden="true">✦</span>
+                    <StudyMateAiLogo size="launcher" />
                   </span>
                 </motion.button>
 <AnimatePresence initial={false}>
@@ -5671,9 +5727,8 @@ export default function App() {
                 aria-label="StudyMate AI chat"
               >
                 <header className="floating-ai-chat-header">
-                  <button type="button" className="sm-ai-back lg-pressable" onClick={() => setAiChatBubbleOpen(false)} aria-label="Close StudyMate AI"><ChevronLeft size={25} /></button>
-                  <div className="sm-ai-header-identity">
-                    <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><MessageCircle size={20} strokeWidth={1.9} /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
+                                    <div className="sm-ai-header-identity">
+                    <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><StudyMateAiLogo size="header" /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                     <span className="sm-ai-header-course">{activeAiChatCourse?.title || 'Your study companion'}</span>
                   </div>
                   <span className="sm-ai-header-session"><i aria-hidden="true" />Current chat only</span>
@@ -5690,7 +5745,7 @@ export default function App() {
                 >
                   {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
-                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><MessageCircle size={34} strokeWidth={1.8} /></span></div>
+                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><StudyMateAiLogo size="hero" /></span></div>
                       <p className="sm-ai-greeting">What can I help you with?</p>
                       <p className="floating-ai-chat-welcome">What would you like to explore today?</p>
                       <div className="floating-ai-chat-suggestions" aria-label="Conversation suggestions">
@@ -5772,8 +5827,8 @@ export default function App() {
                     ))}
                   </div>
                 )}
-                {aiChatFilesProcessing && <div className="sm-chat-processing-label" role="status">Reading your files…</div>}
-                {aiVoiceTranscribing && <div className="sm-chat-processing-label" role="status">Transcribing your voice…</div>}
+                {aiChatFilesProcessing && <div className="sm-chat-processing-label" role="status"><FileText size={13} />Reading your files…</div>}
+                {aiVoiceTranscribing && <div className="sm-chat-processing-label" role="status"><Mic size={13} />Transcribing voice…</div>}
                 <input
                   ref={aiChatFileInputRef}
                   className="sm-chat-file-input"
@@ -5805,7 +5860,7 @@ export default function App() {
                     enterKeyHint="enter"
                   />
                   <button type="button" className={`sm-mic-btn lg-pressable${aiVoiceListening ? ' is-listening' : ''}`} onClick={toggleAiVoiceTyping} disabled={aiChatLoading || aiVoiceTranscribing} aria-label={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceListening ? 'Stop voice typing' : 'Start voice typing'} title={aiVoiceRecording ? 'Stop voice recording' : aiVoiceTranscribing ? 'Transcribing voice' : aiVoiceSupported ? 'Voice typing' : 'Voice typing is unavailable in this browser'}>
-                    <span className="sm-wave" aria-hidden="true"><i/><i/><i/><i/></span>{aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}
+                    {aiVoiceListening ? <MicOff size={17}/> : <Mic size={17}/>}
                   </button>
                   <button type="submit" className="sm-send-btn lg-pressable" disabled={aiChatLoading || aiChatFilesProcessing || (!aiChatInput.trim() && !aiChatAttachments.length)} aria-label="Send message" title="Send message"><ArrowUp size={19} strokeWidth={2.6} /></button>
                 </form>
