@@ -80,18 +80,18 @@ jobs:
           const aiSource = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const requestedFormats = (question) => {
             const q = question.toLowerCase();
-            const hasNamedFormat = /\\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck|slides)\\b/.test(q);
+            const hasNamedFormat = /\b(word|docx|document|pdf|pptx?|powerpoint|presentation|slide deck|slides)\b/.test(q);
             const asksForFile = hasNamedFormat && (
-              /\\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into|put this in|make this in|make it in)\\b/.test(q)
-              || /\\b(can|could|would) you\\b.{0,80}\\b(make|create|generate|prepare|export|download|put|turn)\\b/.test(q)
-              || /\\b(i need|i want|i'd like)\\b/.test(q)
-              || /\\b(this|that|it)\\b.{0,45}\\b(as|in|into)\\b/.test(q)
+              /\b(create|make|generate|export|download|save|prepare|produce|send|give me|provide|convert|turn this into|turn it into|put this in|make this in|make it in)\b/.test(q)
+              || /\b(can|could|would) you\b.{0,80}\b(make|create|generate|prepare|export|download|put|turn)\b/.test(q)
+              || /\b(i need|i want|i'd like)\b/.test(q)
+              || /\b(this|that|it)\b.{0,45}\b(as|in|into)\b/.test(q)
             );
             if (!asksForFile) return [];
             const result = [];
-            if (/\\b(word|docx|document|word document|word file)\\b/.test(q)) result.push('docx');
-            if (/\\b(pdf|portable document format)\\b/.test(q)) result.push('pdf');
-            if (/\\b(pptx?|powerpoint|slide deck|presentation|slides)\\b/.test(q)) result.push('pptx');
+            if (/\b(word|docx|document|word document|word file)\b/.test(q)) result.push('docx');
+            if (/\b(pdf|portable document format)\b/.test(q)) result.push('pdf');
+            if (/\b(pptx?|powerpoint|slide deck|presentation|slides)\b/.test(q)) result.push('pptx');
             return [...new Set(result)];
           };
           const pptRequest = requestedFormats('I mean can you make this in a ppt');
