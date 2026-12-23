@@ -2,7 +2,8 @@
 
 **Audit date:** 23 December 2026  
 **Repository:** `mviruss55-bit/studymate-ai`  
-**Production Supabase project:** `jjauutcqysriuqgjtdjt`
+**Production Supabase project:** `jjauutcqysriuqgjtdjt`  
+**Latest full CI/deployment:** run `51348749388`, commit `b787fadd7b5baec51425250a804806af654335bb` — passed on 23 December 2026.
 
 This is a living operational checklist. A green build means the code passed the automated checks; it does not, by itself, mean every external provider, account setting or physical device has been verified.
 
@@ -19,7 +20,7 @@ This is a living operational checklist. A green build means the code passed the 
 | Push runtime probes | Public VAPID-key endpoint returned HTTP 200; signed dispatcher returned HTTP 200; malformed/unsafe endpoint was rejected with HTTP 400; a synthetic subscription was stored and unsubscribed successfully, leaving no test row. |
 | Service worker | Handles `push` events and displays a notification, then safely focuses/navigates StudyMate when the notification is tapped. It does not cache private classroom documents. |
 | Documents and coursework | Existing CI checks passed for PowerPoint parse/archive/export, Word/PDF generation, upload/deadline contracts and session-only chat. |
-| Deployment | Cloudflare Worker production deployment passed in the latest fully successful run before the current push changes. Re-run CI for the current `main` commit before release sign-off. |
+| Deployment and WebKit validation | Latest main commit `b787fadd7b5baec51425250a804806af654335bb` passed the full GitHub Actions workflow and Cloudflare deployment. iPhone-sized WebKit checks passed in light and dark mode, with no Home horizontal overflow and successful chat scroll/title/minimise checks. This is browser-engine emulation, not physical iPhone/APNs validation. |
 
 ## Remaining release blockers
 
@@ -65,7 +66,7 @@ Required acceptance test on a real supported iPhone/iPad:
 6. Confirm the notification appears while closed, tapping it opens the correct StudyMate page, and disabling alerts removes the server subscription.
 7. Repeat once in light and once in dark appearance.
 
-Until a real device has successfully subscribed and received a push, the service is configured but no student's device is registered.
+Until a real device has successfully subscribed and received a push, the service is configured but no student's device is registered. The production subscription table currently contains zero registered devices. The deployed push Edge Function is version 3 and its source matches Git; the two Cron jobs are active. The live VAPID endpoint and signed dispatcher tests pass.
 
 ## Release gates
 
