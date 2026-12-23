@@ -63,9 +63,11 @@ try {
     // Course data loads asynchronously; allow first-run onboarding to appear
     // before interacting with the header behind its blocking backdrop.
     const courseSelection = page.locator('.course-selection-backdrop');
-    await courseSelection.waitFor({ state: 'visible', timeout: 8000 }).catch(() => undefined);
+    // Shared-course retrieval can take longer than initial shell rendering.
+    await courseSelection.waitFor({ state: 'visible', timeout: 45_000 }).catch(() => undefined);
     if (await courseSelection.isVisible().catch(() => false)) {
       const courseOptions = page.locator('.course-selection-option input[type="checkbox"]');
+      await page.waitForFunction(() => document.querySelectorAll('.course-selection-option input[type="checkbox"]').length > 0, null, { timeout: 15_000 });
       const optionCount = await courseOptions.count();
       const requiredCount = Math.min(4, optionCount);
       for (let index = 0; index < optionCount; index++) {
@@ -75,6 +77,10 @@ try {
       }
       const saveCourses = page.getByRole('button', { name: /Save my courses/ });
       await saveCourses.waitFor({ state: 'visible', timeout: 5000 });
+      await page.waitForFunction(() => {
+        const save = document.querySelector<HTMLButtonElement>('.course-selection-save');
+        return Boolean(save && !save.disabled);
+      }, null, { timeout: 5000 });
       await saveCourses.click({ force: true });
       await courseSelection.waitFor({ state: 'detached', timeout: 5000 });
       console.log('PASS first-run course selection can be completed before header interaction');
