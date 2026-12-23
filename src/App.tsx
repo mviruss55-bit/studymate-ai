@@ -1100,6 +1100,53 @@ export default function App() {
     }
   }, [interfacePreferences]);
 
+  // Apply Larger text to the live DOM as well as the CSS theme. This deliberately
+  // covers content inserted by page transitions and restores prior inline sizes
+  // when the preference is switched Off.
+  useEffect(() => {
+    if (!interfacePreferences.largerText) return;
+    const originalFontSizes = new Map<HTMLElement, { value: string; priority: string }>();
+    const sizeRules: Array<[string, string]> = [
+      ['.app .content .sub', '17px'],
+      ['.app .content p, .app .content li, .app .content .muted, .app .content .settings-label, .app .content .reminders-detail-copy, .app .content .reminders-detail-date, .app .content .reminders-detail-heading, .app .content .reminders-empty, .app .content .study-room-chapters small, .app .content .study-flashcard > small, .app .content .library-file-meta, .app .content .assignment-modal-description, .app .content .assignment-detail-row', '16px'],
+      ['.app .content small, .app .content label, .app .preferences-menu .preferences-switch-row small', '13px'],
+      ['.app .content input, .app .content select, .app .content textarea, .app .content .settings-input', '17px'],
+    ];
+    const applyTo = (node: Node) => {
+      if (!(node instanceof HTMLElement)) return;
+      for (const [selector, size] of sizeRules) {
+        const targets: HTMLElement[] = [];
+        if (node.matches(selector)) targets.push(node);
+        targets.push(...Array.from(node.querySelectorAll<HTMLElement>(selector)));
+        for (const element of targets) {
+          if (!originalFontSizes.has(element)) {
+            originalFontSizes.set(element, {
+              value: element.style.getPropertyValue('font-size'),
+              priority: element.style.getPropertyPriority('font-size'),
+            });
+          }
+          element.style.setProperty('font-size', size, 'important');
+          element.style.setProperty('overflow-wrap', 'anywhere', 'important');
+          element.style.setProperty('line-height', '1.55', 'important');
+        }
+      }
+    };
+    applyTo(document.body);
+    const observer = new MutationObserver(records => {
+      for (const record of records) record.addedNodes.forEach(applyTo);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      for (const [element, original] of originalFontSizes) {
+        if (original.value) element.style.setProperty('font-size', original.value, original.priority);
+        else element.style.removeProperty('font-size');
+        element.style.removeProperty('overflow-wrap');
+        element.style.removeProperty('line-height');
+      }
+    };
+  }, [interfacePreferences.largerText]);
+
   useEffect(() => {
     if (!preferencesOpen) return;
     const onPointerDown = (event: PointerEvent) => {
