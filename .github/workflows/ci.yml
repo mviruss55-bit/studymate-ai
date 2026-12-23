@@ -75,7 +75,7 @@ jobs:
 
             ['Slide preview shows slide navigation, slide content and speaker notes', app.includes('SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}') && app.includes('pptPreviewSlides[Math.min(pptPreviewIndex') && app.includes('Speaker notes')],
             ['Preview and PPTX export use the same testable slide parser', app.includes("from './pptx-utils'") && pptxUtils.includes('export function parsePowerPointSlides') && app.includes('const slides = parsePowerPointSlides(message.content)')],
-            ['PowerPoint parser ignores preamble, requires explicit Slide headings and merges duplicates', pptxUtils.includes('if (!current) continue;') && pptxUtils.includes('slideByNumber.get(number)') && pptxUtils.includes('isGenericTitle(existing.title)') && pptxUtils.includes('slide\\\\s*') && !pptxUtils.includes('const paragraphs = String(content ||')],
+            ['PowerPoint parser ignores preamble, requires explicit Slide headings and merges duplicates', pptxUtils.includes('if (!current) continue;') && pptxUtils.includes('slideByNumber.get(number)') && pptxUtils.includes('isGenericTitle(existing.title)') && pptxUtils.includes('slide\\s*') && !pptxUtils.includes('const paragraphs = String(content ||')],
             ['PowerPoint file names are based on the first slide heading', app.includes('const firstSlideHeading = extension === \'pptx\'')],
             ['In-app PowerPoint preview has responsive slide and notes styling', styles.includes('.sm-ppt-preview-backdrop') && styles.includes('.sm-ppt-slide-canvas') && styles.includes('.sm-ppt-speaker-notes')],
             ['PowerPoint instructions prohibit filler and repeated headings', edge.includes('Keep a five-minute presentation lean') && edge.includes('Do not add a conversational introduction') && edge.includes('Never repeat a slide number')],
@@ -117,7 +117,7 @@ jobs:
             '- Evaluate results',
             'Speaker notes:',
             'Explain the implementation and evaluation cycle.'
-          ].join('\\n');
+          ].join('\n');
           const slides = parsePowerPointSlides(source);
           if (slides.length !== 2) throw new Error('Numbered list items were parsed as accidental slides.');
           if (!slides[0].body.some(line => line.includes('Analyse training needs')) || !slides[0].body.some(line => line.includes('Design the intervention'))) {
@@ -134,14 +134,14 @@ jobs:
           for (const item of slides) {
             const slide = pptx.addSlide();
             slide.addText(item.title, { x: 0.7, y: 0.45, w: 12, h: 0.8 });
-            slide.addText(item.body.join('\\n'), { x: 0.8, y: 1.5, w: 11.8, h: 4.8, bullet: { indent: 16 } });
-            slide.addNotes(item.notes.join('\\n'));
+            slide.addText(item.body.join('\n'), { x: 0.8, y: 1.5, w: 11.8, h: 4.8, bullet: { indent: 16 } });
+            slide.addNotes(item.notes.join('\n'));
           }
           const output = '/tmp/studymate-validated-deck.pptx';
           await pptx.writeFile({ fileName: output });
           const zip = await JSZip.loadAsync(fs.readFileSync(output));
-          const slideFiles = Object.keys(zip.files).filter(name => /^ppt\\/slides\\/slide\\d+\\.xml$/.test(name));
-          const noteFiles = Object.keys(zip.files).filter(name => /^ppt\\/notesSlides\\/notesSlide\\d+\\.xml$/.test(name));
+          const slideFiles = Object.keys(zip.files).filter(name => /^ppt\/slides\/slide\d+\.xml$/.test(name));
+          const noteFiles = Object.keys(zip.files).filter(name => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(name));
           if (slideFiles.length !== 2 || noteFiles.length !== 2) {
             throw new Error('Generated PPTX archive does not contain the expected two slides and two speaker-note pages.');
           }
