@@ -11243,3 +11243,607 @@ html[data-studymate-theme="dark"] .global-ai-chat-bubble .sm-ai-launcher-core sv
     animation: none !important;
   }
 }
+
+
+/* ==========================================================
+   STUDYMATE MASTER NOTES + AI DARK THEME REPAIR
+   Compact native-style reader chrome, working action states,
+   and a single authoritative dark-chat palette.
+========================================================== */
+
+/* Keep the global AI launcher out of the chapter list; the reader has its own
+   visible "Study with AI" action in the top control row. */
+html.studymate-master-notes-open .global-ai-chat-bubble {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* A compact top rail that stays opaque while the document scrolls beneath it. */
+.master-notes-window.is-expanded {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 6px)
+    max(9px, env(safe-area-inset-right, 9px))
+    calc(env(safe-area-inset-bottom, 0px) + 16px)
+    max(9px, env(safe-area-inset-left, 9px)) !important;
+  background: #F2F6FC !important;
+  color: #21344D !important;
+  scroll-padding-top: 74px;
+}
+.master-notes-window.is-expanded > .master-notes-window-toolbar {
+  position: sticky !important;
+  inset-block-start: 0 !important;
+  z-index: 2147483001 !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: min(100%, 1080px) !important;
+  min-height: 56px !important;
+  margin: 0 auto 9px !important;
+  padding: 6px 9px 6px 13px !important;
+  border: 1px solid rgba(112,151,199,.23) !important;
+  border-radius: 17px !important;
+  background: rgba(249,252,255,.985) !important;
+  box-shadow: 0 6px 20px rgba(26,48,79,.10), inset 0 1px rgba(255,255,255,.98) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(155%) !important;
+  backdrop-filter: blur(20px) saturate(155%) !important;
+}
+.master-notes-toolbar-brand {
+  display: grid !important;
+  min-width: 0 !important;
+  gap: 1px !important;
+}
+.master-notes-window-toolbar .master-notes-toolbar-brand strong {
+  color: #1E3553 !important;
+  font-size: 13px !important;
+  line-height: 1.2 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.015em !important;
+}
+.master-notes-window-toolbar .master-notes-toolbar-brand small {
+  overflow: hidden !important;
+  max-width: min(58vw, 420px) !important;
+  color: #71839C !important;
+  font-size: 10px !important;
+  line-height: 1.2 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.master-notes-window-controls {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.master-notes-window-controls button {
+  display: grid !important;
+  place-items: center !important;
+  box-sizing: border-box !important;
+  width: 35px !important;
+  height: 35px !important;
+  min-width: 35px !important;
+  min-height: 35px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(107,145,191,.20) !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg,#FFFFFF,#EFF5FC) !important;
+  color: #3B6597 !important;
+  box-shadow: 0 2px 7px rgba(42,67,102,.07), inset 0 1px #FFFFFF !important;
+  font-size: 0 !important;
+  cursor: pointer !important;
+  transition: transform 180ms cubic-bezier(.22,1,.36,1), box-shadow 180ms ease !important;
+}
+.master-notes-window-controls button:active {
+  transform: scale(.92) !important;
+}
+.master-notes-window-controls button svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke-width: 2 !important;
+}
+
+/* The first reader row is now a slim breadcrumb + action strip. The actual
+   course title remains on the document cover, so the header is not repeated. */
+.master-notes-window .master-notes-reader-header {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  width: min(100%, 1080px) !important;
+  margin: 0 auto 10px !important;
+  padding: 2px 2px 9px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.master-notes-reader-topline {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  min-height: 32px !important;
+  gap: 10px !important;
+}
+.master-notes-reader-topline .assignment-modal-eyebrow {
+  color: #718DB4 !important;
+  font-size: 9px !important;
+  font-weight: 850 !important;
+  letter-spacing: .12em !important;
+}
+.master-notes-window .master-notes-reader-back {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  min-height: 32px !important;
+  padding: 6px 10px !important;
+  border: 1px solid rgba(113,151,198,.22) !important;
+  border-radius: 11px !important;
+  background: rgba(255,255,255,.82) !important;
+  color: #3D6596 !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  box-shadow: 0 2px 7px rgba(37,60,92,.055) !important;
+}
+.master-notes-window .master-notes-reader-actions {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+.master-notes-window .master-notes-ai-action,
+.master-notes-window .master-notes-revision-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-height: 34px !important;
+  padding: 7px 10px !important;
+  border: 1px solid rgba(104,142,190,.24) !important;
+  border-radius: 11px !important;
+  background: linear-gradient(145deg,#FFFFFF,#EDF4FD) !important;
+  color: #315F98 !important;
+  box-shadow: 0 2px 8px rgba(43,72,112,.06), inset 0 1px #FFFFFF !important;
+  font-size: 10px !important;
+  font-weight: 780 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+.master-notes-window .master-notes-revision-pill {
+  cursor: pointer !important;
+}
+.master-notes-window .master-notes-ai-action.primary {
+  border-color: rgba(77,139,213,.42) !important;
+  background: linear-gradient(145deg,#EAF5FF,#D6E9FF) !important;
+  color: #235C9C !important;
+}
+.master-notes-window .master-notes-ai-action:disabled {
+  opacity: .58 !important;
+  cursor: wait !important;
+  transform: none !important;
+}
+.master-notes-window .master-notes-revision-panel {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  align-items: center !important;
+  gap: 6px 12px !important;
+  box-sizing: border-box !important;
+  width: min(100%, 640px) !important;
+  margin: 0 !important;
+  padding: 12px 42px 12px 13px !important;
+  border: 1px solid rgba(104,145,197,.24) !important;
+  border-radius: 15px !important;
+  background: rgba(255,255,255,.94) !important;
+  color: #263D5D !important;
+  box-shadow: 0 9px 25px rgba(33,58,91,.09) !important;
+}
+.master-notes-revision-panel > div:first-child {
+  display: grid !important;
+  gap: 2px !important;
+}
+.master-notes-revision-label {
+  color: #7790B2 !important;
+  font-size: 8px !important;
+  font-weight: 850 !important;
+  letter-spacing: .11em !important;
+}
+.master-notes-revision-panel strong {
+  color: #24466F !important;
+  font-size: 13px !important;
+}
+.master-notes-revision-panel small {
+  color: #71839B !important;
+  font-size: 10px !important;
+}
+.master-notes-revision-panel p {
+  grid-column: 1 / -1 !important;
+  margin: 0 !important;
+  color: #687C98 !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+.master-notes-revision-panel > button:not(.master-notes-revision-close) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 31px !important;
+  padding: 6px 9px !important;
+  border: 1px solid rgba(91,139,199,.25) !important;
+  border-radius: 9px !important;
+  background: #EAF3FF !important;
+  color: #315F98 !important;
+  font-size: 10px !important;
+  font-weight: 760 !important;
+}
+.master-notes-revision-panel .master-notes-revision-close {
+  position: absolute !important;
+  top: 7px !important;
+  right: 7px !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 27px !important;
+  height: 27px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(105,134,174,.10) !important;
+  color: #6580A4 !important;
+}
+.master-notes-action-status {
+  margin: 0 !important;
+  padding: 7px 10px !important;
+  border: 1px solid rgba(91,139,199,.17) !important;
+  border-radius: 10px !important;
+  background: rgba(226,239,255,.66) !important;
+  color: #496B98 !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+.master-notes-window .master-notes-document {
+  margin-top: 0 !important;
+  scroll-margin-top: 14px !important;
+}
+.master-notes-window .master-notes-cover {
+  scroll-margin-top: 72px !important;
+}
+.master-notes-window .master-notes-contents {
+  scroll-margin-top: 72px !important;
+}
+
+/* The paper is white by design, but controls inside it follow a coherent
+   theme instead of inheriting an unstyled black browser input. */
+.master-notes-window .master-notes-search {
+  box-sizing: border-box !important;
+}
+.master-notes-window .master-notes-search input {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  color: #253A57 !important;
+  background: #F7FAFE !important;
+  border: 1px solid #D5E0ED !important;
+  border-radius: 10px !important;
+  -webkit-text-fill-color: #253A57 !important;
+  color-scheme: light !important;
+}
+.master-notes-window .master-notes-search input::placeholder {
+  color: #8191A8 !important;
+  -webkit-text-fill-color: #8191A8 !important;
+}
+@media (max-width: 700px) {
+  .master-notes-window.is-expanded {
+    padding-top: calc(env(safe-area-inset-top,0px) + 5px) !important;
+    padding-right: max(7px,env(safe-area-inset-right,7px)) !important;
+    padding-left: max(7px,env(safe-area-inset-left,7px)) !important;
+    padding-bottom: calc(env(safe-area-inset-bottom,0px) + 12px) !important;
+  }
+  .master-notes-window.is-expanded > .master-notes-window-toolbar {
+    min-height: 53px !important;
+    margin-bottom: 7px !important;
+    padding: 5px 7px 5px 11px !important;
+    border-radius: 15px !important;
+  }
+  .master-notes-window-toolbar .master-notes-toolbar-brand strong {
+    font-size: 12px !important;
+  }
+  .master-notes-window-toolbar .master-notes-toolbar-brand small {
+    max-width: 53vw !important;
+    font-size: 9px !important;
+  }
+  .master-notes-window-controls { gap: 5px !important; }
+  .master-notes-window-controls button {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+  .master-notes-window .master-notes-reader-header {
+    gap: 7px !important;
+    padding: 0 2px 7px !important;
+    margin-bottom: 7px !important;
+  }
+  .master-notes-reader-topline .assignment-modal-eyebrow { font-size: 8px !important; }
+  .master-notes-window .master-notes-reader-actions { gap: 6px !important; }
+  .master-notes-window .master-notes-ai-action,
+  .master-notes-window .master-notes-revision-pill {
+    min-height: 32px !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    font-size: 9px !important;
+  }
+  .master-notes-window .master-notes-ai-action svg,
+  .master-notes-window .master-notes-revision-pill svg { width: 13px !important; height: 13px !important; }
+  .master-notes-window .master-notes-document {
+    margin-bottom: 18px !important;
+    padding: 18px 12px !important;
+  }
+  .master-notes-window .master-notes-revision-panel {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap: 7px !important;
+    padding: 10px 38px 10px 11px !important;
+  }
+}
+@media (max-width: 380px) {
+  .master-notes-window-toolbar .master-notes-toolbar-brand small { max-width: 45vw !important; }
+  .master-notes-window-controls button { width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important; }
+}
+
+/* Master Notes dark-mode chrome is dark glass; the study document keeps its
+   readable page treatment while its search field follows the page palette. */
+html[data-studymate-theme="dark"] .master-notes-window.is-expanded {
+  background: #080B11 !important;
+  color: #ECF3FC !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window.is-expanded > .master-notes-window-toolbar {
+  background: rgba(16,24,37,.985) !important;
+  border-color: rgba(169,198,235,.18) !important;
+  box-shadow: 0 7px 22px rgba(0,0,0,.36), inset 0 1px rgba(255,255,255,.08) !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window-toolbar .master-notes-toolbar-brand strong {
+  color: #F0F5FC !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window-toolbar .master-notes-toolbar-brand small {
+  color: #9BAEC7 !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window-controls button {
+  background: linear-gradient(145deg,#24344A,#172437) !important;
+  border-color: rgba(177,204,238,.18) !important;
+  color: #DCEBFF !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.10),0 3px 9px rgba(0,0,0,.24) !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-reader-back {
+  background: rgba(27,42,62,.9) !important;
+  border-color: rgba(152,187,229,.18) !important;
+  color: #D5E7FF !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-revision-pill,
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-ai-action {
+  background: linear-gradient(145deg,#1B2A3F,#172337) !important;
+  color: #D9EAFF !important;
+  border-color: rgba(158,193,237,.19) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.08),0 3px 9px rgba(0,0,0,.16) !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-ai-action.primary {
+  background: linear-gradient(145deg,#315F9B,#244A7B) !important;
+  color: #F2F7FF !important;
+  border-color: rgba(163,206,255,.32) !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-revision-panel {
+  background: #152236 !important;
+  border-color: rgba(159,193,235,.20) !important;
+  color: #EBF3FE !important;
+}
+html[data-studymate-theme="dark"] .master-notes-revision-panel strong { color: #F1F6FF !important; }
+html[data-studymate-theme="dark"] .master-notes-revision-panel p,
+html[data-studymate-theme="dark"] .master-notes-revision-panel small { color: #AFC1D8 !important; }
+html[data-studymate-theme="dark"] .master-notes-revision-panel > button:not(.master-notes-revision-close) {
+  background: #294A72 !important;
+  color: #EAF4FF !important;
+  border-color: rgba(164,202,244,.20) !important;
+}
+html[data-studymate-theme="dark"] .master-notes-action-status {
+  background: rgba(35,59,88,.74) !important;
+  border-color: rgba(140,183,235,.20) !important;
+  color: #C9DDF6 !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-search input {
+  color: #ECF3FC !important;
+  -webkit-text-fill-color: #ECF3FC !important;
+  background: #111D2C !important;
+  border-color: rgba(165,195,232,.20) !important;
+  color-scheme: dark !important;
+}
+html[data-studymate-theme="dark"] .master-notes-window .master-notes-search input::placeholder {
+  color: #98ABC4 !important;
+  -webkit-text-fill-color: #98ABC4 !important;
+}
+
+/* One blue-accented Liquid Glass navigation dock, with a clearly lit active
+   destination and enough separation from the content beneath it. */
+.mobile-nav.liquid-nav {
+  border-color: rgba(157,195,239,.28) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(210,231,255,.20),transparent 62%),
+    linear-gradient(145deg,rgba(40,55,78,.72),rgba(16,25,40,.82)) !important;
+  box-shadow:
+    0 20px 52px rgba(0,0,0,.32),
+    inset 0 1.5px rgba(255,255,255,.24),
+    inset 0 -1px rgba(0,0,0,.22) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+}
+.mobile-nav.liquid-nav .lg-dock-tab {
+  min-height: 58px !important;
+  border-radius: 22px !important;
+  transition: color 180ms ease, transform 180ms cubic-bezier(.22,1,.36,1) !important;
+}
+.mobile-nav.liquid-nav .lg-dock-tab .lg-dock-indicator {
+  border-color: rgba(184,219,255,.38) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.40),transparent 70%),
+    linear-gradient(145deg,rgba(91,145,213,.38),rgba(45,83,137,.30)) !important;
+  box-shadow:
+    0 0 18px rgba(88,158,245,.16),
+    inset 0 1px rgba(255,255,255,.30),
+    inset 0 -1px rgba(8,24,48,.18) !important;
+}
+.mobile-nav.liquid-nav .lg-dock-tab[aria-selected="true"] {
+  color: #C6E1FF !important;
+}
+.mobile-nav.liquid-nav .lg-dock-tab[aria-selected="true"] svg {
+  filter: drop-shadow(0 0 6px rgba(104,174,255,.36));
+}
+.mobile-nav.liquid-nav .lg-dock-label {
+  font-weight: 720 !important;
+  letter-spacing: .01em !important;
+}
+html[data-studymate-theme="light"] .mobile-nav.liquid-nav {
+  border-color: rgba(113,153,204,.25) !important;
+  background: linear-gradient(145deg,rgba(249,252,255,.88),rgba(224,236,251,.84)) !important;
+}
+html[data-studymate-theme="light"] .mobile-nav.liquid-nav .lg-dock-tab .lg-dock-indicator {
+  border-color: rgba(108,161,222,.34) !important;
+  background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(202,226,252,.84)) !important;
+}
+
+/* AUTHORITATIVE AI CHAT DARK THEME — all portal surfaces use the same tokens. */
+html[data-studymate-theme="dark"] {
+  --sm-ai-chat-canvas: #0A0F17;
+  --sm-ai-chat-header: #111B29;
+  --sm-ai-chat-panel: #1A2636;
+  --sm-ai-chat-panel-raised: #202F43;
+  --sm-ai-chat-border: rgba(185,207,237,.13);
+  --sm-ai-chat-text: #F0F5FC;
+  --sm-ai-chat-muted: #A6B6CC;
+  --sm-ai-chat-input: #172437;
+  --sm-ai-chat-blue: #356FD0;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet {
+  color: var(--sm-ai-chat-text) !important;
+  background: var(--sm-ai-chat-canvas) !important;
+  border-color: var(--sm-ai-chat-border) !important;
+  box-shadow: none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  color: var(--sm-ai-chat-text) !important;
+  background: linear-gradient(180deg,#142033,#101925) !important;
+  border-bottom: 1px solid var(--sm-ai-chat-border) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.055) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
+  color: var(--sm-ai-chat-text) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-memory {
+  color: #A8BEDA !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages {
+  color: var(--sm-ai-chat-text) !important;
+  background: var(--sm-ai-chat-canvas) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-message.assistant,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-msg--ai {
+  color: #EDF3FC !important;
+  background: linear-gradient(145deg,#1C293A,#182435) !important;
+  border: 1px solid var(--sm-ai-chat-border) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.12) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-message.user,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-msg--user {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#397DE0,#285DB8) !important;
+  border: 1px solid rgba(179,213,255,.23) !important;
+  box-shadow: 0 5px 16px rgba(17,49,99,.22) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-message p,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .chat-markdown {
+  color: inherit !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message-brand {
+  color: #AFC4E0 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  background: linear-gradient(180deg,#111B29,#0D1520) !important;
+  border-top: 1px solid var(--sm-ai-chat-border) !important;
+  box-shadow: 0 -8px 24px rgba(0,0,0,.16) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea {
+  color: var(--sm-ai-chat-text) !important;
+  -webkit-text-fill-color: var(--sm-ai-chat-text) !important;
+  background: var(--sm-ai-chat-input) !important;
+  border: 1px solid rgba(177,202,235,.17) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.035) !important;
+  color-scheme: dark !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea::placeholder {
+  color: #91A4BE !important;
+  -webkit-text-fill-color: #91A4BE !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-attach-btn,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-mic-btn {
+  color: #DDEBFC !important;
+  background: #1C2A3D !important;
+  border: 1px solid rgba(181,207,240,.17) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.06) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-send-btn {
+  color: #FFFFFF !important;
+  background: linear-gradient(145deg,#4388E4,#2C63BB) !important;
+  border: 1px solid rgba(198,223,255,.22) !important;
+  box-shadow: 0 5px 13px rgba(16,52,105,.30) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-suggestions button {
+  color: #DCEBFF !important;
+  background: #19283B !important;
+  border-color: var(--sm-ai-chat-border) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-thinking-indicator {
+  color: #E4EFFC !important;
+  background: linear-gradient(145deg,#1F2D40,#182538) !important;
+  border-color: var(--sm-ai-chat-border) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-thinking-dots i {
+  background: #B9D6F7 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .chat-markdown pre,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .chat-markdown code {
+  color: #E7F0FC !important;
+  background: #101A29 !important;
+  border-color: var(--sm-ai-chat-border) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .chat-markdown blockquote {
+  color: #D5E3F5 !important;
+  background: #152338 !important;
+  border-left-color: #78AEF5 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-error {
+  color: #FF9BA5 !important;
+}
+
+/* All controls retain tactile feedback without reducing tap-target size. */
+@media (prefers-reduced-motion: reduce) {
+  .master-notes-window-controls button,
+  .master-notes-reader-back,
+  .master-notes-window .master-notes-ai-action,
+  .master-notes-revision-panel button,
+  .mobile-nav.liquid-nav,
+  .mobile-nav.liquid-nav .lg-dock-tab {
+    transition: none !important;
+    animation: none !important;
+  }
+}

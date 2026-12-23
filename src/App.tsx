@@ -9,7 +9,7 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X, Eye
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X, Eye, Minus, Maximize2, Minimize2
 } from 'lucide-react';
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
@@ -1410,6 +1410,43 @@ export default function App() {
   const [masterSlideIndex, setMasterSlideIndex] = useState(0);
   const [masterNotesSearch, setMasterNotesSearch] = useState('');
   const deferredMasterNotesSearch = useDeferredValue(masterNotesSearch);
+  const [masterNotesRevisionInfoOpen, setMasterNotesRevisionInfoOpen] = useState(false);
+  const [masterNotesRevisionRefreshing, setMasterNotesRevisionRefreshing] = useState(false);
+  const [masterNotesPdfStatus, setMasterNotesPdfStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [masterNotesActionMessage, setMasterNotesActionMessage] = useState('');
+  const masterNotesPdfModuleRef = useRef<typeof import('jspdf') | null>(null);
+
+  // Preload jsPDF while the notes reader is opening. Waiting for a dynamic
+  // import after an iPhone tap can lose Safari's transient download permission.
+  useEffect(() => {
+    const readerOpen = page === 'Course Workspace' && courseSection === 'notes' && !masterNotesMinimized;
+    document.documentElement.classList.toggle('studymate-master-notes-open', readerOpen);
+    return () => document.documentElement.classList.remove('studymate-master-notes-open');
+  }, [page, courseSection, masterNotesMinimized]);
+
+  useEffect(() => {
+    const sections = masterNotes?.body?.sections;
+    if (!Array.isArray(sections) || sections.length === 0) {
+      masterNotesPdfModuleRef.current = null;
+      setMasterNotesPdfStatus('idle');
+      return;
+    }
+    let active = true;
+    setMasterNotesPdfStatus('loading');
+    import('jspdf')
+      .then(module => {
+        if (!active) return;
+        masterNotesPdfModuleRef.current = module;
+        setMasterNotesPdfStatus('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        masterNotesPdfModuleRef.current = null;
+        setMasterNotesPdfStatus('error');
+        setMasterNotesActionMessage('PDF tools could not be loaded. Close and reopen Master Notes, then try again.');
+      });
+    return () => { active = false; };
+  }, [masterNotes?.id, masterNotes?.revision, masterNotes?.body?.sections?.length]);
   const [allAssignments, setAllAssignments] = useState<any[]>([]);
   const visibleAssignments = useMemo(() => allAssignments.filter(item => visibleCourseIds.has(item.course_id)), [allAssignments, visibleCourseIds]);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
@@ -3819,14 +3856,53 @@ export default function App() {
     }
   }
 
+  async function refreshMasterNotesRevision() {
+    if (!supabase || !selectedCourse?.id) {
+      setMasterNotesActionMessage('Select a course before refreshing its saved Master Notes.');
+      return;
+    }
+    setMasterNotesRevisionRefreshing(true);
+    setMasterNotesActionMessage('');
+    try {
+      const { data, error } = await supabase
+        .from('master_notes')
+        .select('id, course_id, title, body, revision, updated_at')
+        .eq('course_id', selectedCourse.id)
+        .maybeSingle();
+      if (error) throw error;
+      setMasterNotes(data ?? null);
+      setMasterNotesActionMessage(data ? 'Latest saved Master Notes revision loaded.' : 'No saved Master Notes record was found for this course.');
+    } catch (error) {
+      setMasterNotesActionMessage(error instanceof Error ? error.message : 'Could not refresh the saved Master Notes revision.');
+    } finally {
+      setMasterNotesRevisionRefreshing(false);
+    }
+  }
+
   async function downloadMasterNotesPdf() {
     const sections = Array.isArray(masterNotes?.body?.sections) ? masterNotes.body.sections : [];
     if (!sections.length) {
-      setAiChatError('There are no Master Notes chapters to export yet.');
+      setMasterNotesActionMessage('There are no Master Notes chapters to export yet.');
       return;
     }
+    const pdfModule = masterNotesPdfModuleRef.current;
+    if (!pdfModule) {
+      setMasterNotesPdfStatus('loading');
+      setMasterNotesActionMessage('Preparing the PDF exporter. Please try again in a moment.');
+      try {
+        const module = await import('jspdf');
+        masterNotesPdfModuleRef.current = module;
+        setMasterNotesPdfStatus('ready');
+      } catch {
+        setMasterNotesPdfStatus('error');
+        setMasterNotesActionMessage('PDF tools could not be loaded. Please reopen Master Notes and try again.');
+        return;
+      }
+    }
     try {
-      const { jsPDF } = await import('jspdf');
+      // Use the already-loaded module so the PDF is built inside the user's
+      // tap gesture instead of waiting for a network chunk on iOS Safari.
+      const jsPDF = masterNotesPdfModuleRef.current!.jsPDF;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const left = 18;
       const right = 18;
@@ -3946,9 +4022,49 @@ export default function App() {
       }
 
       const fileBase = safe((selectedCourse?.course_code || selectedCourse?.title || 'Master-Notes').replace(/[^a-z0-9-]/gi, '-')).replace(/\s+/g, '-').toLowerCase();
-      pdf.save((fileBase || 'studymate-master-notes') + '-master-notes.pdf');
+      const fileName = (fileBase || 'studymate-master-notes') + '-master-notes.pdf';
+      const pdfBlob = pdf.output('blob') as Blob;
+      const shareNavigator = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+        share?: (data: ShareData) => Promise<void>;
+      };
+      const pdfFile = typeof File !== 'undefined'
+        ? new File([pdfBlob], fileName, { type: 'application/pdf' })
+        : null;
+      const shareData: ShareData = pdfFile
+        ? { title: safe(selectedCourse?.title || 'StudyMate Master Notes'), files: [pdfFile] }
+        : { title: safe(selectedCourse?.title || 'StudyMate Master Notes') };
+
+      // iOS: use the native share sheet so students can choose "Save to Files".
+      // Calling share synchronously after PDF generation preserves user activation.
+      if (pdfFile && shareNavigator.share && shareNavigator.canShare?.(shareData)) {
+        try {
+          await shareNavigator.share(shareData);
+          setMasterNotesActionMessage('PDF ready. Choose “Save to Files” in the iPhone share sheet to keep a copy.');
+          return;
+        } catch (shareError) {
+          if (shareError instanceof DOMException && shareError.name === 'AbortError') return;
+          // Continue to the regular browser download if the share sheet is unavailable.
+        }
+      }
+
+      // Browser fallback: create a real PDF Blob download rather than relying
+      // on jsPDF's delayed hidden-link save, which Safari may silently ignore.
+      const objectUrl = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = fileName;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.style.position = 'fixed';
+      link.style.left = '-9999px';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      setMasterNotesActionMessage('Your PDF has been prepared. On iPhone, use Share → Save to Files if Safari opens the document instead of downloading it.');
     } catch (error) {
-      setAiChatError(error instanceof Error ? error.message : 'Master Notes PDF could not be created. Please try again.');
+      setMasterNotesActionMessage(error instanceof Error ? error.message : 'Master Notes PDF could not be created. Please try again.');
     }
   }
 
@@ -4903,28 +5019,64 @@ export default function App() {
                     <button type="button" className="master-notes-restore" onClick={() => setMasterNotesMinimized(false)}><NotebookPen size={18} /> Continue Master Notes <span>{selectedCourse?.course_code || selectedCourse?.title}</span></button>
                   ) : createPortal(<div className={`master-notes-view master-notes-window${masterNotesExpanded ? ' is-expanded' : ''}`}>
                     <div className="master-notes-window-toolbar">
-                      <div><strong>Master Notes</strong><small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small></div>
-                      <div className="master-notes-window-controls">
-                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><span>—</span></button>
-                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? '↙' : '⛶'}</button>
-                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close">×</button>
+                      <div className="master-notes-toolbar-brand">
+                        <strong>Master Notes</strong>
+                        <small>{selectedCourse?.course_code || selectedCourse?.title || 'Course study document'}</small>
+                      </div>
+                      <div className="master-notes-window-controls" aria-label="Master Notes window controls">
+                        <button type="button" onClick={() => setMasterNotesMinimized(true)} aria-label="Minimize Master Notes" title="Minimize"><Minus size={16} /></button>
+                        <button type="button" onClick={() => setMasterNotesExpanded(value => !value)} aria-label={masterNotesExpanded ? 'Exit full screen' : 'Full screen'} aria-pressed={masterNotesExpanded} title={masterNotesExpanded ? 'Exit full screen' : 'Full screen'}>{masterNotesExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}</button>
+                        <button type="button" onClick={() => { setMasterNotesMinimized(false); setCourseSection('overview'); }} aria-label="Close Master Notes" title="Close"><X size={16} /></button>
                       </div>
                     </div>
                     <div className="master-notes-reader-header">
-                      <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections">← All course sections</button>
-                      <span className="assignment-modal-eyebrow">Your course study document</span>
-                      <h2>{masterNotes?.title || 'Master Notes'}</h2>
-                      <p>A single, structured set of study notes combining your lecturer materials into chapters, key ideas and terminology.</p>
+                      <div className="master-notes-reader-topline">
+                        <button type="button" className="master-notes-reader-back" onClick={() => setCourseSection('overview')} aria-label="Back to course sections"><ChevronLeft size={15} /> Sections</button>
+                        <span className="assignment-modal-eyebrow">COURSE COMPANION</span>
+                      </div>
                       <div className="master-notes-reader-actions">
-                        {masterNotes && <span className="pill master-notes-revision-pill">Revision {masterNotes.revision}</span>}
-                        <button type="button" className="master-notes-ai-action" onClick={() => void downloadMasterNotesPdf()} disabled={!masterNotes?.body?.sections?.length} title="Download all Master Notes chapters as a PDF">
-                          <Download size={15} /> Download PDF
+                        {masterNotes && (
+                          <button
+                            type="button"
+                            className="pill master-notes-revision-pill"
+                            aria-expanded={masterNotesRevisionInfoOpen}
+                            aria-controls="master-notes-revision-info"
+                            onClick={() => setMasterNotesRevisionInfoOpen(open => !open)}
+                            title="View the current saved revision"
+                          >
+                            Revision {masterNotes.revision || 1} <ChevronRight size={12} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="master-notes-ai-action pdf-action"
+                          onClick={() => void downloadMasterNotesPdf()}
+                          disabled={!masterNotes?.body?.sections?.length || masterNotesPdfStatus === 'loading' || masterNotesPdfStatus === 'idle'}
+                          aria-busy={masterNotesPdfStatus === 'loading'}
+                          title="Prepare and save all Master Notes chapters as a PDF"
+                        >
+                          {masterNotesPdfStatus === 'loading' ? <RefreshCw size={15} className="spin" /> : <Download size={15} />}
+                          {masterNotesPdfStatus === 'loading' ? 'Preparing PDF…' : masterNotesPdfStatus === 'error' ? 'Retry PDF' : 'Download PDF'}
                         </button>
                         <button type="button" className="master-notes-ai-action primary" onClick={() => askAiAboutMasterNotes()} title="Open StudyMate AI with this course's Master Notes context">
                           <MessageCircle size={15} /> Study with AI
                         </button>
                       </div>
-
+                      {masterNotesRevisionInfoOpen && masterNotes && (
+                        <div className="master-notes-revision-panel" id="master-notes-revision-info" role="region" aria-label="Master Notes revision details">
+                          <div>
+                            <span className="master-notes-revision-label">CURRENT SAVED VERSION</span>
+                            <strong>Revision {masterNotes.revision || 1}</strong>
+                            <small>{masterNotes.updated_at ? 'Last saved ' + new Date(masterNotes.updated_at).toLocaleString() : 'Saved version number for this course'}</small>
+                          </div>
+                          <p>This counter identifies the latest saved Master Notes. Older revision snapshots are not stored here.</p>
+                          <button type="button" onClick={() => { setMasterNotesRevisionInfoOpen(false); void refreshMasterNotesRevision(); }} disabled={masterNotesRevisionRefreshing}>
+                            <RefreshCw size={13} className={masterNotesRevisionRefreshing ? 'spin' : ''} /> {masterNotesRevisionRefreshing ? 'Refreshing…' : 'Refresh saved notes'}
+                          </button>
+                          <button type="button" className="master-notes-revision-close" onClick={() => setMasterNotesRevisionInfoOpen(false)} aria-label="Close revision details"><X size={14} /></button>
+                        </div>
+                      )}
+                      {masterNotesActionMessage && <p className="master-notes-action-status" role="status">{masterNotesActionMessage}</p>}
                     </div>
                     {Array.isArray(masterNotes?.body?.sections) && masterNotes.body.sections.length > 0 ? (
                       <article className="master-notes-document">
