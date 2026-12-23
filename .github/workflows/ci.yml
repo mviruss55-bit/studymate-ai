@@ -125,6 +125,7 @@ jobs:
           const pptxUtils = fs.readFileSync('src/pptx-utils.ts', 'utf8');
           const styles = fs.readFileSync('src/styles.css', 'utf8');
           const preferences = fs.readFileSync('src/ios27-preferences.css', 'utf8');
+          const chrome = fs.readFileSync('src/ios27-chrome-reminders.css', 'utf8');
           const academicStyles = fs.readFileSync('src/AcademicTools.css', 'utf8');
           const edge = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const chatSendHandler = app.slice(app.indexOf('async function sendAiChatMessage()'), app.indexOf('async function refreshMasterNotesRevision()'));
