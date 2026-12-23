@@ -1547,7 +1547,18 @@ export default function App() {
   const [aiChatContextCourseId, setAiChatContextCourseId] = useState<string | null>(null);
   const [aiChatStudyContext, setAiChatStudyContext] = useState<{ title: string; content: string; mode?: 'master_notes'; sourceMaterialIds?: string[] } | null>(null);
   const [aiBubblePosition, setAiBubblePosition] = useState<{ x: number; y: number } | null>(() => {
-    try { const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null'); return saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) ? saved : null; } catch { return null; }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem('studymate-ai-bubble-position-v1') || 'null');
+      if (!saved || !Number.isFinite(saved.x) || !Number.isFinite(saved.y)) return null;
+      const mobile = window.matchMedia('(max-width: 700px)').matches;
+      const safeBottom = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 34 : 0;
+      const bubbleSize = mobile ? 54 : 62;
+      const bottomReserve = mobile ? 91 + safeBottom : 18;
+      return {
+        x: Math.max(8, Math.min(window.innerWidth - bubbleSize - 8, saved.x)),
+        y: Math.max(8, window.innerHeight - bubbleSize - bottomReserve)
+      };
+    } catch { return null; }
   });
   const aiBubbleDrag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; currentX: number; currentY: number; moved: boolean } | null>(null);
   const aiChatBubbleRef = useRef<HTMLButtonElement | null>(null);
@@ -1723,9 +1734,12 @@ export default function App() {
       if (!aiBubblePosition) return;
       const width = aiChatBubbleRef.current?.offsetWidth || 50;
       const height = aiChatBubbleRef.current?.offsetHeight || 50;
+      const mobile = window.matchMedia('(max-width: 700px)').matches;
+      const safeBottom = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 34 : 0;
+      const bottomReserve = mobile ? 91 + safeBottom : 18;
       setAiBubblePosition(current => current ? ({
         x: Math.max(8, Math.min(window.innerWidth - width - 8, current.x)),
-        y: Math.max(8, Math.min(window.innerHeight - height - 8, current.y))
+        y: Math.max(8, window.innerHeight - height - bottomReserve)
       }) : null);
     };
     window.addEventListener('resize', clampBubble);
@@ -1772,7 +1786,10 @@ export default function App() {
         const targetX = drag.currentX + bubbleWidth / 2 < window.innerWidth / 2
           ? edgeInset
           : Math.max(edgeInset, window.innerWidth - bubbleWidth - edgeInset);
-        const targetY = Math.max(edgeInset, Math.min(window.innerHeight - bubbleHeight - edgeInset, drag.currentY));
+        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+        const safeBottom = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 34 : 0;
+        const bottomReserve = window.matchMedia('(max-width: 700px)').matches ? 91 + safeBottom : edgeInset;
+        const targetY = Math.max(edgeInset, viewportHeight - bubbleHeight - bottomReserve);
 
         // Persist the resting position, then spring from the exact release point
         // to the nearest edge. The drag itself stays direct and latency-free.
