@@ -588,7 +588,7 @@ export default function AcademicTools({
       <button className="at-primary-wide" type="button" onClick={savePlanner} disabled={saving}>Save study plan progress</button>
     </div>}
 
-    {activeTab === 'writing' && <div className="at-panel">
+    {activeTab === 'writing' && selectedCourse && <div className="at-panel">
       <div className="at-panel-heading"><div><h3>Academic Writing Studio</h3><p>Check structure, academic clarity, APA 7 and alignment with the supplied brief or rubric.</p></div><span className="at-count">{wordCount(writingDraft)} words</span></div>
       <div className="at-writing-meta">
         <label>Writing type <select value={writingType} onChange={event => setWritingType(event.target.value)}>{['written report','essay','research proposal','literature review','reflective report','presentation script'].map(value => <option key={value}>{value}</option>)}</select></label>
