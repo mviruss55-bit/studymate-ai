@@ -67,6 +67,11 @@ jobs:
             ['Memory saves are serialized to avoid older writes overwriting newer turns', app.includes('aiChatMemorySaveQueueRef.current')],
             ['AI bubble and chat are layered above expanded Master Notes', styles.includes('.global-ai-chat-bubble { z-index:2147483646 !important; }') && styles.includes('.floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index:2147483647 !important; }')],
             ['PowerPoint preview button opens an in-app slide dialog', app.includes('sm-chat-preview-trigger') && app.includes('setPptPreviewMessage(message)') && app.includes('aria-label="PowerPoint slide preview"')],
+            ['Word and PDF have their own in-app preview actions', app.includes("format === 'docx' || format === 'pdf'") && app.includes('setDocumentPreviewMessage(message)') && app.includes('Preview Word') && app.includes('Preview PDF')],
+            ['Word and PDF preview modals offer download without opening another app', app.includes('aria-label={documentPreviewFormat === \'docx\' ? \'Word document preview\' : \'PDF document preview\'}') && app.includes('Download {documentPreviewFormat === \'docx\' ? \'Word\' : \'PDF\'}')],
+            ['Document preview scrolls inside StudyMate on mobile', app.includes('.sm-doc-preview-content') && app.includes("closest('.sm-doc-preview-content')") && styles.includes('.sm-doc-preview-page')],
+            ['Document preview explains that final page breaks may vary', app.includes('final page breaks may vary')],
+
             ['Slide preview shows slide navigation, slide content and speaker notes', app.includes('SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}') && app.includes('pptPreviewSlides[Math.min(pptPreviewIndex') && app.includes('Speaker notes')],
             ['Preview and PPTX export use the same slide parser', app.includes('function parsePowerPointSlides(content: string)') && app.includes('const slides = parsePowerPointSlides(message.content)')],
             ['PowerPoint parser discards conversational preamble and merges duplicate slide numbers', app.includes('if (!current) continue;') && app.includes('slideByNumber.get(number)') && app.includes('isGenericTitle(existing.title)')],
