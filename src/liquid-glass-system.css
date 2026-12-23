@@ -1497,3 +1497,344 @@ html[data-studymate-theme="dark"] .app.dark .reminder-notification-enabled {
     grid-column: 1 / -1 !important;
   }
 }
+
+
+/* ============================================================
+   iPHONE SCREENSHOT REPAIR — assignment cards, coursework list,
+   Academic Tools heading and deadline notification status.
+   Keep these rules here as the last application-wide layer.
+============================================================ */
+
+/* Assignments: a single readable column on phones. Do not squeeze
+   a title, course name and deadline into half of a 375px screen. */
+@media (max-width: 700px) {
+  .app .assignment-category-group {
+    min-width: 0 !important;
+  }
+  .app .assignment-category-group > .gridcards,
+  .app .assignment-category-group .gridcards {
+    display: grid !important;
+    grid-template-columns: minmax(0,1fr) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 11px !important;
+  }
+  .app .assignment-category-group .assignment-card,
+  .app .assignment-category-group .course-assignment-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .app .assignment-card-toggle {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0,1fr) 28px !important;
+    align-items: center !important;
+    gap: 11px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 112px !important;
+    padding: 15px !important;
+    box-sizing: border-box !important;
+  }
+  .app .assignment-card-toggle .tileicon {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 38px !important;
+    height: 38px !important;
+  }
+  .app .assignment-card-main {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    gap: 5px !important;
+  }
+  .app .assignment-card-main strong,
+  .app .assignment-card-main small,
+  .app .assignment-deadline-state {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto;
+    line-height: 1.4 !important;
+  }
+  .app .assignment-card-main strong {
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+  }
+  .app .assignment-card-main small { font-size: 11px !important; }
+  .app .assignment-deadline-state {
+    grid-column: 1 / -1 !important;
+    width: fit-content !important;
+    font-size: 11px !important;
+  }
+  .app .assignment-expand-icon {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    justify-self: end !important;
+  }
+  .app .course-assignment-card {
+    padding: 16px !important;
+    min-height: 0 !important;
+    gap: 9px !important;
+  }
+  .app .course-assignment-card-heading h3 {
+    min-width: 0 !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+  }
+}
+
+/* Coursework rows: separate the deadline badge from the title on small screens. */
+.app .assignment-help-current,
+.app .assignment-help-current-heading,
+.app .assignment-help-item,
+.app .assignment-help-item-copy {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+.app .assignment-help-current {
+  overflow: hidden !important;
+}
+.app .assignment-help-current-heading {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+.app .assignment-help-current-heading > div {
+  flex: 1 1 160px !important;
+  min-width: 0 !important;
+}
+.app .assignment-help-current-heading button {
+  flex: 0 0 auto !important;
+}
+.app .assignment-help-item {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 58px !important;
+  padding: 12px 0 !important;
+  overflow: hidden !important;
+}
+.app .assignment-help-item-copy {
+  display: grid !important;
+  gap: 5px !important;
+  overflow: hidden !important;
+}
+.app .assignment-help-item-copy strong {
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.app .assignment-help-item-copy small {
+  display: block !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  line-height: 1.4 !important;
+}
+.app .assignment-help-item-status {
+  justify-self: end !important;
+  max-width: 110px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+}
+@media (max-width: 420px) {
+  .app .assignment-help-item {
+    grid-template-columns: minmax(0,1fr) !important;
+    gap: 7px !important;
+    align-items: start !important;
+  }
+  .app .assignment-help-item-status {
+    justify-self: start !important;
+    max-width: 100% !important;
+  }
+  .app .assignment-help-current-heading button {
+    min-height: 32px !important;
+  }
+}
+
+/* Academic Tools: reserve a clear vertical region for the title, subtitle,
+   course label and selector. Never let the subtitle run under the selector. */
+.app .academic-tools .at-header {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) 42px !important;
+  align-items: start !important;
+  gap: 12px !important;
+  margin: 0 0 17px !important;
+  min-width: 0 !important;
+}
+.app .academic-tools .at-header-copy {
+  display: grid !important;
+  align-content: start !important;
+  gap: 7px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.app .academic-tools .at-eyebrow {
+  display: block !important;
+  margin: 0 !important;
+  line-height: 1.3 !important;
+}
+.app .academic-tools .at-header h2 {
+  display: block !important;
+  margin: 0 !important;
+  max-width: 100% !important;
+  font-size: clamp(20px,5.3vw,25px) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -.035em !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.app .academic-tools .at-header p {
+  display: block !important;
+  margin: 0 !important;
+  max-width: 58ch !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+.app .academic-tools .at-header-mark {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  border-radius: 14px !important;
+  align-self: start !important;
+}
+.app .academic-tools .at-course-picker {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 7px !important;
+  margin: 0 0 14px !important;
+  min-width: 0 !important;
+  line-height: 1.35 !important;
+  font-size: 11px !important;
+}
+.app .academic-tools .at-course-picker select {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+  line-height: 1.3 !important;
+}
+
+/* Deadline reminder: heading copy is compact, the permission indicator is
+   a small status chip, and the counters remain visually separate. */
+.app .home-deadline-reminders .reminders-panel-toggle {
+  display: grid !important;
+  grid-template-columns: 42px minmax(0,1fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.app .home-deadline-reminders .reminders-panel-icon {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 14px !important;
+}
+.app .home-deadline-reminders .reminders-panel-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.app .home-deadline-reminders .reminders-panel-heading strong {
+  display: block !important;
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+}
+.app .home-deadline-reminders .reminders-panel-heading > small {
+  display: block !important;
+  max-width: 58ch !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+}
+.app .home-deadline-reminders .reminder-notification-enabled {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  margin: 1px 0 0 !important;
+  padding: 5px 9px !important;
+  border: 1px solid rgba(45,139,105,.18) !important;
+  border-radius: 999px !important;
+  color: #247A5A !important;
+  background: rgba(45,157,111,.085) !important;
+  font-size: 10px !important;
+  font-weight: 720 !important;
+  line-height: 1.2 !important;
+}
+.app .home-deadline-reminders .reminder-notification-enable {
+  width: max-content !important;
+  max-width: 100% !important;
+  min-height: 32px !important;
+  margin: 1px 0 0 !important;
+  padding: 6px 10px !important;
+  font-size: 10px !important;
+}
+.app .home-deadline-reminders .reminders-category-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 9px !important;
+  margin-top: 14px !important;
+}
+.app .home-deadline-reminders .reminders-category-button {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  box-sizing: border-box !important;
+}
+@media (max-width: 420px) {
+  .app .home-deadline-reminders { padding: 15px !important; }
+  .app .home-deadline-reminders .reminders-panel-toggle {
+    grid-template-columns: 38px minmax(0,1fr) !important;
+    gap: 10px !important;
+  }
+  .app .home-deadline-reminders .reminders-panel-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+  }
+  .app .home-deadline-reminders .reminders-category-actions {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+  .app .home-deadline-reminders .reminders-category-button {
+    font-size: 11px !important;
+    padding: 8px 9px !important;
+  }
+}
+@media (max-width: 340px) {
+  .app .home-deadline-reminders .reminders-category-actions {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+}
+
+/* Avoid text-column collapse in any card when a nested grid gets narrow. */
+.app .assignment-category-group .gridcards > *,
+.app .assignment-help-current > * {
+  min-width: 0 !important;
+}
