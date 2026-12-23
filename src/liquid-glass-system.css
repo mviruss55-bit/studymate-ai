@@ -1060,8 +1060,9 @@ html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet > .floating-a
   background: rgba(250,252,255,.94) !important;
   border-bottom: 1px solid rgba(76,103,139,.14) !important;
   box-shadow: 0 4px 16px rgba(30,53,84,.045) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
-  backdrop-filter: blur(20px) saturate(175%) !important;
+  /* The chat transcript is a solid reading canvas; do not stack a blur over it. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html[data-studymate-theme="light"] .floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages {
   color: #182337 !important;
