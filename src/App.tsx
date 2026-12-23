@@ -54,6 +54,40 @@ type AiChatSlide = {
   notes: string[];
 };
 
+type AiPptTheme = {
+  id: string;
+  name: string;
+  description: string;
+  background: string;
+  surface: string;
+  title: string;
+  text: string;
+  accent: string;
+  accent2: string;
+  muted: string;
+  style: 'top-band' | 'dark' | 'minimal' | 'left-rail' | 'card' | 'split' | 'frame';
+};
+
+const AI_PPT_THEMES: AiPptTheme[] = [
+  { id:'ocean-blue', name:'Ocean Blue', description:'Clean corporate blue', background:'F3F7FC', surface:'FFFFFF', title:'183D68', text:'263B55', accent:'2868B2', accent2:'6EACE6', muted:'7890AC', style:'top-band' },
+  { id:'midnight-executive', name:'Midnight Executive', description:'Bold navy presentation', background:'101B2D', surface:'1A2A40', title:'F7FAFF', text:'E4EDF8', accent:'4C8FE8', accent2:'79D3E5', muted:'9FB2C9', style:'dark' },
+  { id:'minimal-paper', name:'Minimal Paper', description:'Quiet white and charcoal', background:'FFFFFF', surface:'F7F8FA', title:'202B3A', text:'3C4654', accent:'293B52', accent2:'A8B1BC', muted:'84909E', style:'minimal' },
+  { id:'emerald-growth', name:'Emerald Growth', description:'Fresh green business style', background:'F2F8F4', surface:'FFFFFF', title:'174B3B', text:'29483D', accent:'18845D', accent2:'8AC7A8', muted:'77978A', style:'left-rail' },
+  { id:'royal-purple', name:'Royal Purple', description:'Confident creative purple', background:'F6F3FC', surface:'FFFFFF', title:'43256D', text:'443956', accent:'7044B5', accent2:'B69ADF', muted:'9383AA', style:'card' },
+  { id:'coral-creative', name:'Coral Creative', description:'Bright modern warm palette', background:'FFF6F2', surface:'FFFFFF', title:'733B35', text:'51403D', accent:'E66D5C', accent2:'F3B49A', muted:'B18C82', style:'split' },
+  { id:'sunset-warm', name:'Sunset Warm', description:'Warm orange and cream', background:'FFF8EE', surface:'FFFFFF', title:'723D1D', text:'5A493D', accent:'D97732', accent2:'EBAE62', muted:'AD9278', style:'top-band' },
+  { id:'teal-modern', name:'Teal Modern', description:'Modern teal and slate', background:'F0F8F8', surface:'FFFFFF', title:'164B52', text:'29464A', accent:'16838A', accent2:'75C7C3', muted:'789B9C', style:'left-rail' },
+  { id:'monochrome-editorial', name:'Monochrome Editorial', description:'Black, white and grey', background:'F7F7F6', surface:'FFFFFF', title:'17191C', text:'363A3E', accent:'25292D', accent2:'8D949B', muted:'858B91', style:'minimal' },
+  { id:'skyline-academic', name:'Skyline Academic', description:'University blue and sky', background:'F1F7FD', surface:'FFFFFF', title:'164A80', text:'2D4661', accent:'2679C8', accent2:'79B9EC', muted:'7794B2', style:'card' },
+  { id:'burgundy-classic', name:'Burgundy Classic', description:'Traditional formal style', background:'FAF5F6', surface:'FFFFFF', title:'572537', text:'4D3A40', accent:'8A304D', accent2:'C58B9C', muted:'A58A92', style:'frame' },
+  { id:'forest-cream', name:'Forest & Cream', description:'Natural green with ivory', background:'F7F5E9', surface:'FFFEF7', title:'294736', text:'465345', accent:'486B4F', accent2:'B29B65', muted:'8C927D', style:'split' },
+  { id:'sandstone-neutral', name:'Sandstone Neutral', description:'Warm beige and graphite', background:'F5F0E7', surface:'FFFDF8', title:'514637', text:'4D4A45', accent:'9A7655', accent2:'C9AB88', muted:'9A8C7C', style:'card' },
+  { id:'indigo-future', name:'Indigo Future', description:'Deep indigo and electric blue', background:'17172D', surface:'242442', title:'F1F0FF', text:'E2E4F8', accent:'7774F5', accent2:'46C6DA', muted:'A2A3CB', style:'dark' },
+  { id:'black-gold', name:'Black & Gold', description:'Premium dark presentation', background:'171717', surface:'262521', title:'F7E9BF', text:'EEE8D9', accent:'C7A45A', accent2:'E7D39C', muted:'B4A78D', style:'frame' },
+];
+
+const DEFAULT_AI_PPT_THEME_ID = 'ocean-blue';
+
 function parsePowerPointSlides(content: string): AiChatSlide[] {
   const slides: AiChatSlide[] = [];
   const slideByNumber = new Map<number, AiChatSlide>();
@@ -1462,6 +1496,8 @@ export default function App() {
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [pptPreviewMessage, setPptPreviewMessage] = useState<AiChatMessage | null>(null);
   const [pptPreviewIndex, setPptPreviewIndex] = useState(0);
+  const [pptThemeId, setPptThemeId] = useState<string>(DEFAULT_AI_PPT_THEME_ID);
+  const activePptTheme = useMemo(() => AI_PPT_THEMES.find(theme => theme.id === pptThemeId) || AI_PPT_THEMES[0], [pptThemeId]);
   const [documentPreviewMessage, setDocumentPreviewMessage] = useState<AiChatMessage | null>(null);
   const [documentPreviewFormat, setDocumentPreviewFormat] = useState<'docx' | 'pdf'>('docx');
   const pptPreviewSlides = useMemo(() => pptPreviewMessage ? parsePowerPointSlides(pptPreviewMessage.content) : [], [pptPreviewMessage]);
@@ -3406,7 +3442,7 @@ export default function App() {
       .trim();
   }
 
-  async function exportAiChatMessage(message: AiChatMessage, format: AiChatExportFormat) {
+  async function exportAiChatMessage(message: AiChatMessage, format: AiChatExportFormat, requestedThemeId: string = pptThemeId) {
     if (!message.content.trim()) return;
     setAiChatError('');
     try {
@@ -3483,32 +3519,72 @@ export default function App() {
         pptx.author = 'StudyMate AI';
         pptx.subject = 'Academic presentation';
         pptx.title = title.replace(/\.pptx$/i, '');
+        const selectedTheme = AI_PPT_THEMES.find(theme => theme.id === requestedThemeId) || AI_PPT_THEMES[0];
+        const darkTheme = selectedTheme.style === 'dark';
         pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos' };
         const slides = parsePowerPointSlides(message.content);
         for (let index = 0; index < slides.length; index += 1) {
           const item = slides[index];
           const slide = pptx.addSlide();
-          slide.background = { color: 'F4F7FC' };
-          slide.addText(item.title || 'Key points', {
-            x: 0.72, y: 0.48, w: 11.85, h: 0.72,
-            fontFace: 'Aptos Display', fontSize: 28, bold: true,
-            color: '24436E', margin: 0, breakLine: false
-          });
-          slide.addShape(pptx.ShapeType.rect, {
-            x: 0.73, y: 1.35, w: 1.08, h: 0.055,
-            line: { color: '4A7CC9', transparency: 100 },
-            fill: { color: '4A7CC9' }
-          });
+          slide.background = { color: selectedTheme.background };
           const bulletLines = item.body.filter(line => line && !/^speaker notes?/i.test(line));
+          let titleBox = { x: 0.72, y: 0.48, w: 11.85, h: 0.78 };
+          let bodyBox = { x: 0.9, y: 1.72, w: 11.35, h: 4.82 };
+          let titleColor = selectedTheme.title;
+          let bodyColor = selectedTheme.text;
+
+          if (selectedTheme.style === 'top-band') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 1.48, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0.72, y: 1.48, w: 1.15, h: 0.055, line: { color: selectedTheme.accent2, transparency: 100 }, fill: { color: selectedTheme.accent2 } });
+            titleBox = { x: 0.72, y: 0.38, w: 11.75, h: 0.78 };
+            bodyBox = { x: 0.92, y: 1.9, w: 11.35, h: 4.52 };
+            titleColor = 'FFFFFF';
+          } else if (selectedTheme.style === 'split') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 4.15, h: 7.5, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            slide.addShape(pptx.ShapeType.rect, { x: 4.15, y: 0, w: 0.08, h: 7.5, line: { color: selectedTheme.accent2, transparency: 100 }, fill: { color: selectedTheme.accent2 } });
+            titleBox = { x: 0.48, y: 0.85, w: 3.18, h: 4.75 };
+            bodyBox = { x: 4.72, y: 0.95, w: 7.95, h: 5.75 };
+            titleColor = 'FFFFFF';
+          } else if (selectedTheme.style === 'dark') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.12, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            slide.addShape(pptx.ShapeType.ellipse, { x: 11.75, y: 0.72, w: 0.72, h: 0.72, line: { color: selectedTheme.accent2, transparency: 45 }, fill: { color: selectedTheme.accent2, transparency: 72 } });
+            titleBox = { x: 0.78, y: 0.62, w: 10.65, h: 0.92 };
+            bodyBox = { x: 0.95, y: 1.82, w: 11.3, h: 4.8 };
+          } else if (selectedTheme.style === 'left-rail') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 7.5, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0.72, y: 1.35, w: 0.9, h: 0.06, line: { color: selectedTheme.accent2, transparency: 100 }, fill: { color: selectedTheme.accent2 } });
+            titleBox = { x: 0.72, y: 0.42, w: 11.85, h: 0.78 };
+            bodyBox = { x: 0.9, y: 1.75, w: 11.35, h: 4.75 };
+          } else if (selectedTheme.style === 'card') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0.55, y: 1.52, w: 12.2, h: 5.38, rectRadius: 0.08, line: { color: selectedTheme.muted, transparency: 55 }, fill: { color: selectedTheme.surface } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0.78, y: 1.78, w: 0.09, h: 4.88, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            titleBox = { x: 0.72, y: 0.42, w: 11.85, h: 0.78 };
+            bodyBox = { x: 1.08, y: 1.88, w: 11.15, h: 4.55 };
+          } else if (selectedTheme.style === 'frame') {
+            slide.addShape(pptx.ShapeType.rect, { x: 0.25, y: 0.25, w: 12.83, h: 0.06, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0.25, y: 7.18, w: 12.83, h: 0.06, line: { color: selectedTheme.accent2, transparency: 100 }, fill: { color: selectedTheme.accent2 } });
+            titleBox = { x: 0.72, y: 0.55, w: 11.85, h: 0.78 };
+            bodyBox = { x: 0.9, y: 1.78, w: 11.35, h: 4.85 };
+          } else {
+            slide.addShape(pptx.ShapeType.rect, { x: 0.72, y: 1.34, w: 0.95, h: 0.055, line: { color: selectedTheme.accent, transparency: 100 }, fill: { color: selectedTheme.accent } });
+            bodyBox = { x: 0.9, y: 1.68, w: 11.35, h: 4.82 };
+          }
+
+          slide.addText(item.title || 'Key points', {
+            ...titleBox,
+            fontFace: 'Aptos Display', fontSize: selectedTheme.style === 'split' ? 25 : 28,
+            bold: true, color: titleColor, margin: 0, breakLine: false,
+            valign: selectedTheme.style === 'split' ? 'mid' : 'mid', fit: 'shrink'
+          });
           slide.addText(bulletLines.join('\n'), {
-            x: 0.9, y: 1.68, w: 11.35, h: 4.75,
-            fontFace: 'Aptos', fontSize: 19, color: '25364F',
-            breakLine: false, paraSpaceAfter: 15,
-            bullet: { indent: 16 }, margin: 0.12,
+            ...bodyBox,
+            fontFace: 'Aptos', fontSize: selectedTheme.style === 'split' ? 17 : 19,
+            color: bodyColor, breakLine: false, paraSpaceAfter: 15,
+            bullet: { indent: 16 }, margin: 0.12, valign: 'top', fit: 'shrink'
           });
           slide.addText((index + 1).toString().padStart(2, '0') + ' / ' + slides.length, {
             x: 0.72, y: 7.08, w: 11.85, h: 0.18,
-            fontFace: 'Aptos', fontSize: 8, color: '71809A',
+            fontFace: 'Aptos', fontSize: 8, color: selectedTheme.muted,
             margin: 0, align: 'right'
           });
           slide.addNotes(item.notes.join('\n') || item.body.join('\n'));
@@ -5515,15 +5591,42 @@ export default function App() {
                       <button type="button" onClick={() => setPptPreviewMessage(null)} aria-label="Close PowerPoint preview" title="Close preview"><X size={19}/></button>
                     </header>
                     <div className="sm-ppt-preview-content">
+                      <div className="sm-ppt-theme-section">
+                        <div className="sm-ppt-theme-heading">
+                          <strong>Choose a theme</strong>
+                          <span>{AI_PPT_THEMES.length} designs</span>
+                        </div>
+                        <div className="sm-ppt-theme-grid">
+                          {AI_PPT_THEMES.map(theme => (
+                            <button
+                              key={theme.id}
+                              type="button"
+                              className={'sm-ppt-theme-card' + (pptThemeId === theme.id ? ' is-selected' : '')}
+                              style={{ borderColor: pptThemeId === theme.id ? '#' + theme.accent : undefined }}
+                              aria-pressed={pptThemeId === theme.id}
+                              onClick={() => setPptThemeId(theme.id)}
+                              title={theme.description}
+                            >
+                              <span className={'sm-ppt-theme-sample sm-ppt-theme-sample-' + theme.style} style={{ background: '#' + theme.background }}>
+                                <i style={{ background: '#' + theme.accent }} />
+                                <b style={{ background: '#' + theme.title }} />
+                                <em style={{ background: '#' + theme.accent2 }} />
+                              </span>
+                              <span className="sm-ppt-theme-card-name">{theme.name}</span>
+                              <span className="sm-ppt-theme-card-description">{theme.description}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       {pptPreviewSlides.length ? (
                         <>
                           <div className="sm-ppt-preview-counter">SLIDE {pptPreviewIndex + 1} OF {pptPreviewSlides.length}</div>
-                          <div className="sm-ppt-slide-canvas">
-                            <div className="sm-ppt-slide-brand">PRESENTATION PREVIEW</div>
-                            <h2>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
-                            <div className="sm-ppt-slide-rule"/>
-                            <ul>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
-                            <div className="sm-ppt-slide-footer">{(pptPreviewIndex + 1).toString().padStart(2, '0')} / {pptPreviewSlides.length}</div>
+                          <div className={'sm-ppt-slide-canvas sm-ppt-slide-layout-' + activePptTheme.style} style={{ background: '#' + activePptTheme.background, color: '#' + activePptTheme.text }}>
+                            <div className="sm-ppt-slide-brand" style={{ color: '#' + activePptTheme.muted }}>PRESENTATION PREVIEW · {activePptTheme.name.toUpperCase()}</div>
+                            <h2 style={{ color: '#' + activePptTheme.title }}>{pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.title}</h2>
+                            <div className="sm-ppt-slide-rule" style={{ background: '#' + activePptTheme.accent }}/>
+                            <ul style={{ color: '#' + activePptTheme.text }}>{(pptPreviewSlides[Math.min(pptPreviewIndex, pptPreviewSlides.length - 1)]?.body || []).map((line, index) => <li key={index}>{line.replace(/^(?:On-slide bullets?|Content):\s*/i, '')}</li>)}</ul>
+                            <div className="sm-ppt-slide-footer" style={{ color: '#' + activePptTheme.muted }}>{(pptPreviewIndex + 1).toString().padStart(2, '0')} / {pptPreviewSlides.length}</div>
                           </div>
                           <div className="sm-ppt-speaker-notes">
                             <div><strong>Speaker notes</strong><span>Presenter view</span></div>
@@ -5535,7 +5638,7 @@ export default function App() {
                     <footer className="sm-ppt-preview-footer">
                       <button type="button" className="sm-ppt-nav-button" disabled={pptPreviewIndex <= 0} onClick={() => setPptPreviewIndex(index => Math.max(0, index - 1))}><ChevronLeft size={16}/>Previous</button>
                       <button type="button" className="sm-ppt-nav-button" disabled={pptPreviewIndex >= pptPreviewSlides.length - 1} onClick={() => setPptPreviewIndex(index => Math.min(pptPreviewSlides.length - 1, index + 1))}>Next<ChevronRight size={16}/></button>
-                      <button type="button" className="sm-ppt-download-button" onClick={() => { const selectedMessage = pptPreviewMessage; setPptPreviewMessage(null); if (selectedMessage) void exportAiChatMessage(selectedMessage, 'pptx'); }} disabled={!pptPreviewSlides.length}><Download size={15}/>Download PowerPoint</button>
+                      <button type="button" className="sm-ppt-download-button" onClick={() => { const selectedMessage = pptPreviewMessage; const selectedThemeId = pptThemeId; setPptPreviewMessage(null); if (selectedMessage) void exportAiChatMessage(selectedMessage, 'pptx', selectedThemeId); }} disabled={!pptPreviewSlides.length}><Download size={15}/>Download PowerPoint</button>
                     </footer>
                   </section>
                 </div>
