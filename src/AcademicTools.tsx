@@ -510,7 +510,7 @@ export default function AcademicTools({
 
   return <section ref={toolsMotionRef} className="academic-tools">
     <header className="at-header">
-      <div><span className="at-eyebrow">STUDYMATE LEARNING TOOLS</span><h2>Make every study session count</h2><p>Seven connected tools, grounded in your course materials and real deadlines.</p></div>
+      <div className="at-header-copy"><span className="at-eyebrow">STUDYMATE LEARNING TOOLS</span><h2>Make every study session count</h2><p>Seven connected tools, grounded in your course materials and real deadlines.</p></div>
       <div className="at-header-mark"><Sparkles size={22} /></div>
     </header>
 
