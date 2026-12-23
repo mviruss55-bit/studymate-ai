@@ -29,7 +29,7 @@ export function parsePowerPointSlides(content: string): AiChatSlide[] {
 
   for (const row of String(content || '').replace(/\r/g, '').split('\n')) {
     const raw = row.trim();
-    const slideMatch = raw.match(/^(?:#{1,3}\\s*)?slide\\s*(\\d{1,2})\\s*[:.)—–-]\\s*(.+)$/i);
+        const slideMatch = raw.match(/^(?:#{1,3}\s*)?slide\s*(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
     if (slideMatch) {
       const number = Number(slideMatch[1]);
       const nextTitle = clean(slideMatch[2]);
