@@ -27,15 +27,19 @@ Deno.serve(async (req:Request)=>{
   const clientId=str(body?.clientId,80);
   if(!uuid.test(clientId)) return json({error:"Private StudyMate workspace could not be verified. Refresh and try again."},400);
   const ip=req.headers.get("cf-connecting-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()||"unknown";
-  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("academic-tools:"+ip));
-  const fp=Array.from(new Uint8Array(hash)).map(v=>v.toString(16).padStart(2,"0")).join("");
+  async function rateFingerprint(namespace:string){
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(namespace+":"+ip));
+    return Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,"0")).join("");
+  }
+  const stateFingerprint=await rateFingerprint("academic-state");
+  const aiFingerprint=await rateFingerprint("academic-ai");
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const action=str(body?.action,40);
 
   if(action==="load_state"||action==="save_state"){
     const key=str(body?.toolKey,30), scope=str(body?.scopeKey||"global",80);
     if(!keys.has(key)||(scope!=="global"&&!uuid.test(scope))) return json({error:"Invalid study-data scope."},400);
-    const q=await db.rpc("consume_studymate_public_quota",{p_fingerprint:"academic-state:"+fp,p_limit:240,p_window_seconds:3600});
+    const q=await db.rpc("consume_studymate_public_quota",{p_fingerprint:stateFingerprint,p_limit:180,p_window_seconds:3600});
     if(q.error||q.data!==true) return json({error:"Private study data is temporarily unavailable or this network has reached its save limit."},429);
     if(action==="load_state"){
       const r=await db.from("studymate_academic_tool_state").select("payload,updated_at").eq("client_id",clientId).eq("tool_key",key).eq("scope_key",scope).maybeSingle();
@@ -49,7 +53,7 @@ Deno.serve(async (req:Request)=>{
     return json({saved:true});
   }
 
-  const q=await db.rpc("consume_studymate_public_quota",{p_fingerprint:"academic-ai:"+fp,p_limit:40,p_window_seconds:3600});
+  const q=await db.rpc("consume_studymate_public_quota",{p_fingerprint:aiFingerprint,p_limit:40,p_window_seconds:3600});
   if(q.error||q.data!==true) return json({error:"The hourly academic AI limit has been reached or is temporarily unavailable."},429);
   if(!/^[A-Za-z0-9._-]{20,}$/.test(apiKey)) return json({error:"Gemini AI is not configured."},503);
 
