@@ -10,6 +10,10 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 - Master Notes built from eligible lecturer notes and presentations/slides. Assessment briefs are kept separate.
 - Home deadline reminders and browser notifications use a 15-day deadline window. Browser notifications require permission and the app to be open; background push is not configured.
 - Study Room revision cards, structured AI study guides and course-aware tutor chat with persistent chat memory.
+- AI uses retrieval-augmented generation (RAG): it grounds answers in the selected course, Master Notes and uploaded lecturer materials instead of treating the model's generic memory as the course syllabus.
+- Optional live web research uses Gemini's Google Search grounding through the Interactions API, with provider-returned URLs displayed under a **Sources** section. It is designed for course questions, assignments, academic research and current information; Master Notes remain the primary authority for ordinary chapter revision.
+- Live Google Search grounding is deliberately disabled by default. Enable the Supabase Edge Function secret `GEMINI_GOOGLE_SEARCH_ENABLED=true` only after confirming that the Gemini API project has paid-tier grounding access and an approved usage budget. The current implementation applies a separate six-request-per-network hourly gate; one request may still trigger multiple provider search queries.
+- This is retrieval and grounded generation, not fine-tuning Gemini's model weights. Do not claim StudyMate has been trained on the entire internet. External sources are retrieved on demand and cited when the provider returns citation metadata.
 - Light/dark appearance and responsive mobile/desktop layouts with a Liquid Glass visual system.
 
 ## Run locally
