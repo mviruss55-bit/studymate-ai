@@ -144,6 +144,10 @@ jobs:
             ['Home deadline reminders use a 15-day window', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15)')],
             ['Upload queue cleanup covers JSZip import failures', app.includes("    try {\n      const { default: JSZip } = await import('jszip');") && app.includes('The upload queue stopped before all documents finished')],
             ['OAuth policy reference documents owner-scoped read access', oauth.includes('client_id') && oauth.includes('auth.uid()') && oauth.includes('user_id')],
+            ['Master Notes chat uses a separate persistent memory namespace', app.includes("aiChatStudyContext?.mode === 'master_notes'") && app.includes("conversationScope: 'default' | 'master-notes'") && ai.includes('body?.conversationScope === "master-notes"') && ai.includes('":master-notes"')],
+            ['Master Notes handoff includes the active lecturer source IDs', app.includes("mode: 'master_notes'") && app.includes('sourceMaterialIds') && ai.includes('selectedStudySourceSet.has(sourceId)')],
+            ['Master Notes retrieval excludes assignment and assessment sources', ai.includes('MASTER NOTES SOURCE BOUNDARY') && ai.includes('if (!isMasterNotesStudy && /assignment|coursework|assessment') && ai.includes('Assignment briefs and assessment records were excluded.')],
+            ['StudyMate assistant prompt no longer encourages the Hiya greeting', ai.includes('do not greet the student with “hiya”') && !ai.includes('Light phrases such as “hiya”')],
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
