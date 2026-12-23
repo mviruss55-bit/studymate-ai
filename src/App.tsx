@@ -1462,6 +1462,8 @@ export default function App() {
   const [aiChatMessages, setAiChatMessages] = useState<AiChatMessage[]>([]);
   const [pptPreviewMessage, setPptPreviewMessage] = useState<AiChatMessage | null>(null);
   const [pptPreviewIndex, setPptPreviewIndex] = useState(0);
+  const [documentPreviewMessage, setDocumentPreviewMessage] = useState<AiChatMessage | null>(null);
+  const [documentPreviewFormat, setDocumentPreviewFormat] = useState<'docx' | 'pdf'>('docx');
   const pptPreviewSlides = useMemo(() => pptPreviewMessage ? parsePowerPointSlides(pptPreviewMessage.content) : [], [pptPreviewMessage]);
   const [aiChatInput, setAiChatInput] = useState('');
   const [aiChatMemoryLoading, setAiChatMemoryLoading] = useState(false);
@@ -1565,6 +1567,7 @@ export default function App() {
       if (target instanceof Element && target.closest('.floating-ai-chat-messages')) return;
       if (target instanceof Element && target.closest('.floating-ai-chat-composer')) return;
       if (target instanceof Element && target.closest('.sm-ppt-preview-content')) return;
+      if (target instanceof Element && target.closest('.sm-doc-preview-content')) return;
       event.preventDefault();
     };
     document.addEventListener('touchmove', stopBackgroundTouch, { passive: false });
@@ -5429,6 +5432,17 @@ export default function App() {
                                 <Eye size={13} />Preview slides
                               </button>
                             )}
+                            {message.exportFormats.filter(format => format === 'docx' || format === 'pdf').map(format => (
+                              <button
+                                key={'preview-' + format}
+                                type="button"
+                                className="sm-chat-preview-trigger"
+                                onClick={() => { setDocumentPreviewMessage(message); setDocumentPreviewFormat(format); }}
+                                title={format === 'docx' ? 'Preview Word document before downloading' : 'Preview PDF before downloading'}
+                              >
+                                <Eye size={13} />Preview {format === 'docx' ? 'Word' : 'PDF'}
+                              </button>
+                            ))}
                             <span>Download</span>
                             {message.exportFormats.map(format => (
                               <button key={format} type="button" onClick={() => void exportAiChatMessage(message, format)} title={format === 'docx' ? 'Download Word document' : format === 'pptx' ? 'Download PowerPoint presentation' : 'Download PDF'}>
@@ -5527,6 +5541,36 @@ export default function App() {
                 </div>
               )}
 
+
+              {documentPreviewMessage && (
+                <div className="sm-ppt-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDocumentPreviewMessage(null); }}>
+                  <section className="sm-ppt-preview-dialog sm-doc-preview-dialog" role="dialog" aria-modal="true" aria-label={documentPreviewFormat === 'docx' ? 'Word document preview' : 'PDF document preview'}>
+                    <header className="sm-ppt-preview-header">
+                      <div>
+                        <strong>{documentPreviewFormat === 'docx' ? 'Word document preview' : 'PDF preview'}</strong>
+                        <small>Review your document inside StudyMate before downloading</small>
+                      </div>
+                      <button type="button" onClick={() => setDocumentPreviewMessage(null)} aria-label="Close document preview" title="Close preview"><X size={19}/></button>
+                    </header>
+                    <div className="sm-doc-preview-content">
+                      <article className="sm-doc-preview-page">
+                        <div className="sm-doc-preview-file-label">{documentPreviewFormat === 'docx' ? 'WORD DOCUMENT' : 'PDF DOCUMENT'} · STUDYMATE AI</div>
+                        <div className="chat-markdown sm-doc-preview-markdown">
+                          {renderChatMarkdown(documentPreviewMessage.content)}
+                        </div>
+                      </article>
+                    </div>
+                    <footer className="sm-ppt-preview-footer">
+                      <button type="button" className="sm-ppt-nav-button" onClick={() => setDocumentPreviewMessage(null)}>Close</button>
+                      <button
+                        type="button"
+                        className="sm-ppt-download-button"
+                        onClick={() => { const selectedMessage = documentPreviewMessage; const selectedFormat = documentPreviewFormat; setDocumentPreviewMessage(null); if (selectedMessage) void exportAiChatMessage(selectedMessage, selectedFormat); }}
+                      ><Download size={15}/>Download {documentPreviewFormat === 'docx' ? 'Word' : 'PDF'}</button>
+                    </footer>
+                  </section>
+                </div>
+              )}
               </>
             )}
 
