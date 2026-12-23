@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import webpush from "npm:web-push@4.0.0";
+import * as webpush from "npm:web-push@4.0.0";
 
 const VAPID_PUBLIC_KEY = "BKvVQrVrM02lsMr4m6nke9uZBOpqfhVdNvDGDgpZpdDfSMgjAPdmcqb95YSCPN-qOfx0HzwIf5tKbnvHsBuoAqA";
 const VAPID_SUBJECT = "https://studymate-ai.mviruss55.workers.dev";
