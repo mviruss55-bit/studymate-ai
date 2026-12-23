@@ -13601,3 +13601,44 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-chat-proce
   color: #91BDF0 !important;
 }
 .floating-ai-chat.sm-chat-sheet .sm-mic-btn .sm-wave { display: none !important; }
+
+
+
+/* Study Room layout: keep course context and Academic Tools inside the phone viewport. */
+.study-room {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: clip;
+}
+.study-room > *,
+.study-room > .academic-tools {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0 !important;
+}
+.study-room-course-label {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.study-room-course-label select.settings-input {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 700px) {
+  .study-room { gap: 15px !important; }
+  .study-room-intro { min-width: 0 !important; }
+  .study-room-intro > div:last-child { min-width: 0 !important; }
+  .study-room-intro h2,
+  .study-room-intro p { overflow-wrap: anywhere; }
+  .study-room-course-label { gap: 6px !important; }
+}
+
+/* On iOS 27+, let WebKit sample the actual page canvas for the status area.
+   The legacy translucent status-bar meta tag can introduce a light scrim. */
