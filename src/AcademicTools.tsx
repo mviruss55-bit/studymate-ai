@@ -158,25 +158,28 @@ export default function AcademicTools({
   const persist = useCallback(async (toolKey: ToolName, payload: unknown) => {
     setSaving(true);
     try {
-      await requestTool({ action: 'save_state', toolKey, scopeKey: 'global', payload });
+      await requestTool({ action: 'save_state', toolKey, scopeKey: courseId || 'global', payload });
       setNotice('Saved privately on this device profile.');
     } finally {
       setSaving(false);
     }
-  }, [requestTool]);
+  }, [requestTool, courseId]);
 
   useEffect(() => {
     if (selectedCourseId && courses.some(course => course.id === selectedCourseId)) setCourseId(selectedCourseId);
   }, [selectedCourseId, courses]);
 
   useEffect(() => {
-    if (!clientId) return;
+    if (!clientId || !courseId) return;
     let active = true;
+    setCompanionHistory([]); setQuizAttempts([]); setCompletedSessions([]); setExamDeadlines([]);
+    setWritingDraft(''); setWritingBrief(''); setWritingRubric(''); setWritingReview(null);
+    setPlannerHours(2); setAvailableDays([1, 2, 3, 4, 5]);
     setLoading(true);
     Promise.all(
       (['companion', 'quiz', 'planner', 'writing'] as ToolName[]).map(async toolKey => {
         try {
-          const result = await requestTool({ action: 'load_state', toolKey, scopeKey: 'global' });
+          const result = await requestTool({ action: 'load_state', toolKey, scopeKey: courseId });
           return { toolKey, payload: result.payload || {} };
         } catch {
           return { toolKey, payload: {} };
@@ -204,7 +207,7 @@ export default function AcademicTools({
       }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [clientId, requestTool]);
+  }, [clientId, courseId, requestTool]);
 
   useEffect(() => {
     const win = window as any;
