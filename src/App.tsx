@@ -4369,8 +4369,19 @@ export default function App() {
     today.setHours(0, 0, 0, 0);
     const noticeEnd = new Date(today);
     noticeEnd.setDate(noticeEnd.getDate() + 15);
-    let notified: string[] = [];
-    try { notified = JSON.parse(window.localStorage.getItem('studymate-15-day-deadline-notifications-v1') || '[]'); } catch { notified = []; }
+    const readNotificationHistory = (key: string): string[] => {
+      try {
+        const value = JSON.parse(window.localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+      } catch {
+        return [];
+      }
+    };
+    // Merge the old mismatched key so deadlines already notified are not announced again.
+    const notified: string[] = [...new Set([
+      ...readNotificationHistory('studymate-15-day-deadline-notifications-v1'),
+      ...readNotificationHistory('studymate-30-day-deadline-notifications-v1')
+    ])];
     const notifiedSet = new Set(notified);
     const newlyNotified: string[] = [];
     visibleAssignments.forEach(item => {
