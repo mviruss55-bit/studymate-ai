@@ -1136,10 +1136,20 @@ ${source}`;
     action, status: lastProviderStatus, code: lastProviderCode,
     message: lastProviderMessage.slice(0, 500),
   });
+  const quotaMessage = (lastProviderMessage + " " + lastProviderCode).toLowerCase();
+  const dailyQuotaExhausted = lastProviderStatus === 429 && (
+    quotaMessage.includes("free_tier") ||
+    quotaMessage.includes("daily") ||
+    quotaMessage.includes("per day") ||
+    quotaMessage.includes("quota exceeded")
+  );
+  const userFacingError = dailyQuotaExhausted
+    ? "The AI service has reached its current usage allowance. Please try again after the provider quota resets, or contact the StudyMate administrator."
+    : lastProviderStatus === 429
+      ? "The AI service is receiving too many requests right now. Please wait a few minutes before trying again."
+      : "The AI service is temporarily unavailable across the configured providers. Please try again shortly.";
   return json({
-    error: lastProviderStatus === 429
-      ? "Gemini rate limit reached. StudyMate tried its available Gemini models; please wait briefly before trying again."
-      : "Gemini is temporarily unavailable across the configured models. Please try again shortly.",
+    error: userFacingError,
     detail: lastProviderMessage,
     providerCode: lastProviderCode,
     retryable: ![401, 403].includes(lastProviderStatus),
