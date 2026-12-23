@@ -259,28 +259,25 @@ try {
       document.documentElement.classList.remove('studymate-master-notes-open');
     });
     await chatLauncher.click({ force: true });
-      await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
-      const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
-      const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);
-      if (chatWidth > 390 + 2) throw new Error(theme + ': chat sheet exceeds iPhone viewport width.');
+    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
+    const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
+    const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);
+    if (chatWidth > 390 + 2) throw new Error(theme + ': chat sheet exceeds iPhone viewport width.');
 
-      const messagePane = page.locator('.floating-ai-chat-messages');
-      const overflowY = await messagePane.evaluate(el => getComputedStyle(el).overflowY);
-      if (overflowY !== 'auto' && overflowY !== 'scroll') throw new Error(theme + ': long chat messages are not vertically scrollable.');
+    const messagePane = page.locator('.floating-ai-chat-messages');
+    const overflowY = await messagePane.evaluate(el => getComputedStyle(el).overflowY);
+    if (overflowY !== 'auto' && overflowY !== 'scroll') throw new Error(theme + ': long chat messages are not vertically scrollable.');
 
-      const headerTitle = page.locator('.sm-ai-header-title');
-      if (!(await headerTitle.isVisible())) throw new Error(theme + ': centered StudyMate AI chat title is missing.');
-      const headerLayout = await page.locator('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header').evaluate(el => getComputedStyle(el).gridTemplateColumns);
-      if (!headerLayout) throw new Error(theme + ': compact chat header layout is missing.');
+    const headerTitle = page.locator('.sm-ai-header-title');
+    if (!(await headerTitle.isVisible())) throw new Error(theme + ': centered StudyMate AI chat title is missing.');
+    const headerLayout = await page.locator('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header').evaluate(el => getComputedStyle(el).gridTemplateColumns);
+    if (!headerLayout) throw new Error(theme + ': compact chat header layout is missing.');
 
-      const minimize = page.locator('.sm-ai-minimize-chat');
-      if (!(await minimize.isVisible())) throw new Error(theme + ': chat minimize control is missing.');
-      await minimize.click();
-      await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
-      console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
-    } else {
-      throw new Error('The floating StudyMate AI launcher was not rendered.');
-    }
+    const minimize = page.locator('.sm-ai-minimize-chat');
+    if (!(await minimize.isVisible())) throw new Error(theme + ': chat minimize control is missing.');
+    await minimize.click();
+    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
+    console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
 
     if (pageErrors.length) throw new Error(theme + ' browser page errors: ' + pageErrors.join(' | '));
     await context.close();
