@@ -1,0 +1,259 @@
+/* ============================================================
+   STUDYMATE AI — iOS 27 SAFE-AREA + REMINDER THEME MATCH
+   Visual-only. Do not change copy, data, routes or interactions.
+   ============================================================ */
+
+html { --sm-ios-status-edge: #F3F5F9; }
+html[data-studymate-theme="dark"],
+html[data-theme="dark"] { --sm-ios-status-edge: #000000; }
+
+/* A fixed edge surface gives iOS 27 Home Screen web apps a solid
+   status-bar backdrop. The deprecated black-translucent metadata
+   is intentionally not used. */
+@supports (-webkit-touch-callout: none) {
+  html.studymate-standalone::before {
+    content: "";
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: max(10px, env(safe-area-inset-top, 0px));
+    min-height: 10px;
+    z-index: 2147483000;
+    pointer-events: none;
+    background: var(--sm-ios-status-edge) !important;
+    opacity: 1 !important;
+    transform: translateZ(0);
+  }
+}
+
+/* Same reminder hierarchy in both appearances:
+   outer panel → inset summary surface → counter surfaces. */
+.app .home-deadline-reminders {
+  overflow: hidden !important;
+  border-radius: 23px !important;
+  border: 1px solid rgba(84, 112, 151, .16) !important;
+  background:
+    radial-gradient(ellipse at 10% -14%, rgba(255,255,255,.98), transparent 60%),
+    linear-gradient(145deg, #FFFFFF, #F4F7FC) !important;
+  box-shadow:
+    0 12px 30px rgba(35, 57, 91, .075),
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(84, 109, 148, .055) !important;
+}
+
+.app .home-deadline-reminders .reminders-panel-toggle {
+  display: grid !important;
+  grid-template-columns: 42px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 13px !important;
+  border: 1px solid rgba(80, 111, 158, .12) !important;
+  border-radius: 17px !important;
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(255,255,255,.98), transparent 68%),
+    linear-gradient(145deg, #FFFFFF, #F5F8FD) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.98),
+    0 3px 10px rgba(38, 61, 98, .035) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app .home-deadline-reminders .reminders-panel-heading {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-content: start !important;
+  justify-items: start !important;
+  gap: 7px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.app .home-deadline-reminders .reminders-panel-icon {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 14px !important;
+  color: #347FC7 !important;
+  background: linear-gradient(145deg, #F9FCFF, #E8F1FC) !important;
+  border: 1px solid rgba(74, 119, 178, .15) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 3px 9px rgba(43, 81, 133, .06) !important;
+}
+
+.app .home-deadline-reminders .reminders-category-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+  width: 100% !important;
+  margin: 14px 0 0 !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button {
+  min-width: 0 !important;
+  min-height: 46px !important;
+  padding: 9px 12px !important;
+  border: 1px solid rgba(88, 117, 159, .15) !important;
+  border-radius: 14px !important;
+  color: #40556F !important;
+  background: linear-gradient(145deg, #F9FBFE, #EEF3F9) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.98),
+    0 2px 7px rgba(34, 57, 91, .025) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button:nth-child(3) {
+  grid-column: 1 / -1 !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button b {
+  color: #486B99 !important;
+  background: #E2EAF5 !important;
+  border: 1px solid rgba(86, 119, 164, .08) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.86) !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button.overdue {
+  color: #B6535D !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button.active {
+  color: #245F9F !important;
+  border-color: rgba(58, 126, 196, .30) !important;
+  background: linear-gradient(145deg, #F2F8FF, #E4EFFC) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.98), 0 3px 9px rgba(45, 91, 151, .07) !important;
+}
+
+.app .home-deadline-reminders .reminders-category-button.overdue.active {
+  color: #A94D56 !important;
+  border-color: rgba(190, 91, 102, .25) !important;
+  background: linear-gradient(145deg, #FFF8F7, #F8EDEC) !important;
+}
+
+.app .home-deadline-reminders .reminders-detail-list {
+  margin: 14px 0 0 !important;
+  padding: 12px 13px 2px !important;
+  border: 1px solid rgba(84, 112, 151, .13) !important;
+  border-radius: 16px !important;
+  background: #F7F9FC !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders,
+html[data-theme="dark"] .app .home-deadline-reminders {
+  border-color: rgba(210, 226, 247, .13) !important;
+  background:
+    radial-gradient(ellipse at 10% -14%, rgba(148, 187, 230, .075), transparent 60%),
+    linear-gradient(145deg, #131922, #0D1219) !important;
+  box-shadow:
+    0 14px 34px rgba(0,0,0,.30),
+    inset 0 1px 0 rgba(255,255,255,.065),
+    inset 0 -1px 0 rgba(0,0,0,.30) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-panel-toggle,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-panel-toggle {
+  border-color: rgba(211, 228, 249, .12) !important;
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(189, 215, 246, .075), transparent 68%),
+    linear-gradient(145deg, #1A2431, #141C27) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.07),
+    0 3px 10px rgba(0,0,0,.13) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-panel-heading strong,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-panel-heading strong {
+  color: #F2F6FC !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-panel-heading > small:not(.reminder-notification-message),
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-panel-heading > small:not(.reminder-notification-message) {
+  color: #B9C6D6 !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-panel-icon,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-panel-icon {
+  color: #A8D0FB !important;
+  background: linear-gradient(145deg, #20334A, #18283A) !important;
+  border-color: rgba(150, 195, 241, .19) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 3px 9px rgba(0,0,0,.13) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-category-button,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-category-button {
+  color: #D4DFEC !important;
+  border-color: rgba(211, 227, 246, .12) !important;
+  background: linear-gradient(145deg, #1A2431, #141C26) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 3px 8px rgba(0,0,0,.12) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-category-button b,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-category-button b {
+  color: #C9DDF4 !important;
+  background: #26374B !important;
+  border-color: rgba(154, 188, 226, .11) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-category-button.overdue,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-category-button.overdue {
+  color: #F1A3AA !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-category-button.active,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-category-button.active {
+  color: #D9EBFF !important;
+  border-color: rgba(135, 189, 244, .27) !important;
+  background: linear-gradient(145deg, #20344B, #182A3E) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-category-button.overdue.active,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-category-button.overdue.active {
+  color: #FFD3D6 !important;
+  border-color: rgba(226, 125, 135, .25) !important;
+  background: linear-gradient(145deg, #38252A, #2B1D22) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-detail-list,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-detail-list {
+  border-color: rgba(211, 227, 246, .12) !important;
+  background: #151E29 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-detail-heading,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-detail-heading,
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminders-empty,
+html[data-theme="dark"] .app .home-deadline-reminders .reminders-empty,
+html[data-studymate-theme="dark"] .app .home-deadline-reminders .reminder-detail-copy small,
+html[data-theme="dark"] .app .home-deadline-reminders .reminder-detail-copy small {
+  color: #B8C6D7 !important;
+}
+
+@media (max-width: 420px) {
+  .app .home-deadline-reminders .reminders-panel-toggle {
+    grid-template-columns: 38px minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 11px !important;
+  }
+  .app .home-deadline-reminders .reminders-panel-icon {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+  }
+  .app .home-deadline-reminders .reminders-category-actions {
+    margin-top: 13px !important;
+  }
+}

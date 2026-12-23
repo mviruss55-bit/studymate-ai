@@ -59,6 +59,32 @@ try {
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+    // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
+    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    const statusEdge = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement, '::before');
+      return {
+        position: style.position,
+        top: style.top,
+        width: Number.parseFloat(style.width),
+        height: Number.parseFloat(style.height),
+        background: style.backgroundColor,
+      };
+    });
+    if (statusEdge.position !== 'fixed' || Number.parseFloat(statusEdge.top) !== 0
+      || statusEdge.width < 390 * 0.8 || statusEdge.height < 6) {
+      throw new Error(theme + ': standalone status-bar edge is not a full-width fixed top surface.');
+    }
+    const edgeRgb = statusEdge.background.match(/\\d+/g)?.map(Number) || [];
+    if (edgeRgb.length < 3) throw new Error(theme + ': status-bar edge color is not resolved.');
+    if (theme === 'dark' && edgeRgb.slice(0,3).some(channel => channel > 8)) {
+      throw new Error('dark standalone status-bar edge must blend into the black AI/home canvas.');
+    }
+    if (theme === 'light' && !(edgeRgb[0] > 225 && edgeRgb[1] > 225 && edgeRgb[2] > 225)) {
+      throw new Error('light standalone status-bar edge must blend into the pearl canvas.');
+    }
+    console.log('PASS ' + theme + ' standalone status-bar edge follows the theme');
+
     await assertNoHorizontalOverflow(page, theme + ' Home viewport has no horizontal overflow');
 
     // Regression-test the exact iPhone layouts reported by the student.
@@ -130,6 +156,40 @@ try {
       }
     }
     console.log('PASS ' + theme + ' reminder and coursework phone layouts stay separated');
+    const reminderSurface = await page.evaluate(() => {
+      const fixture = document.createElement('section');
+      fixture.className = 'home-deadline-reminders reminders-panel';
+      fixture.style.cssText = 'position:fixed;left:0;top:0;width:360px;visibility:hidden;pointer-events:none;';
+      fixture.innerHTML = '<div class="reminders-panel-toggle"><span class="reminders-panel-icon">◷</span><span class="reminders-panel-heading"><strong>Deadline reminders</strong><small>Tracks deadlines due within 15 days.</small></span></div><div class="reminders-category-actions"><button class="reminders-category-button">Upcoming <b>0</b></button><button class="reminders-category-button overdue">Overdue <b>1</b></button><button class="reminders-category-button">Submission status to verify <b>7</b></button></div>';
+      document.querySelector('.app').appendChild(fixture);
+      const panel = fixture.getBoundingClientRect();
+      const summary = fixture.querySelector('.reminders-panel-toggle');
+      const summaryStyle = getComputedStyle(summary);
+      const counterStyle = getComputedStyle(fixture.querySelector('.reminders-category-button'));
+      const data = {
+        panelRadius: parseFloat(getComputedStyle(fixture).borderTopLeftRadius),
+        summaryRadius: parseFloat(summaryStyle.borderTopLeftRadius),
+        summaryBorder: summaryStyle.borderTopWidth,
+        summaryBackground: summaryStyle.backgroundImage,
+        summaryWidth: summary.getBoundingClientRect().width,
+        counterRadius: parseFloat(counterStyle.borderTopLeftRadius),
+        counterBackground: counterStyle.backgroundImage,
+        counterCount: fixture.querySelectorAll('.reminders-category-button').length,
+        panelWidth: panel.width,
+      };
+      fixture.remove();
+      return data;
+    });
+    if (reminderSurface.summaryRadius < 14 || reminderSurface.panelRadius < 18
+      || reminderSurface.counterRadius < 10 || reminderSurface.summaryWidth >= reminderSurface.panelWidth) {
+      throw new Error(theme + ': reminder sub-surfaces do not share the rounded inset-card hierarchy.');
+    }
+    if (reminderSurface.counterCount !== 3 || reminderSurface.summaryBackground === 'none'
+      || reminderSurface.counterBackground === 'none') {
+      throw new Error(theme + ': reminder surfaces are not fully styled.');
+    }
+    console.log('PASS ' + theme + ' reminder panel has matching inset and counter surfaces');
+
 
 
     const contentWidth = await page.locator('.app .content').evaluate(el => el.getBoundingClientRect().width);

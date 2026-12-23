@@ -24,6 +24,9 @@
           root.style.colorScheme = mode;
           const themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) themeMeta.content = themeColor;
+          const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches
+            || navigator.standalone === true;
+          root.classList.toggle('studymate-standalone', Boolean(isStandalone));
         } catch {
           // Keep the default light appearance if browser storage is unavailable.
         }
