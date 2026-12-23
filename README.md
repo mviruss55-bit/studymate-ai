@@ -8,7 +8,7 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 - Multi-file upload for PDF, DOCX, PPTX and TXT, with text extraction, course classification and chronological organisation.
 - SHA-256 duplicate detection in the upload flow, backed by a global unique database index on non-null content hashes.
 - Master Notes built from eligible lecturer notes and presentations/slides. Assessment briefs are kept separate.
-- Home deadline reminders and browser notifications use a 15-day deadline window. iOS notifications are displayed through the registered service worker; other supported browsers use the Notifications API. Browser notifications require permission and StudyMate to be open; background push delivery is not configured.
+- Home deadline reminders use a 15-day window. Local notifications work while StudyMate is open; background Web Push is configured through the service worker, VAPID subscriptions and an hourly Supabase Cron dispatcher. On iPhone/iPad, install StudyMate to the Home Screen and allow notifications from within the app. Background delivery still depends on device permission, browser push-service availability and a live subscription.
 - Study Room revision cards, structured AI study guides and course-aware tutor chat. Chat transcripts are session-only and are not restored after the session ends; saved Academic Tools state is stored separately.
 - AI uses retrieval-augmented generation (RAG): it grounds answers in the selected course, Master Notes and uploaded lecturer materials instead of treating the model's generic memory as the course syllabus.
 - Optional live web research uses Gemini's Google Search grounding through the Interactions API, with provider-returned URLs displayed under a **Sources** section. When enabled, it can be used for every normal text chat question, including course learning, assignments, research and current information; Master Notes remain the primary teaching authority, with web sources used as supporting evidence.
@@ -27,7 +27,7 @@ StudyMate AI is a responsive React + TypeScript shared learning workspace for co
 1. Install Node.js 20 or later.
 2. Copy .env.example to .env.
 3. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the Supabase project URL and publishable key.
-4. Run npm install.
+4. Run npm ci to install the exact versions in package-lock.json.
 5. Run npm run dev for the Vite development server.
 
 ## GitHub Actions and Cloudflare Workers
@@ -40,7 +40,7 @@ This repository deploys Cloudflare Workers Static Assets (not Cloudflare Pages).
 - Preview: npm run preview:workers
 - Local deploy: npm run deploy:workers after authenticating Wrangler from a trusted terminal.
 
-GitHub Actions runs the TypeScript/Vite build, Supabase Edge Function checks, app/export/memory smoke tests, live Supabase AI streaming tests and Cloudflare configuration dry-runs. A push to main also runs wrangler deploy.
+GitHub Actions uses the committed npm lockfile (npm ci), audits all dependencies for high-severity advisories, type-checks Supabase Edge Functions, runs app/export/memory/push smoke checks, validates live Supabase AI streaming and Cloudflare configuration, then deploys the Worker on main.
 
 The GitHub repository must contain these Actions secrets for automated deployment:
 - CLOUDFLARE_API_TOKEN
@@ -58,10 +58,10 @@ The public AI and document functions are intentionally callable by the public cl
 The database has a global unique partial index on course_materials.content_hash for non-null values. This is the final database-level protection against the same file being stored twice, including concurrent uploads.
 
 ### Database migration history
-The production Supabase project contains historical migrations that are not all present in this repository yet. Do not run supabase db reset or use this repository alone to recreate the production database until the missing historical migration files have been recovered and reconciled. New hardening migrations are tracked under supabase/migrations/.
+The production Supabase project has 24 applied migrations; 14 historical source files are still missing from the repository. The two recent Web Push migrations and Academic Tools migration now use the exact production version timestamps. See `docs/PRODUCTION_MIGRATION_RECONCILIATION.md`. Do not run `supabase db reset` or recreate production from this repository until the historical SQL has been recovered and reconciled. Do not fabricate replacement migrations.
 
 ### Edge Function deployment
-The current GitHub Actions workflow deploys the Cloudflare Worker. It does not automatically deploy Supabase Edge Functions. Deploy Supabase functions separately through the linked Supabase project after reviewing the source and its verify_jwt setting.
+The GitHub Actions workflow deploys the Cloudflare Worker. Supabase Edge Functions are deployed separately. `studymate-push` is deployed and uses its own HMAC validation for scheduled dispatch (`verify_jwt=false`); browser subscription actions are validated and rate-limited server-side. Verify function versions and source parity after every Supabase deployment.
 
 ## AI providers
 The browser calls the studymate-public-ai Supabase Edge Function. Text chat uses the private Cloudflare AI Worker as its primary route, with Gemini as a fallback. Image/PDF understanding and some multimodal operations use Gemini directly. Configure GEMINI_API_KEY as a server-side Supabase Edge Function secret when those fallback/multimodal paths are required. Never put this key in VITE_* variables or commit it to Git.
@@ -70,6 +70,6 @@ Free-tier access depends on the current provider account, model and quota eligib
 
 ## Important operational notes
 - Moodle endpoints intentionally return 410 INTEGRATION_PAUSED until institutional access is approved. Manual course creation and document upload remain available.
-- Browser notifications are not push notifications and cannot wake a closed browser. Background delivery needs a separately configured push service/service worker.
-- public/privacy.html and public/terms.html are drafts and still need a real support contact and legal review before external release.
+- Background deadline reminders use a Web Push subscription and the hourly `studymate-push-dispatch` Cron job. Subscription records are server-only; inactive devices are cleaned up after 180 days and delivery receipts after 90 days.
+- `public/privacy.html` and `public/terms.html` now describe the website's shared classroom, AI processing, private file storage and Web Push flows. They remain pre-publication drafts until the operator's legal name, monitored support email, contact address and governing jurisdiction are confirmed and a qualified legal review is complete.
 - Keep the deployed Supabase Edge Function source synchronized with the corresponding files in supabase/functions/.
