@@ -59,6 +59,31 @@ try {
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+
+    // The physical device uses the installed PWA/standalone display mode.
+    // Simulate its html class so the root-level status-bar backdrop is present.
+    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    const standaloneLayers = await page.evaluate(() => {
+      const app = document.querySelector('#root > .app');
+      const backdrop = getComputedStyle(document.documentElement, '::before');
+      const appStyle = app ? getComputedStyle(app) : null;
+      return {
+        standalone: document.documentElement.classList.contains('studymate-standalone'),
+        backdropZ: Number.parseInt(backdrop.zIndex, 10),
+        appZ: appStyle ? Number.parseInt(appStyle.zIndex, 10) : NaN,
+        appPosition: appStyle?.position ?? 'missing',
+        appIsolation: appStyle?.isolation ?? 'missing',
+      };
+    });
+    if (!standaloneLayers.standalone || !Number.isFinite(standaloneLayers.backdropZ)
+      || !Number.isFinite(standaloneLayers.appZ)
+      || standaloneLayers.appZ <= standaloneLayers.backdropZ
+      || standaloneLayers.appPosition !== 'relative'
+      || standaloneLayers.appIsolation !== 'isolate') {
+      throw new Error(theme + ': standalone status-bar backdrop is stacked above the StudyMate app: ' + JSON.stringify(standaloneLayers));
+    }
+    console.log('PASS ' + theme + ' installed-app shell is stacked above the status-bar backdrop');
+
     const headerMetrics = await page.locator('.app .main > .lg-header').evaluate(el => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);

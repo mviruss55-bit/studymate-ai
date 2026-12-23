@@ -491,3 +491,24 @@ html[data-studymate-text="large"] .app .content :is(.tile, .authcard, .connect, 
     box-shadow: 0 5px 20px rgba(0, 0, 0, .28) !important;
   }
 }
+
+
+/* iOS standalone stacking fix.
+   html.studymate-standalone::before is a root-level z-index:1 status-bar
+   backdrop. The isolated .app stacking context must sit above it; a large
+   z-index on the nested header cannot escape the app's auto-level context. */
+html.studymate-standalone body #root > .app {
+  position: relative !important;
+  z-index: 2 !important;
+  isolation: isolate !important;
+}
+html.studymate-standalone body #root > .app > .main > header.lg-header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
