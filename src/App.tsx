@@ -1497,8 +1497,8 @@ export default function App() {
   const [aiChatMemorySummary, setAiChatMemorySummary] = useState('');
   const aiChatMemoryClientId = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    // Signed-in manager accounts have separate memory namespaces.
-    // Anonymous classroom memory is device-scoped without a student login.
+    // Stable browser-profile ID for Academic Tools progress only.
+    // Chat transcripts remain in React state and are never persisted.
     const identity = userId ? 'user-' + userId : 'shared-classroom';
     const key = 'studymate-ai-chat-memory-client-v1:' + identity;
     try {
@@ -3631,7 +3631,6 @@ export default function App() {
     const pendingFiles = [...aiChatAttachments];
     if ((!typedQuestion && !pendingFiles.length) || !supabase || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing) return;
     const question = typedQuestion || 'Please analyse the attached file(s), explain what they contain and help me with them.';
-    const isMasterNotesStudy = aiChatStudyContext?.mode === 'master_notes';
     const alreadyQueued = pendingFiles.length === 0
       && aiChatMessages[aiChatMessages.length - 1]?.role === 'user'
       && aiChatMessages[aiChatMessages.length - 1]?.content === question;
