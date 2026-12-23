@@ -20,7 +20,32 @@ function classifyReasoning(messages: Array<{ role: string; content: string }>) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (!["/api/ai", "/api/transcribe"].includes(url.pathname)) return env.ASSETS.fetch(request);
+    // A missing hashed Vite chunk must be a real 404, never the SPA index.html.
+    // Returning HTML for a missing JS module triggers Safari's "text/html is not a valid JavaScript MIME type" error.
+    if (url.pathname.startsWith("/assets/")) {
+      return new Response("This StudyMate asset is not present in the current deployment. Refresh the page to load the latest app version.", {
+        status: 404,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
+    if (!["/api/ai", "/api/transcribe"].includes(url.pathname)) {
+      const assetResponse = await env.ASSETS.fetch(request);
+      if (assetResponse.headers.get("content-type")?.toLowerCase().includes("text/html")) {
+        const headers = new Headers(assetResponse.headers);
+        headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+        headers.set("CDN-Cache-Control", "no-store");
+        return new Response(assetResponse.body, {
+          status: assetResponse.status,
+          statusText: assetResponse.statusText,
+          headers,
+        });
+      }
+      return assetResponse;
+    }
     if (request.method !== "POST") return Response.json({ error: "Method not allowed." }, { status: 405 });
     // Trim both sides so a copied secret with accidental surrounding whitespace still authenticates.
     const supplied = (request.headers.get("x-studymate-internal-key") || "").trim();
