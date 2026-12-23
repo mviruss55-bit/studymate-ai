@@ -1,0 +1,301 @@
+/* ============================================================
+   STUDYMATE AI — GLOBAL CHAT + TOP-BAR PREFERENCES
+   ============================================================ */
+
+/* Master Notes is a full-screen reader at z-index 9998.
+   Keep one global launcher above that reader and all course pages.
+   The opened chat sheet remains above the launcher. */
+.app .global-ai-chat-bubble {
+  z-index: 10020 !important;
+}
+.app .global-ai-chat-bubble[aria-expanded="true"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Top-bar Preferences popover — regular Liquid Glass, compact and legible. */
+.app .preferences-area {
+  position: relative;
+  z-index: 160;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.app .preferences-trigger {
+  display: grid !important;
+  place-items: center !important;
+}
+.app .preferences-trigger[aria-expanded="true"] {
+  color: var(--sm-accent) !important;
+  border-color: color-mix(in srgb, var(--sm-accent) 36%, var(--sm-glass-border)) !important;
+  background: color-mix(in srgb, var(--sm-accent) 10%, var(--sm-glass-strong)) !important;
+}
+.app .preferences-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 20000;
+  width: min(348px, calc(100vw - 24px));
+  max-height: min(76dvh, 650px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 15px;
+  color: var(--sm-text);
+  border: 1px solid var(--sm-glass-border);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(255,255,255,.72), transparent 58%),
+    var(--sm-glass-strong);
+  box-shadow: var(--sm-glass-shadow), 0 22px 64px rgba(22, 40, 69, .18);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(28px) saturate(185%);
+  animation: sm-preferences-in 180ms var(--sm-ease) both;
+}
+.app .preferences-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px 2px 13px;
+  border-bottom: 1px solid var(--sm-border);
+}
+.app .preferences-menu-symbol {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--sm-accent);
+  border: 1px solid var(--sm-border);
+  border-radius: 13px;
+  background: var(--sm-accent-soft);
+}
+.app .preferences-menu-heading > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.app .preferences-menu-heading strong {
+  color: var(--sm-text);
+  font-size: 14px;
+  font-weight: 800;
+}
+.app .preferences-menu-heading small {
+  color: var(--sm-text-secondary);
+  font-size: 10.5px;
+}
+.app .preferences-group {
+  display: grid;
+  gap: 8px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--sm-border);
+}
+.app .preferences-group-label {
+  color: var(--sm-text-muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.app .preferences-theme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 4px;
+  border: 1px solid var(--sm-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sm-card-muted) 76%, transparent);
+}
+.app .preferences-theme-options button {
+  display: flex;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  color: var(--sm-text-secondary);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background var(--sm-motion-standard) var(--sm-ease), color var(--sm-motion-standard) var(--sm-ease), box-shadow var(--sm-motion-standard) var(--sm-ease);
+}
+.app .preferences-theme-options button.is-selected {
+  color: var(--sm-accent-hover);
+  border-color: color-mix(in srgb, var(--sm-accent) 18%, var(--sm-border));
+  background: var(--sm-card-raised);
+  box-shadow: 0 3px 9px rgba(35, 58, 91, .07), inset 0 1px 0 rgba(255,255,255,.92);
+}
+.app .preferences-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 5px 1px;
+  cursor: pointer;
+}
+.app .preferences-switch-row > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.app .preferences-switch-row strong {
+  color: var(--sm-text);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+.app .preferences-switch-row small {
+  color: var(--sm-text-secondary);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.app .preferences-switch-row input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  position: relative;
+  flex: 0 0 40px;
+  width: 40px !important;
+  height: 24px !important;
+  min-width: 40px;
+  min-height: 24px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--sm-border-strong) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--sm-text-muted) 24%, var(--sm-card-muted)) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 33, 58, .10) !important;
+  cursor: pointer;
+  transition: background var(--sm-motion-standard) var(--sm-ease), border-color var(--sm-motion-standard) var(--sm-ease);
+}
+.app .preferences-switch-row input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(18, 34, 57, .22);
+  transition: transform var(--sm-motion-standard) var(--sm-ease-spring);
+}
+.app .preferences-switch-row input[type="checkbox"]:checked {
+  background: #347FC7 !important;
+  border-color: #347FC7 !important;
+}
+.app .preferences-switch-row input[type="checkbox"]:checked::before {
+  transform: translateX(16px);
+}
+.app .preferences-switch-row input[type="checkbox"]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--sm-accent) 36%, transparent) !important;
+  outline-offset: 3px;
+}
+.app .preferences-reset {
+  display: block;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 9px 10px;
+  color: var(--sm-accent-hover);
+  border: 1px solid var(--sm-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--sm-accent) 7%, var(--sm-card-raised));
+  font-size: 10.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.app .preferences-footnote {
+  margin: 9px 0 0;
+  color: var(--sm-text-muted);
+  font-size: 9px;
+  text-align: center;
+}
+
+html[data-studymate-theme="dark"] .app .preferences-menu {
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(255,255,255,.10), transparent 58%),
+    rgba(17, 23, 32, .96);
+  border-color: rgba(229, 240, 253, .16);
+  box-shadow: 0 24px 70px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.09);
+}
+html[data-studymate-theme="dark"] .app .preferences-theme-options {
+  background: rgba(0,0,0,.18);
+}
+html[data-studymate-theme="dark"] .app .preferences-theme-options button.is-selected {
+  color: #D9EBFF;
+  background: #26374B;
+  border-color: rgba(135, 189, 244, .22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+html[data-studymate-theme="dark"] .app .preferences-switch-row input[type="checkbox"] {
+  background: #394656 !important;
+}
+html[data-studymate-theme="dark"] .app .preferences-switch-row input[type="checkbox"]:checked {
+  background: #397DBD !important;
+}
+
+@keyframes sm-preferences-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* The top bar stays usable on compact iPhones; the popover tracks the viewport edge. */
+@media (max-width: 700px) {
+  .app .preferences-menu {
+    right: -3px;
+    width: min(340px, calc(100vw - 22px));
+    max-height: min(72dvh, 590px);
+  }
+}
+
+/* User-selected interface preferences, stored locally on this device. */
+html[data-studymate-density="compact"] .app .gridcards,
+html[data-studymate-density="compact"] .app .home-actions-stack,
+html[data-studymate-density="compact"] .app .course-picker-stack,
+html[data-studymate-density="compact"] .app .sectiongrid,
+html[data-studymate-density="compact"] .app .assignment-category-list {
+  gap: 11px !important;
+}
+html[data-studymate-density="compact"] .app .tile,
+html[data-studymate-density="compact"] .app .authcard,
+html[data-studymate-density="compact"] .app .connect,
+html[data-studymate-density="compact"] .app .course-picker-card,
+html[data-studymate-density="compact"] .app .assignment-category-group,
+html[data-studymate-density="compact"] .app .settings-card {
+  padding: 15px !important;
+}
+html[data-studymate-text="large"] .app .sub,
+html[data-studymate-text="large"] .app .tile p,
+html[data-studymate-text="large"] .app .authcard p,
+html[data-studymate-text="large"] .app .connect p,
+html[data-studymate-text="large"] .app .sectionhead p,
+html[data-studymate-text="large"] .app .reminders-panel-heading small,
+html[data-studymate-text="large"] .app .preferences-switch-row small {
+  font-size: 1.07em !important;
+  line-height: 1.55 !important;
+}
+html[data-studymate-motion="reduced"] .app *,
+html[data-studymate-motion="reduced"] .app *::before,
+html[data-studymate-motion="reduced"] .app *::after {
+  scroll-behavior: auto !important;
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+}
+html[data-studymate-transparency="reduced"] .app .lg-header,
+html[data-studymate-transparency="reduced"] .app .sidebar,
+html[data-studymate-transparency="reduced"] .app .mobile-nav.liquid-nav.lg-dock,
+html[data-studymate-transparency="reduced"] .app .preferences-menu,
+html[data-studymate-transparency="reduced"] .app .profile-menu,
+html[data-studymate-transparency="reduced"] .app .master-notes-window-toolbar,
+html[data-studymate-transparency="reduced"] .app .master-notes-reader-header,
+html[data-studymate-transparency="reduced"] .app .floating-ai-chat.sm-chat-sheet {
+  background: var(--sm-card-raised) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .preferences-menu { animation: none !important; }
+}

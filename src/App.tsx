@@ -16,6 +16,35 @@ import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 import { parsePowerPointSlides } from './pptx-utils';
 import AcademicTools from './AcademicTools';
 
+type InterfacePreferences = {
+  compactLayout: boolean;
+  largerText: boolean;
+  reduceMotion: boolean;
+  reduceTransparency: boolean;
+};
+
+const INTERFACE_PREFERENCES_KEY = 'studymate-interface-preferences-v1';
+const DEFAULT_INTERFACE_PREFERENCES: InterfacePreferences = {
+  compactLayout: false,
+  largerText: false,
+  reduceMotion: false,
+  reduceTransparency: false,
+};
+
+function readInterfacePreferences(): InterfacePreferences {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(INTERFACE_PREFERENCES_KEY) || '{}') as Partial<InterfacePreferences>;
+    return {
+      compactLayout: stored.compactLayout === true,
+      largerText: stored.largerText === true,
+      reduceMotion: stored.reduceMotion === true,
+      reduceTransparency: stored.reduceTransparency === true,
+    };
+  } catch {
+    return { ...DEFAULT_INTERFACE_PREFERENCES };
+  }
+}
+
 type Page =
   | 'Home'
   | 'My Courses'
@@ -971,6 +1000,10 @@ export default function App() {
     // A saved user choice of dark mode is still respected above.
     return false;
   });
+  const [interfacePreferences, setInterfacePreferences] = useState<InterfacePreferences>(() => readInterfacePreferences());
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const preferencesAreaRef = useRef<HTMLDivElement | null>(null);
+
 
   // Collapse the dock while scrolling down, then restore labels while scrolling up.
   // Listen to both the document and nested page scroller used on iOS.
@@ -1054,6 +1087,35 @@ export default function App() {
     setStudyMateTheme(dark ? 'dark' : 'light');
   }, [dark]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.studymateDensity = interfacePreferences.compactLayout ? 'compact' : 'comfortable';
+    root.dataset.studymateText = interfacePreferences.largerText ? 'large' : 'normal';
+    root.dataset.studymateMotion = interfacePreferences.reduceMotion ? 'reduced' : 'full';
+    root.dataset.studymateTransparency = interfacePreferences.reduceTransparency ? 'reduced' : 'full';
+    try {
+      window.localStorage.setItem(INTERFACE_PREFERENCES_KEY, JSON.stringify(interfacePreferences));
+    } catch {
+      // Preferences remain active for this session if storage is unavailable.
+    }
+  }, [interfacePreferences]);
+
+  useEffect(() => {
+    if (!preferencesOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!preferencesAreaRef.current?.contains(event.target as Node)) setPreferencesOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreferencesOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [preferencesOpen]);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -1066,6 +1128,10 @@ export default function App() {
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
   const [authNotification, setAuthNotification] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const updateInterfacePreference = (key: keyof InterfacePreferences, value: boolean) => {
+    setInterfacePreferences(current => ({ ...current, [key]: value }));
+  };
+
   const [profileOpen, setProfileOpen] = useState(false);
   const profileAreaRef = useRef<HTMLDivElement | null>(null);
   const [profileName, setProfileName] = useState('');
@@ -4779,13 +4845,73 @@ export default function App() {
             <RefreshCw className={refreshing ? 'spin' : ''} />
           </button>
 
-          <button
-            className="iconbtn lg-icon-btn"
-            onClick={() => setDark(!dark)}
-            aria-label="Toggle theme"
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+          <div className="preferences-area" ref={preferencesAreaRef}>
+            <button
+              className="iconbtn lg-icon-btn preferences-trigger"
+              type="button"
+              onClick={() => { setProfileOpen(false); setPreferencesOpen(open => !open); }}
+              aria-label="Open StudyMate preferences"
+              aria-haspopup="dialog"
+              aria-expanded={preferencesOpen}
+              aria-controls="studymate-preferences-menu"
+              title="Preferences"
+            >
+              <Settings size={18} />
+            </button>
+            {preferencesOpen && (
+              <section className="preferences-menu" id="studymate-preferences-menu" role="dialog" aria-label="StudyMate preferences">
+                <div className="preferences-menu-heading">
+                  <span className="preferences-menu-symbol"><Settings size={17} /></span>
+                  <span><strong>Preferences</strong><small>Personalise this StudyMate workspace</small></span>
+                </div>
+
+                <div className="preferences-group">
+                  <span className="preferences-group-label">Appearance</span>
+                  <div className="preferences-theme-options" role="group" aria-label="Appearance">
+                    <button type="button" className={!dark ? 'is-selected' : ''} aria-pressed={!dark} onClick={() => setDark(false)}>
+                      <Sun size={15} /> Light
+                    </button>
+                    <button type="button" className={dark ? 'is-selected' : ''} aria-pressed={dark} onClick={() => setDark(true)}>
+                      <Moon size={15} /> Dark
+                    </button>
+                  </div>
+                </div>
+
+                <div className="preferences-group">
+                  <span className="preferences-group-label">Display</span>
+                  <label className="preferences-switch-row">
+                    <span><strong>Compact layout</strong><small>Tighter spacing and more content on screen</small></span>
+                    <input type="checkbox" checked={interfacePreferences.compactLayout} onChange={event => updateInterfacePreference('compactLayout', event.target.checked)} />
+                  </label>
+                  <label className="preferences-switch-row">
+                    <span><strong>Larger text</strong><small>Increase supporting text for readability</small></span>
+                    <input type="checkbox" checked={interfacePreferences.largerText} onChange={event => updateInterfacePreference('largerText', event.target.checked)} />
+                  </label>
+                </div>
+
+                <div className="preferences-group">
+                  <span className="preferences-group-label">Accessibility</span>
+                  <label className="preferences-switch-row">
+                    <span><strong>Reduce motion</strong><small>Limit decorative movement and transitions</small></span>
+                    <input type="checkbox" checked={interfacePreferences.reduceMotion} onChange={event => updateInterfacePreference('reduceMotion', event.target.checked)} />
+                  </label>
+                  <label className="preferences-switch-row">
+                    <span><strong>Reduce transparency</strong><small>Use clearer, more solid surfaces</small></span>
+                    <input type="checkbox" checked={interfacePreferences.reduceTransparency} onChange={event => updateInterfacePreference('reduceTransparency', event.target.checked)} />
+                  </label>
+                </div>
+
+                <button
+                  type="button"
+                  className="preferences-reset"
+                  onClick={() => { setDark(false); setInterfacePreferences({ ...DEFAULT_INTERFACE_PREFERENCES }); }}
+                >
+                  Restore default preferences
+                </button>
+                <p className="preferences-footnote">Saved on this device only.</p>
+              </section>
+            )}
+          </div>
 
           {isManager ? (
           <div className="profile-area" ref={profileAreaRef}>

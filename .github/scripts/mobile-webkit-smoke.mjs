@@ -59,6 +59,19 @@ try {
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+    const preferencesTrigger = page.locator('.preferences-trigger');
+    if (!(await preferencesTrigger.isVisible())) throw new Error(theme + ': top-bar Preferences control is missing.');
+    await preferencesTrigger.click();
+    const preferencesMenu = page.locator('.preferences-menu');
+    await preferencesMenu.waitFor({ state: 'visible', timeout: 5000 });
+    for (const label of ['Light','Dark','Compact layout','Larger text','Reduce motion','Reduce transparency']) {
+      if (!(await preferencesMenu.getByText(label, { exact: true }).isVisible())) {
+        throw new Error(theme + ': Preferences is missing the ' + label + ' control.');
+      }
+    }
+    await page.keyboard.press('Escape');
+    await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
+    console.log('PASS preferences menu exposes theme and interface controls');
     // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
     await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
     const statusEdge = await page.evaluate(() => {
@@ -197,6 +210,13 @@ try {
 
     const chatLauncher = page.locator('.global-ai-chat-bubble').first();
     if (await chatLauncher.count()) {
+      const launcherLayer = await chatLauncher.evaluate(el => ({
+        position: getComputedStyle(el).position,
+        zIndex: Number.parseInt(getComputedStyle(el).zIndex, 10),
+      }));
+      if (launcherLayer.position !== 'fixed' || launcherLayer.zIndex <= 9998) {
+        throw new Error(theme + ': global AI launcher must remain above the full-screen Master Notes reader.');
+      }
       await chatLauncher.click({ force: true });
       await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
       const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
