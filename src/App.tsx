@@ -3514,7 +3514,10 @@ export default function App() {
             bold: true, color: titleColor, margin: 0, breakLine: false,
             valign: 'middle', fit: 'shrink'
           });
-          if (hasVisual) bodyBox = { ...bodyBox, h: Math.min(bodyBox.h, selectedTheme.style === 'split' ? 3.75 : 3.45) };
+          if (hasVisual) bodyBox = {
+            ...bodyBox,
+            h: Math.min(bodyBox.h, item.visual?.type === 'bars' ? 3.2 : (selectedTheme.style === 'split' ? 3.75 : 3.45))
+          };
           slide.addText(bulletLines.join('\n'), {
             ...bodyBox,
             fontFace: 'Aptos', fontSize: selectedTheme.style === 'split' ? 17 : 19,
