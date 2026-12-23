@@ -386,6 +386,24 @@ try {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
     console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
+    const reducedTransparency = await page.evaluate(() => {
+      const root = document.documentElement;
+      const previous = root.dataset.studymateTransparency;
+      root.dataset.studymateTransparency = 'reduced';
+      const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
+      const dock = document.querySelector('.mobile-nav.liquid-nav.lg-dock');
+      const result = {
+        header: header ? getComputedStyle(header).backdropFilter : 'missing',
+        dock: dock ? getComputedStyle(dock).backdropFilter : 'missing',
+      };
+      if (previous === undefined) delete root.dataset.studymateTransparency;
+      else root.dataset.studymateTransparency = previous;
+      return result;
+    });
+    if (reducedTransparency.header !== 'none' || reducedTransparency.dock !== 'none') {
+      throw new Error(theme + ': Reduce transparency must reach the portalled chat header and dock: ' + JSON.stringify(reducedTransparency));
+    }
+    console.log('PASS ' + theme + ' Reduce transparency reaches both body-level portal surfaces');
     await minimize.evaluate(element => element.click());
     await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { state: 'detached', timeout: 5000 });
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
