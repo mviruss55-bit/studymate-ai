@@ -149,9 +149,9 @@ Deno.serve(async (req:Request)=>{
       const query=answers.map(item=>item.topic+" "+item.question).join(" ").slice(0,1000);
       const context=makeContext(await retrieve(course,query,32));
       if(!context.text)return json({error:"The lecturer source material needed to assess these answers could not be found."},404);
-      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\\nLECTURER SOURCE MATERIAL:\\n"+context.text
-        +"\\nSTUDENT SHORT ANSWERS TO ASSESS:\\n"+JSON.stringify(answers)
-        +"\\nEvaluate each student's answer against the provided lecturer material and the model answer. Award partial credit from 0 to 1 for conceptually correct content; accept equivalent wording. Do not penalise grammar unless it obscures meaning. Do not award credit for unsupported claims. Do not require details absent from the source. Return JSON with results array containing index, score (number from 0 to 1) and concise feedback. Include each input index exactly once. Do not invent additional facts.";
+      const prompt="COURSE: "+course.title+" ("+(course.course_code||"no code")+")\nLECTURER SOURCE MATERIAL:\n"+context.text
+        +"\nSTUDENT SHORT ANSWERS TO ASSESS:\n"+JSON.stringify(answers)
+        +"\nEvaluate each student's answer against the provided lecturer material and the model answer. Award partial credit from 0 to 1 for conceptually correct content; accept equivalent wording. Do not penalise grammar unless it obscures meaning. Do not award credit for unsupported claims. Do not require details absent from the source. Return JSON with results array containing index, score (number from 0 to 1) and concise feedback. Include each input index exactly once. Do not invent additional facts.";
       const result=await generate(prompt,2600);
       const byIndex=new Map<number,any>();
       (Array.isArray(result.data?.results)?result.data.results:[]).forEach((item:any)=>{
