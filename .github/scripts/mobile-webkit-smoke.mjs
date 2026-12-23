@@ -139,6 +139,10 @@ try {
     }
     await largerTextToggle.evaluate(el => { el.click(); });
     await page.waitForFunction(() => document.documentElement.dataset.studymateText === 'normal');
+    const reducedTransparencyToggle = preferencesMenu.locator('.preferences-switch-row')
+      .filter({ hasText: 'Reduce transparency' }).locator('input[type="checkbox"]');
+    await reducedTransparencyToggle.evaluate(el => { el.click(); });
+    await page.waitForFunction(() => document.documentElement.dataset.studymateTransparency === 'reduced');
     await page.keyboard.press('Escape');
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
     console.log('PASS preferences controls update device state and Larger text causes no horizontal overflow');
@@ -388,8 +392,6 @@ try {
     console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
     const reducedTransparency = await page.evaluate(() => {
       const root = document.documentElement;
-      const previous = root.dataset.studymateTransparency;
-      root.dataset.studymateTransparency = 'reduced';
       const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
       const dock = document.querySelector('.mobile-nav.liquid-nav.lg-dock');
       const readFilters = element => {
@@ -409,38 +411,34 @@ try {
                 const standard = rule.style.getPropertyValue('backdrop-filter');
                 const webkit = rule.style.getPropertyValue('-webkit-backdrop-filter');
                 if (standard || webkit) matchedHeaderFilters.push({
-                  selector: rule.selectorText,
-                  standard,
-                  webkit,
+                  selector: rule.selectorText, standard, webkit,
                   standardPriority: rule.style.getPropertyPriority('backdrop-filter'),
                   webkitPriority: rule.style.getPropertyPriority('-webkit-backdrop-filter'),
                 });
               }
-            } catch { /* Ignore selectors or CSSOM rules that WebKit cannot inspect. */ }
+            } catch { /* Ignore unsupported CSSOM selectors. */ }
           }
           if (rule.cssRules) collectRules(rule.cssRules);
         }
       };
       for (const sheet of document.styleSheets) {
-        try { collectRules(sheet.cssRules); } catch { /* Ignore cross-origin sheets. */ }
+        try { collectRules(sheet.cssRules); } catch { /* Ignore cross-origin stylesheets. */ }
       }
-      const result = {
+      return {
         rootTheme: root.dataset.studymateTheme,
         rootTransparency: root.dataset.studymateTransparency,
         header: readFilters(header),
         dock: readFilters(dock),
         matchedHeaderFilters: matchedHeaderFilters.slice(-12),
       };
-      if (previous === undefined) delete root.dataset.studymateTransparency;
-      else root.dataset.studymateTransparency = previous;
-      return result;
     });
     const filtersDisabled = value => value.standard === 'none'
       && (value.webkit === '' || value.webkit === 'none');
-    if (!filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)) {
-      throw new Error(theme + ': Reduce transparency must disable both standard and WebKit backdrop filters on the portalled chat header and dock: ' + JSON.stringify(reducedTransparency));
+    if (reducedTransparency.rootTransparency !== 'reduced'
+      || !filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)) {
+      throw new Error(theme + ': the in-app Reduce transparency preference must disable standard and WebKit backdrop filters on both portal surfaces: ' + JSON.stringify(reducedTransparency));
     }
-    console.log('PASS ' + theme + ' Reduce transparency reaches both body-level portal surfaces');
+
     await minimize.evaluate(element => element.click());
     await page.waitForFunction(() => {
       const launcher = document.querySelector('[data-global-ai-launcher="true"]');
