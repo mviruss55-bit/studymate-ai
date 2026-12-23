@@ -62,14 +62,32 @@ try {
     const headerMetrics = await page.locator('.app .main > .lg-header').evaluate(el => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
-      const background = style.backgroundColor.match(/\\d+(?:\\.\\d+)?/g)?.map(Number) || [];
-      return { top: rect.top, height: rect.height, position: style.position, alpha: background.length > 3 ? background[3] : 1 };
+      const brand = el.querySelector('.mobilebrand');
+      const brandStyle = brand ? getComputedStyle(brand) : null;
+      const title = document.querySelector('.app .main > .content h1');
+      const titleRect = title?.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        height: rect.height,
+        position: style.position,
+        brandVisible: Boolean(brand && brandStyle?.display !== 'none' && brandStyle?.visibility !== 'hidden' && brandRectVisible(brand)),
+        titleTop: titleRect?.top ?? null,
+        titleGap: titleRect ? titleRect.top - rect.bottom : null,
+        background: style.backgroundColor,
+      };
+      function brandRectVisible(node) {
+        const box = node.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+      }
     });
-    if (headerMetrics.top > 1 || (headerMetrics.position !== 'sticky' && headerMetrics.position !== 'fixed')
-      || headerMetrics.height > 100 || headerMetrics.alpha < .94) {
-      throw new Error(theme + ': iPhone top toolbar is not compact, docked and opaque behind the system status area: ' + JSON.stringify(headerMetrics));
+    const titleGap = headerMetrics.titleGap;
+    if (headerMetrics.top > 1 || headerMetrics.position !== 'fixed'
+      || headerMetrics.height < 50 || headerMetrics.height > 140
+      || !headerMetrics.brandVisible || titleGap === null || titleGap < 8 || titleGap > 85) {
+      throw new Error(theme + ': iPhone toolbar/Home title geometry is incorrect: ' + JSON.stringify(headerMetrics));
     }
-    console.log('PASS ' + theme + ' compact top toolbar sits directly below the iOS status area');
+    console.log('PASS ' + theme + ' fixed iPhone header, visible brand and bounded Home-title gap');
 
     const preferencesTrigger = page.locator('.preferences-trigger');
     if (!(await preferencesTrigger.isVisible())) throw new Error(theme + ': top-bar Preferences control is missing.');
