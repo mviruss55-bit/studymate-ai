@@ -47,6 +47,7 @@ jobs:
             ['All seven learning tools are available inside Study Room', ['companion','quiz','planner','writing','performance','search','voice'].every(id => ui.includes("id: '" + id + "'")) && app.includes('<AcademicTools')],
             ['Lecture Companion retrieves grounded lecture text and returns source links', edge.includes('search_studymate_course_context') && edge.includes('sourceRefs') && ui.includes('Open original document')],
             ['Adaptive quiz covers multiple choice, true/false and short answer', edge.includes('multiple_choice') && edge.includes('true_false') && edge.includes('short_answer') && ui.includes('attemptWeakTopics')],
+            ['Adaptive quiz has a protected Cloudflare AI fallback when Gemini is missing', edge.includes('studymate_read_cloudflare_worker_key') && edge.includes('action:"study_guide"') && edge.includes('geminiApiKeyValid') && edge.includes('Cloudflare Workers AI') && !edge.includes('Gemini AI is not configured.')],
             ['Quiz attempts are graded, saved and fed back as weak topics', ui.includes('finishQuiz') && ui.includes('weakTopics') && ui.includes("persist('quiz'")],
             ['Planner schedules from assignment due dates, manually entered exams and chosen weekdays', ui.includes('item.due_at') && ui.includes('examDeadlines') && ui.includes('availableDays') && ui.includes('addExamDeadline') && ui.includes('completedSessions') && ui.includes("persist('planner'")],
             ['Writing Studio reviews supplied brief, rubric and APA 7 and requires course context', edge.includes('Never invent authors') && edge.includes('citationWarnings') && ui.includes('APA 7 checks') && ui.includes("activeTab === 'writing' && selectedCourse")],
@@ -131,7 +132,7 @@ jobs:
             ['Dock uses safe-area positioning, pointer-reactive highlights and a compact scroll state', styles.includes('env(safe-area-inset-bottom, 0px)') && styles.includes('--glass-x,50%') && styles.includes('.mobile-nav.liquid-nav.lg-dock.is-shrunk') && styles.includes('backdrop-filter: blur(36px) saturate(220%)')],
             ['Dock dark appearance and reduced-transparency accessibility fallback are present', styles.includes('.app.dark .mobile-nav.liquid-nav.lg-dock') && styles.includes('@media (prefers-reduced-transparency: reduce)') && styles.includes('backdrop-filter: none !important')],
             ['Phone dock is viewport-centered rather than using the legacy half-screen offset', styles.includes('.mobile-nav.liquid-nav.lg-dock') && styles.includes('left: auto !important') && styles.includes('right: auto !important') && styles.includes('width: 100vw !important') && styles.includes('box-sizing: border-box !important')],
-            ['All five dock labels remain visible while scrolling on mobile', app.includes("? 'AI Tools'") && !app.includes('dockCollapsed') && styles.includes('.mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-label') && styles.includes('visibility: visible !important') && styles.includes('opacity: 1 !important')],
+            ['Expanded dock shows five names and compact scroll state becomes a centered icon-only dock', app.includes("? 'AI Tools'") && app.includes('dockCollapsed') && app.includes("dockCollapsed ? ' is-shrunk'") && styles.includes('max-width: min(318px') && styles.includes('.mobile-nav.liquid-nav.lg-dock.is-shrunk .lg-dock-label') && styles.includes('display: none !important')],
             ['Seven Academic Tools are moved above revision preferences for discoverability', app.indexOf('<AcademicTools') > -1 && app.indexOf('<AcademicTools') < app.indexOf('Make StudyMate teach your way')],
             ['AI orb is smaller and uses the simple chat-plus-spark identity', app.includes('sm-ai-orb-spark') && styles.includes('width: 54px !important') && styles.includes('width: 43px !important')],
             ['Dark mode paints the iOS safe area, page root and status bar before first paint', app.includes("setMeta('apple-mobile-web-app-status-bar-style'") && styles.includes('html[data-studymate-theme="dark"] body') && styles.includes('background-color: #080A0F !important') && fs.readFileSync('index.html', 'utf8').includes('statusMeta.content = mode === \'dark\' ? \'black\' : \'default\';')],
@@ -139,9 +140,11 @@ jobs:
             ['Master Notes chapter actions open StudyMate AI', app.includes('function askAiAboutMasterNotes') && app.includes('master-notes-chapter-ai')],
             ['Selected Master Notes chapter content is passed to AI', app.includes('studyContext: isQuickGreeting') && app.includes('chapterContent')],
             ['AI receives active screen and course context', app.includes('appContext: {') && edge.includes('CURRENT STUDYMATE SCREEN')],
-            ['AI memory preserves user turns before the provider responds', app.includes('Save the student\'s request before waiting for the AI')],
-            ['Chat memory keeps extracted document text for later follow-ups', app.includes("extractedText: String(extractedText ||") && app.includes('Earlier attachment: ') && edge.includes('extractedText: String(file?.extractedText || "")')],
-            ['Memory saves are serialized to avoid older writes overwriting newer turns', app.includes('aiChatMemorySaveQueueRef.current')],
+            ['Chat transcript is session-only and old saved conversations are never restored or written', app.includes('Current chat only') && !app.includes('requestAiChatMemory') && !app.includes('queueAiChatMemorySave') && !app.includes('load_chat_memory') && !app.includes('save_chat_memory') && edge.includes('Chat history is disabled')],
+            ['Current conversation still carries attachment text while it is open', app.includes("extractedText: String(extractedText ||") && app.includes('Earlier attachment: ') && app.includes('attachments: attachmentPreviews')],
+            ['Clear conversation resets active messages and temporary session context', app.includes('function clearAiChatConversation') && app.includes('setAiChatMessages([])') && app.includes("setAiChatMemorySummary('')") && app.includes('Clear conversation')],
+            ['Chat composer retains attachments, voice input and a dedicated send action', app.includes('<Plus size={21}/>') && app.includes('toggleAiVoiceTyping') && app.includes('<ArrowUp') && styles.includes('A single floating composer')],
+            ['Chat header identifies temporary session instead of saved-memory status', app.includes('sm-ai-header-session') && app.includes('Current chat only') && !app.includes('sm-ai-header-memory')],
             ['AI bubble and chat are layered above expanded Master Notes', styles.includes('.global-ai-chat-bubble { z-index:2147483646 !important; }') && styles.includes('.floating-ai-chat,.floating-ai-chat.sm-chat-sheet { z-index:2147483647 !important; }')],
             ['PowerPoint preview button opens an in-app slide dialog', app.includes('sm-chat-preview-trigger') && app.includes('setPptPreviewMessage(message)') && app.includes('aria-label="PowerPoint slide preview"')],
             ['Word and PDF have their own in-app preview actions', app.includes("format === 'docx' || format === 'pdf'") && app.includes('setDocumentPreviewMessage(message)') && app.includes('Preview Word') && app.includes('Preview PDF')],
@@ -332,47 +335,22 @@ jobs:
 
           console.log(`DOCX ${wordBytes.byteLength} bytes; PDF ${pdfBytes.byteLength} bytes; PPTX ${pptxBytes} bytes.`);
           NODE
-      - name: Smoke-test persistent chat memory load and save
+      - name: Verify chat transcripts remain session-only
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const source = fs.readFileSync('src/supabase.ts', 'utf8');
-          const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
-          const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
-          if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const clientId = crypto.randomUUID();
-          const call = async (action, extra = {}) => {
-            const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
-              method: 'POST',
-              headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action, clientId, ...extra }),
-              signal: AbortSignal.timeout(15000),
-            });
-            const body = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(`Chat memory ${action} failed (HTTP ${response.status}): ${body.error || 'unknown error'}`);
-            return body;
-          };
-          const memoryMessages = [
-            { role: 'user', content: 'I am preparing my ENG101 report. Keep the selected topic as Topic 1.', attachments: [{ name: 'ENG101 lecture.pdf', mimeType: 'application/pdf', kind: 'document', extractedText: 'Author-date referencing identifies the author and year, and every in-text citation must appear in the reference list.' }] },
-            { role: 'assistant', content: 'Understood. We will continue with Topic 1 and use the report brief.' },
-            ...Array.from({ length: 18 }, (_, index) => ({
-              role: index % 2 ? 'assistant' : 'user',
-              content: 'Persistent continuity check message ' + (index + 1),
-            })),
-          ];
-          await call('save_chat_memory', {
-            messages: memoryMessages,
-            memorySummary: 'ENG101 written report; Topic 1 selected; continue with the lecturer brief.',
-          });
-          const restored = await call('load_chat_memory');
-          if (restored.messages?.length !== 20 || !restored.memorySummary?.includes('Topic 1')) {
-            throw new Error('Persistent chat memory did not restore the longer conversation and summary.');
+          const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const edge = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
+          if (app.includes('requestAiChatMemory') || app.includes('queueAiChatMemorySave') || app.includes('load_chat_memory') || app.includes('save_chat_memory')) {
+            throw new Error('The frontend must not load or save previous chat transcripts.');
           }
-          const restoredFileText = restored.messages[0]?.attachments?.[0]?.extractedText || '';
-          if (!restoredFileText.includes('Author-date referencing')) {
-            throw new Error('Persistent chat memory did not restore the extracted text from the earlier attachment.');
+          if (!app.includes('function clearAiChatConversation') || !app.includes('Current chat only')) {
+            throw new Error('The current chat is missing its clear control or session-only indicator.');
           }
-          console.log('Persistent StudyMate chat memory save/load passed.');
+          if (!edge.includes('Chat history is disabled') || !edge.includes('}, 410)')) {
+            throw new Error('The legacy chat-history endpoint must reject old clients.');
+          }
+          console.log('Chat transcript persistence is disabled; current-session clear controls are present.');
           NODE
       - name: Smoke-test public access, uploads and deadline contracts
         run: |
@@ -386,13 +364,13 @@ jobs:
           const workerHeaders = fs.readFileSync('public/_headers', 'utf8');
           const curriculumMigration = fs.readFileSync('supabase/migrations/20261223051656_create_bhrm_three_year_curriculum_knowledge_map.sql', 'utf8');
           const checks = [
-            ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('hourly StudyMate chat-memory limit')],
+            ['Legacy chat-history API is disabled and cannot load or save transcripts', ai.includes('Chat history is disabled') && ai.includes('}, 410)') && !ai.includes('studymate_chat_memory')],
             ['Public document preview returns archive and preview metadata', ['archiveEntry:', 'mimeType:', 'fileName:', 'previewText:'].every(field => file.includes(field))],
             ['Browser deadline notifications use a 15-day window', app.includes('noticeEnd.setDate(noticeEnd.getDate() + 15)') && app.includes('studymate-15-day-deadline-notifications-v1')],
             ['Home deadline reminders use a 15-day window', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15)')],
             ['Upload queue cleanup covers JSZip import failures', app.includes("    try {\n      const { default: JSZip } = await import('jszip');") && app.includes('The upload queue stopped before all documents finished')],
             ['OAuth policy reference documents owner-scoped read access', oauth.includes('client_id') && oauth.includes('auth.uid()') && oauth.includes('user_id')],
-            ['Master Notes chat uses a separate persistent memory namespace', app.includes("aiChatStudyContext?.mode === 'master_notes'") && app.includes("conversationScope: 'default' | 'master-notes'") && ai.includes('body?.conversationScope === "master-notes"') && ai.includes('":master-notes"')],
+            ['Master Notes sends selected lecturer source context into the current chat only', app.includes("mode: 'master_notes'") && app.includes('sourceMaterialIds') && app.includes('setAiChatStudyContext')],
             ['Master Notes handoff includes the active lecturer source IDs', app.includes("mode: 'master_notes'") && app.includes('sourceMaterialIds') && ai.includes('selectedStudySourceSet.has(sourceId)')],
             ['Master Notes retrieval excludes assignment and assessment sources', ai.includes('MASTER NOTES SOURCE BOUNDARY') && ai.includes('if (!isMasterNotesStudy && /assignment|coursework|assessment') && ai.includes('Assignment briefs and assessment records were excluded.')],
             ['StudyMate assistant prompt no longer encourages the Hiya greeting', ai.includes('do not greet the student with “hiya”') && !ai.includes('Light phrases such as “hiya”')],
