@@ -23,7 +23,7 @@ Use the regular glass treatment for:
 - Global top toolbar and desktop sidebar.
 - Mobile navigation dock and its selected-tab lens.
 - Small icon controls, popovers, profile menus and transient actions.
-- Chat toolbar and composer controls.
+- Chat header identity bar uses a crisp, specular opaque surface so it does not blur the solid transcript canvas; the minimise/clear buttons and composer controls retain restrained glass materials.
 - Temporary toolbars attached to readers and previews.
 
 Clear glass is not the default for text-heavy controls. Use an opaque fallback when transparency is reduced or the browser cannot render backdrop filters.
