@@ -21,7 +21,7 @@ This is a living operational checklist. A green build means the code passed the 
 | Service worker | Handles `push` events and displays a notification, then safely focuses/navigates StudyMate when the notification is tapped. It does not cache private classroom documents. |
 | Documents and coursework | Existing CI checks passed for PowerPoint parse/archive/export, Word/PDF generation, upload/deadline contracts and session-only chat. |
 | Push FK performance | Added the missing `studymate_push_deliveries(endpoint_hash)` index after confirming the existing primary key starts with `assignment_id`. The live performance advisor no longer reports an unindexed foreign key. |
-| Deployment and WebKit validation | Latest main commit `b787fadd7b5baec51425250a804806af654335bb` passed the full GitHub Actions workflow and Cloudflare deployment. iPhone-sized WebKit checks passed in light and dark mode, with no Home horizontal overflow and successful chat scroll/title/minimise checks. This is browser-engine emulation, not physical iPhone/APNs validation. |
+| Deployment and WebKit validation | Last successful main commit `b787fadd7b5baec51425250a804806af654335bb` passed the full GitHub Actions workflow and Cloudflare deployment. iPhone-sized WebKit checks passed in light and dark mode, with no Home horizontal overflow and successful chat scroll/title/minimise checks. This is browser-engine emulation, not physical iPhone/APNs validation. |
 
 ## Remaining release blockers
 
