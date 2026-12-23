@@ -455,6 +455,53 @@ jobs:
             if (!ok) throw new Error('StudyMate guardrail regression: ' + label);
           }
           NODE
+      - name: Verify background Web Push service and live subscription endpoint
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const push = fs.readFileSync('supabase/functions/studymate-push/index.ts', 'utf8');
+          const sw = fs.readFileSync('public/sw.js', 'utf8');
+          const migration = fs.readFileSync('supabase/migrations/20261223133731_studymate_web_push.sql', 'utf8');
+          const retention = fs.readFileSync('supabase/migrations/20261223134613_studymate_push_retention_cleanup.sql', 'utf8');
+          const checks = [
+            ['Service worker handles real push events and displays a notification', sw.includes("addEventListener('push'") && sw.includes('self.registration.showNotification') && sw.includes("addEventListener('notificationclick'")],
+            ['Push endpoint validates known HTTPS push-service hosts and subscription key lengths', push.includes('isAllowedPushEndpoint') && push.includes('web.push.apple.com') && push.includes('decodeBase64Url(keys.p256dh).length === 65') && push.includes('decodeBase64Url(keys.auth).length === 16')],
+            ['Subscription storage is restricted to the service role with RLS enabled', migration.includes('ENABLE ROW LEVEL SECURITY') && migration.includes('REVOKE ALL ON TABLE public.studymate_push_subscriptions FROM PUBLIC, anon, authenticated') && migration.includes('TO service_role')],
+            ['Scheduled dispatch is authenticated using the Vault-backed HMAC secret', push.includes('studymate_get_push_config') && push.includes('x-studymate-signature') && push.includes('crypto.subtle.sign("HMAC"') && push.includes('> 300')],
+            ['Subscriptions are rate-limited by device and network', push.includes('push:") + action + ":device:"') && push.includes(':network:') && push.includes('p_limit: 90')],
+            ['Background notifications can be enabled and disabled from Home', app.includes('pushManager.subscribe') && app.includes('callStudyMatePushApi(\'subscribe\'') && app.includes('callStudyMatePushApi(\'unsubscribe\'') && app.includes('Background alerts enabled') && app.includes('Turn off background alerts')],
+            ['Push notifications deduplicate the matching local deadline tag', push.includes('tag: "studymate-deadline-" + assignment.id + ":" + dueAt.slice(0, 10)')],
+            ['Push subscriptions and delivery receipts have defined automatic retention', retention.includes('interval \'180 days\'') && retention.includes('interval \'90 days\'')],
+          ];
+          for (const [label, ok] of checks) {
+            console.log((ok ? 'PASS ' : 'FAIL ') + label);
+            assert.ok(ok, label);
+          }
+
+          const supabaseSource = fs.readFileSync('src/supabase.ts', 'utf8');
+          const baseUrl = supabaseSource.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1,-1);
+          const publicKey = supabaseSource.match(/'sb_publishable_[A-Za-z0-9_-]+'/)?.[0]?.slice(1,-1);
+          const expectedVapid = push.match(/const VAPID_PUBLIC_KEY = "([^"]+)"/)?.[1];
+          assert.ok(baseUrl && publicKey && expectedVapid, 'Live push endpoint test has its public configuration');
+          const keyResponse = await fetch(baseUrl + '/functions/v1/studymate-push/vapid-public-key', {
+            headers: { apikey: publicKey },
+            signal: AbortSignal.timeout(15000),
+          });
+          assert.equal(keyResponse.status, 200, 'VAPID public-key endpoint must return HTTP 200');
+          const keyData = await keyResponse.json();
+          assert.equal(keyData.publicKey, expectedVapid, 'Deployed VAPID public key must match the checked-in public key');
+
+          const unauthorizedDispatch = await fetch(baseUrl + '/functions/v1/studymate-push', {
+            method: 'POST',
+            headers: { apikey: publicKey, 'content-type': 'application/json' },
+            body: JSON.stringify({ action: 'dispatch' }),
+            signal: AbortSignal.timeout(15000),
+          });
+          assert.equal(unauthorizedDispatch.status, 401, 'Unsigned public dispatch requests must be rejected');
+          console.log('PASS live VAPID endpoint and unsigned dispatch rejection');
+          NODE
       - name: Smoke-test live Supabase AI streaming endpoint
         run: |
           node --input-type=module <<'NODE'
