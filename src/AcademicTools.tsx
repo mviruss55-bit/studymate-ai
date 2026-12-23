@@ -91,12 +91,14 @@ export default function AcademicTools({
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
   const [quizSources, setQuizSources] = useState<Source[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, string>>({});
-  const [quizSelfRatings, setQuizSelfRatings] = useState<Record<number, boolean>>({});
+  const [quizShortAnswers, setQuizShortAnswers] = useState<Record<number, string>>({});
+  const [quizShortAnswerReviews, setQuizShortAnswerReviews] = useState<Record<number, { score: number; feedback: string }>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [quizSummary, setQuizSummary] = useState<{ score: number; total: number; weakTopics: string[] } | null>(null);
   const [plannerHours, setPlannerHours] = useState(2);
   const [plannerDays, setPlannerDays] = useState(5);
+  const [availableDays, setAvailableDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [completedSessions, setCompletedSessions] = useState<string[]>([]);
   const [examDeadlines, setExamDeadlines] = useState<ExamDeadline[]>([]);
   const [examTitle, setExamTitle] = useState('');
@@ -190,6 +192,7 @@ export default function AcademicTools({
         if (item.toolKey === 'planner') {
           setPlannerHours(Math.min(8, Math.max(0.5, Number(value.hoursPerDay) || 2)));
           setPlannerDays(Math.min(7, Math.max(1, Number(value.daysPerWeek) || 5)));
+          setAvailableDays(Array.isArray(value.availableDays) && value.availableDays.length ? value.availableDays.filter((day: number) => Number.isInteger(day) && day >= 1 && day <= 7) : [1, 2, 3, 4, 5]);
           setCompletedSessions(Array.isArray(value.completedSessions) ? value.completedSessions : []);
           setExamDeadlines(Array.isArray(value.examDeadlines) ? value.examDeadlines : []);
         }
@@ -251,7 +254,7 @@ export default function AcademicTools({
         const key = localDateKey(day);
         const weekday = day.getDay();
         const weekdayNumber = weekday === 0 ? 7 : weekday;
-        if (weekdayNumber > plannerDays && plannerDays < 7) continue;
+        if (!availableDays.includes(weekdayNumber)) continue;
         const used = occupied.get(key) || 0;
         const remaining = capacity - used;
         if (remaining < 25) continue;
@@ -275,7 +278,7 @@ export default function AcademicTools({
       }
     }
     return sessions.sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
-  }, [courseAssignments, examDeadlines, courseId, plannerHours, plannerDays, selectedCourse?.title]);
+  }, [courseAssignments, examDeadlines, courseId, plannerHours, availableDays, selectedCourse?.title]);
 
   const performance = useMemo(() => {
     const attempts = quizAttempts.filter(item => item.courseId === courseId);
@@ -317,7 +320,7 @@ export default function AcademicTools({
   async function generateQuiz() {
     if (!selectedCourse) return;
     setLoading(true); setNotice('Building a quiz from your indexed lecturer materials…');
-    setQuizQuestions([]); setQuizSources([]); setQuizAnswers({}); setQuizSelfRatings({}); setQuizSubmitted(false); setQuizSummary(null);
+    setQuizQuestions([]); setQuizSources([]); setQuizAnswers({}); setQuizShortAnswers({}); setQuizShortAnswerReviews({}); setQuizSubmitted(false); setQuizSummary(null);
     try {
       const result = await requestTool({
         action: 'generate_quiz', courseId, questionCount: 10,
@@ -333,30 +336,50 @@ export default function AcademicTools({
 
   async function finishQuiz() {
     if (!quizQuestions.length || quizSubmitted || !selectedCourse) return;
+    setLoading(true); setNotice('');
+    let shortReviews: Record<number, { score: number; feedback: string }> = {};
+    const shortAnswers = quizQuestions.map((question, index) => ({
+      index, question: question.question, modelAnswer: question.correctAnswer,
+      studentAnswer: quizShortAnswers[index] || '', topic: question.topic || 'General understanding',
+      sourceIds: question.sourceIds || [],
+    })).filter(item => item.studentAnswer.trim());
+    try {
+      if (shortAnswers.length) {
+        const result = await requestTool({ action: 'grade_short_answers', courseId, answers: shortAnswers });
+        shortReviews = Object.fromEntries((Array.isArray(result.results) ? result.results : []).map((item: any) => [
+          Number(item.index), { score: Math.max(0, Math.min(1, Number(item.score) || 0)), feedback: safeText(item.feedback, 900) },
+        ]));
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Short answers could not be assessed. Your quiz has not been submitted.');
+      setLoading(false);
+      return;
+    }
     const topicMap = new Map<string, { correct: number; total: number }>();
     let score = 0;
     quizQuestions.forEach((question, index) => {
-      let correct = false;
-      if (question.type === 'short_answer') correct = quizSelfRatings[index] === true;
-      else correct = normaliseAnswer(quizAnswers[index] || '') === normaliseAnswer(question.correctAnswer || '');
+      const correct = question.type === 'short_answer'
+        ? (shortReviews[index]?.score || 0) >= 0.65
+        : normaliseAnswer(quizAnswers[index] || '') === normaliseAnswer(question.correctAnswer || '');
       if (correct) score++;
       const topic = question.topic || 'General understanding';
       const bucket = topicMap.get(topic) || { correct: 0, total: 0 };
       bucket.total++; if (correct) bucket.correct++;
       topicMap.set(topic, bucket);
     });
-    const weakTopics = [...topicMap.entries()].filter(([, v]) => v.correct / v.total < 0.7).map(([topic]) => topic);
+    const weakTopics = [...topicMap.entries()].filter(([, value]) => value.correct / value.total < 0.7).map(([topic]) => topic);
     const attempt: QuizAttempt = {
       id: crypto.randomUUID(), courseId, courseTitle: selectedCourse.title,
       score, total: quizQuestions.length, completedAt: new Date().toISOString(),
-      topicResults: [...topicMap.entries()].map(([topic, value]) => ({ topic, ...value })),
-      weakTopics,
+      topicResults: [...topicMap.entries()].map(([topic, value]) => ({ topic, ...value })), weakTopics,
     };
     const nextAttempts = [...quizAttempts, attempt].slice(-100);
+    setQuizShortAnswerReviews(shortReviews);
     setQuizSubmitted(true); setQuizSummary({ score, total: quizQuestions.length, weakTopics });
     setQuizAttempts(nextAttempts);
     try { await persist('quiz', { attempts: nextAttempts }); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Your result could not be saved.'); }
+    finally { setLoading(false); }
   }
 
   async function addExamDeadline(event: React.FormEvent) {
@@ -366,11 +389,11 @@ export default function AcademicTools({
       id: crypto.randomUUID(), courseId, title: examTitle.trim().slice(0, 120), date: examDate,
     }];
     setExamDeadlines(next); setExamTitle(''); setExamDate('');
-    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: plannerDays, completedSessions, examDeadlines: next }); }
+    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: availableDays.length, availableDays, completedSessions, examDeadlines: next }); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'The exam date could not be saved.'); }
   }
   async function savePlanner() {
-    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: plannerDays, completedSessions, examDeadlines }); }
+    try { await persist('planner', { hoursPerDay: plannerHours, daysPerWeek: availableDays.length, availableDays, completedSessions, examDeadlines }); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Your planner could not be saved.'); }
   }
   async function saveWriting() {
@@ -523,10 +546,9 @@ export default function AcademicTools({
           <div className="at-question-meta"><span>QUESTION {index + 1}</span><small>{question.type.replace('_', ' ')} · {question.topic}</small></div>
           <h4>{question.question}</h4>
           {question.type === 'short_answer' ? <div className="at-self-mark">
-            {!quizSubmitted ? <><p>Write your answer in your own notes, then assess your understanding:</p>
-              <button type="button" className={quizSelfRatings[index] === true ? 'selected' : ''} onClick={() => setQuizSelfRatings(current => ({ ...current, [index]: true }))}>I could explain this</button>
-              <button type="button" className={quizSelfRatings[index] === false ? 'selected' : ''} onClick={() => setQuizSelfRatings(current => ({ ...current, [index]: false }))}>I need more practice</button></>
-              : <p className="at-correct-answer"><b>Model answer:</b> {question.correctAnswer}</p>}
+            {!quizSubmitted ? <><p>Write your answer below. StudyMate will assess it against the lecturer material.</p>
+              <textarea rows={3} value={quizShortAnswers[index] || ''} onChange={event => setQuizShortAnswers(current => ({ ...current, [index]: event.target.value }))} placeholder="Type your short answer…" /></>
+              : <><p className="at-correct-answer"><b>AI assessment:</b> {quizShortAnswerReviews[index]?.feedback || 'No separate written assessment was returned.'}</p><p className="at-correct-answer"><b>Model answer:</b> {question.correctAnswer}</p></>}
           </div> : <div className="at-options">
             {(question.options?.length ? question.options : ['True', 'False']).map(option => <button key={option} type="button" disabled={quizSubmitted} className={quizAnswers[index] === option ? 'selected' : ''} onClick={() => setQuizAnswers(current => ({ ...current, [index]: option }))}>{option}</button>)}
             {quizSubmitted && <p className="at-correct-answer"><b>Answer:</b> {question.correctAnswer}</p>}
@@ -534,7 +556,7 @@ export default function AcademicTools({
           {quizSubmitted && <div className="at-explanation"><b>Why:</b> {question.explanation}</div>}
           {question.sourceIds?.length > 0 && renderSources(quizSources.filter(source => question.sourceIds.includes(source.sourceRef || '')))}
         </article>)}
-        {!quizSubmitted ? <button className="at-primary-wide" type="button" onClick={finishQuiz} disabled={quizQuestions.some((question, index) => question.type === 'short_answer' ? quizSelfRatings[index] === undefined : !quizAnswers[index])}>Submit answers and review</button>
+        {!quizSubmitted ? <button className="at-primary-wide" type="button" onClick={finishQuiz} disabled={quizQuestions.some((question, index) => question.type === 'short_answer' ? !(quizShortAnswers[index] || '').trim() : !quizAnswers[index]) || loading}>Submit answers and review</button>
           : <div className="at-result"><strong>{quizSummary?.score} / {quizSummary?.total} correct</strong><span>{quizSummary?.weakTopics.length ? 'Revise: ' + quizSummary.weakTopics.join(', ') : 'No weak topics were identified in this attempt.'}</span></div>}
       </div>}
       <div className="at-quiz-history"><b>Practice history</b>{allQuizAttempts.slice(-5).reverse().map(attempt => <div key={attempt.id}><span>{new Date(attempt.completedAt).toLocaleDateString()}</span><strong>{attempt.score}/{attempt.total}</strong><small>{attempt.weakTopics.length ? 'Needs revision: ' + attempt.weakTopics.join(', ') : 'No weak areas flagged'}</small></div>)}{!allQuizAttempts.length && <small>Your completed quiz results will appear here.</small>}</div>
@@ -550,7 +572,7 @@ export default function AcademicTools({
       {!!examDeadlines.filter(item => item.courseId === courseId).length && <div className="at-exam-chips">{examDeadlines.filter(item => item.courseId === courseId).map(item => <span key={item.id}>{item.title} · {dateLabel(item.date)}<button type="button" aria-label={'Remove ' + item.title} onClick={() => setExamDeadlines(current => current.filter(value => value.id !== item.id))}><X size={12} /></button></span>)}</div>}
       <div className="at-planner-settings">
         <label>Study hours per day <select value={plannerHours} onChange={event => setPlannerHours(Number(event.target.value))}>{[0.5,1,1.5,2,2.5,3,4,5,6,8].map(value => <option key={value} value={value}>{value} hours</option>)}</select></label>
-        <label>Study days per week <select value={plannerDays} onChange={event => setPlannerDays(Number(event.target.value))}>{[3,4,5,6,7].map(value => <option key={value} value={value}>{value} days</option>)}</select></label>
+        <div className="at-available-days"><span>Available study days</span><div>{[{id:1,label:'Mon'},{id:2,label:'Tue'},{id:3,label:'Wed'},{id:4,label:'Thu'},{id:5,label:'Fri'},{id:6,label:'Sat'},{id:7,label:'Sun'}].map(day => <button key={day.id} type="button" className={availableDays.includes(day.id) ? 'active' : ''} aria-pressed={availableDays.includes(day.id)} onClick={() => setAvailableDays(current => current.includes(day.id) ? current.filter(value => value !== day.id) : [...current, day.id].sort())}>{day.label}</button>)}</div></div>
         <button type="button" onClick={savePlanner} disabled={saving}><Check size={15} /> Save settings</button>
       </div>
       <p className="at-hint">The planner schedules sessions around unfinished assignment deadlines and exam/test dates you add for this course. It spreads work into 25–45 minute sessions within your daily study-hour limit.</p>
