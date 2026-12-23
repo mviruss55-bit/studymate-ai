@@ -369,7 +369,7 @@ jobs:
           if (app.includes('requestAiChatMemory') || app.includes('queueAiChatMemorySave') || app.includes('load_chat_memory') || app.includes('save_chat_memory')) {
             throw new Error('The frontend must not load or save previous chat transcripts.');
           }
-          if (!app.includes('function clearAiChatConversation') || !app.includes('Current chat only')) {
+          if (!app.includes('function clearAiChatConversation') || !app.includes('sm-ai-clear-chat') || !app.includes('sm-ai-minimize-chat')) {
             throw new Error('The current chat is missing its clear control or session-only indicator.');
           }
           if (!edge.includes('Chat history is disabled') || !edge.includes('}, 410)')) {
