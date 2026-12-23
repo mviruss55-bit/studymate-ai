@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
+import { parsePowerPointSlides } from './pptx-utils';
 
 type Page =
   | 'Home'
@@ -47,13 +48,6 @@ type AiChatMessage = {
   exportFormats?: AiChatExportFormat[];
 };
 
-type AiChatSlide = {
-  number: number;
-  title: string;
-  body: string[];
-  notes: string[];
-};
-
 type AiPptTheme = {
   id: string;
   name: string;
@@ -88,73 +82,6 @@ const AI_PPT_THEMES: AiPptTheme[] = [
 
 const DEFAULT_AI_PPT_THEME_ID = 'ocean-blue';
 
-function parsePowerPointSlides(content: string): AiChatSlide[] {
-  const slides: AiChatSlide[] = [];
-  const slideByNumber = new Map<number, AiChatSlide>();
-  let current: AiChatSlide | null = null;
-  let inNotes = false;
-  const clean = (value: string) => String(value || '')
-    .replace(/^\s{0,3}#{1,6}\s*/, '')
-    .replace(/^\s*[-*+]\s+/, '')
-    .replace(/^\s*\d+[.)]\s+/, '')
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*(.*?)\*/g, '$1')
-    .replace(/__(.*?)__/g, '$1')
-    .replace(/_(.*?)_/g, '$1')
-    .replace(/\x60(.*?)\x60/g, '$1')
-    .trim();
-  const isGenericTitle = (value: string) => /^(title|title and company overview|company overview|presentation overview|overview)$/i.test(value.trim());
-
-  for (const row of String(content || '').replace(/\r/g, '').split('\n')) {
-    const raw = row.trim();
-    const slideMatch = raw.match(/^(?:#{1,3}\s*)?(?:slide\s*)?(\d{1,2})\s*[:.)—–-]\s*(.+)$/i);
-    if (slideMatch) {
-      const number = Number(slideMatch[1]);
-      const nextTitle = clean(slideMatch[2]);
-      const existing = slideByNumber.get(number);
-      if (existing) {
-        current = existing;
-        if (isGenericTitle(existing.title) && nextTitle && !isGenericTitle(nextTitle)) existing.title = nextTitle;
-      } else {
-        current = { number, title: nextTitle, body: [], notes: [] };
-        slideByNumber.set(number, current);
-        slides.push(current);
-      }
-      inNotes = false;
-      continue;
-    }
-    // Ignore conversational introductions and apologies before the first slide.
-    if (!current) continue;
-    const noteMatch = raw.match(/^(?:[-*+]\s*)?(?:\*\*)?speaker notes?(?:\*\*)?\s*:\s*(.*)$/i);
-    if (noteMatch) {
-      inNotes = true;
-      if (noteMatch[1].trim()) current.notes.push(clean(noteMatch[1]));
-      continue;
-    }
-    if (!raw) continue;
-    if (inNotes) {
-      current.notes.push(clean(raw));
-      continue;
-    }
-    const bullet = clean(raw);
-    if (!bullet || /^(on[- ]slide bullets?|slide content)\s*:?$/i.test(bullet)) continue;
-    if (/^(?:slide )?title\s*:/i.test(bullet)) {
-      const titleText = bullet.replace(/^(?:slide )?title\s*:/i, '').trim();
-      if (titleText.toLowerCase() === current.title.toLowerCase()) continue;
-      if (isGenericTitle(current.title) && titleText) { current.title = titleText; continue; }
-    }
-    if (bullet.toLowerCase() === current.title.toLowerCase()) continue;
-    current.body.push(bullet);
-  }
-  if (!slides.length) {
-    const paragraphs = String(content || '').split(/\n\s*\n/).map(part => part.trim()).filter(Boolean);
-    for (let index = 0; index < paragraphs.length; index += 1) {
-      const lines = paragraphs[index].split('\n').map(clean).filter(Boolean);
-      if (lines.length) slides.push({ number: index + 1, title: lines[0], body: lines.slice(1), notes: [] });
-    }
-  }
-  return slides;
-}
 
 type CourseSection = 'overview' | 'assignments' | 'tutorials' | 'notes';
 
@@ -3523,6 +3450,10 @@ export default function App() {
         const darkTheme = selectedTheme.style === 'dark';
         pptx.theme = { headFontFace: 'Aptos Display', bodyFontFace: 'Aptos' };
         const slides = parsePowerPointSlides(message.content);
+        if (!slides.length) {
+          setAiChatError('The AI response did not contain structured slide headings. Ask it to regenerate the presentation using “Slide 1: Title” for each slide, with separate speaker notes.');
+          return;
+        }
         for (let index = 0; index < slides.length; index += 1) {
           const item = slides[index];
           const slide = pptx.addSlide();
