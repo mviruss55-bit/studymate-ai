@@ -363,9 +363,6 @@ try {
         clear: clr ? { x: clr.x, y: clr.y, width: clr.width, height: clr.height } : null,
       };
     });
-    const visibleRect = (r, minHeight = 26) => Boolean(r && r.width >= 26 && r.height >= minHeight
-      && r.y >= headerGeometry.panelTop && r.y + r.height <= headerGeometry.panelBottom
-      && r.y + r.height > 0 && r.y < 844);
     const insideHeader = (r, minWidth = 26, minHeight = 26) => Boolean(r
       && r.width >= minWidth && r.height >= minHeight
       && r.x >= headerGeometry.left - 1 && r.x + r.width <= headerGeometry.right + 1
