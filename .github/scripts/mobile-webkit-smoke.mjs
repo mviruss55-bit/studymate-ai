@@ -400,9 +400,36 @@ try {
           webkit: style.getPropertyValue('-webkit-backdrop-filter') || style.webkitBackdropFilter || '',
         };
       };
+      const matchedHeaderFilters = [];
+      const collectRules = rules => {
+        for (const rule of rules) {
+          if (rule.selectorText && rule.style) {
+            try {
+              if (header && header.matches(rule.selectorText)) {
+                const standard = rule.style.getPropertyValue('backdrop-filter');
+                const webkit = rule.style.getPropertyValue('-webkit-backdrop-filter');
+                if (standard || webkit) matchedHeaderFilters.push({
+                  selector: rule.selectorText,
+                  standard,
+                  webkit,
+                  standardPriority: rule.style.getPropertyPriority('backdrop-filter'),
+                  webkitPriority: rule.style.getPropertyPriority('-webkit-backdrop-filter'),
+                });
+              }
+            } catch { /* Ignore selectors or CSSOM rules that WebKit cannot inspect. */ }
+          }
+          if (rule.cssRules) collectRules(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { collectRules(sheet.cssRules); } catch { /* Ignore cross-origin sheets. */ }
+      }
       const result = {
+        rootTheme: root.dataset.studymateTheme,
+        rootTransparency: root.dataset.studymateTransparency,
         header: readFilters(header),
         dock: readFilters(dock),
+        matchedHeaderFilters: matchedHeaderFilters.slice(-12),
       };
       if (previous === undefined) delete root.dataset.studymateTransparency;
       else root.dataset.studymateTransparency = previous;
