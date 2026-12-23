@@ -121,7 +121,7 @@ jobs:
           const academicStyles = fs.readFileSync('src/AcademicTools.css', 'utf8');
           const edge = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const checks = [
-            ['Unified Liquid Glass design system loads after the legacy stylesheet', mainEntry.includes("import './styles.css';\\nimport './liquid-glass-system.css';")],
+            ['Unified Liquid Glass design system loads after the legacy stylesheet', mainEntry.includes("import './styles.css';") && mainEntry.includes("import './liquid-glass-system.css';") && mainEntry.indexOf("import './styles.css';") < mainEntry.indexOf("import './liquid-glass-system.css';")],
             ['Liquid Glass uses adaptive semantic tokens for light and true-black dark appearance', liquidGlass.includes('--sm-glass:') && liquidGlass.includes('--sm-card:') && liquidGlass.includes('html[data-studymate-theme="dark"]') && liquidGlass.includes('--sm-page: #000000')],
             ['Navigation is a floating regular-glass layer with a single active lens', liquidGlass.includes('.app .lg-header') && liquidGlass.includes('.app .sidebar') && liquidGlass.includes('.app .mobile-nav.liquid-nav.lg-dock') && liquidGlass.includes('.lg-dock-indicator')],
             ['Reading cards use standard materials instead of expensive glass blur', liquidGlass.includes('/* CONTENT LAYER — standard materials keep reading easy.') && liquidGlass.includes('.app .academic-tools') && liquidGlass.includes('backdrop-filter: none !important;')],
