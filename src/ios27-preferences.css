@@ -367,3 +367,47 @@ html[data-studymate-text="large"] .app .content :is(.tile, .authcard, .connect, 
     padding-right: max(14px, env(safe-area-inset-right, 0px)) !important;
   }
 }
+
+
+/* Authoritative larger-text sizing.
+   Use explicit minimum sizes so small mobile defaults cannot round back to the
+   original size; all text is allowed to wrap and all containers can grow. */
+html[data-studymate-text="large"] .app .content .sub {
+  font-size: 17px !important;
+  line-height: 1.55 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content p,
+html[data-studymate-text="large"] .app .content li,
+html[data-studymate-text="large"] .app .content .muted,
+html[data-studymate-text="large"] .app .content .settings-label,
+html[data-studymate-text="large"] .app .content .reminders-detail-copy small,
+html[data-studymate-text="large"] .app .content .reminders-detail-date,
+html[data-studymate-text="large"] .app .content .reminders-detail-heading,
+html[data-studymate-text="large"] .app .content .reminders-empty,
+html[data-studymate-text="large"] .app .content .study-room-chapters small,
+html[data-studymate-text="large"] .app .content .study-flashcard > small,
+html[data-studymate-text="large"] .app .content .library-file-meta,
+html[data-studymate-text="large"] .app .content .assignment-modal-description,
+html[data-studymate-text="large"] .app .content .assignment-detail-row {
+  font-size: max(16px, 1.16em) !important;
+  line-height: 1.55 !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content small,
+html[data-studymate-text="large"] .app .content label {
+  font-size: max(13px, 1.12em) !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere !important;
+}
+html[data-studymate-text="large"] .app .content :is(input, select, textarea, .settings-input) {
+  font-size: 17px !important;
+  line-height: 1.45 !important;
+  min-height: 46px !important;
+}
+html[data-studymate-text="large"] .app .content :is(.tile, .authcard, .connect, .study-flashcard, .study-room-chapters, .assignment-category-group) {
+  height: auto !important;
+  min-height: max-content !important;
+  overflow: visible !important;
+}
