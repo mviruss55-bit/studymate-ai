@@ -392,16 +392,26 @@ try {
       root.dataset.studymateTransparency = 'reduced';
       const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');
       const dock = document.querySelector('.mobile-nav.liquid-nav.lg-dock');
+      const readFilters = element => {
+        if (!element) return { standard: 'missing', webkit: 'missing' };
+        const style = getComputedStyle(element);
+        return {
+          standard: style.backdropFilter,
+          webkit: style.getPropertyValue('-webkit-backdrop-filter') || style.webkitBackdropFilter || '',
+        };
+      };
       const result = {
-        header: header ? getComputedStyle(header).backdropFilter : 'missing',
-        dock: dock ? getComputedStyle(dock).backdropFilter : 'missing',
+        header: readFilters(header),
+        dock: readFilters(dock),
       };
       if (previous === undefined) delete root.dataset.studymateTransparency;
       else root.dataset.studymateTransparency = previous;
       return result;
     });
-    if (reducedTransparency.header !== 'none' || reducedTransparency.dock !== 'none') {
-      throw new Error(theme + ': Reduce transparency must reach the portalled chat header and dock: ' + JSON.stringify(reducedTransparency));
+    const filtersDisabled = value => value.standard === 'none'
+      && (value.webkit === '' || value.webkit === 'none');
+    if (!filtersDisabled(reducedTransparency.header) || !filtersDisabled(reducedTransparency.dock)) {
+      throw new Error(theme + ': Reduce transparency must disable both standard and WebKit backdrop filters on the portalled chat header and dock: ' + JSON.stringify(reducedTransparency));
     }
     console.log('PASS ' + theme + ' Reduce transparency reaches both body-level portal surfaces');
     await minimize.evaluate(element => element.click());
