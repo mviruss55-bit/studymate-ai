@@ -33,6 +33,22 @@ jobs:
           deno check supabase/functions/moodle-sync/index.ts
       - name: Type-check and build
         run: npm run build
+      - name: Verify generated PowerPoint module and Worker asset headers
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const assetsDir = 'dist/assets';
+          const files = fs.readdirSync(assetsDir);
+          const pptxChunk = files.find(name => /^pptxgen.*\\.js$/i.test(name));
+          if (!pptxChunk || fs.statSync(assetsDir + '/' + pptxChunk).size < 10000) {
+            throw new Error('The production build is missing the PptxGenJS browser module chunk.');
+          }
+          const headers = fs.readFileSync('dist/_headers', 'utf8');
+          if (!headers.includes('/index.html') || !headers.includes('no-store') || !headers.includes('/assets/*') || !headers.includes('immutable')) {
+            throw new Error('Cloudflare cache headers for the app shell and hashed assets are incomplete.');
+          }
+          console.log('PowerPoint browser chunk and Cloudflare cache headers are present.');
+          NODE
       - name: Smoke-test global AI, Master Notes and study-context wiring
         run: |
           node --input-type=module <<'NODE'
@@ -137,6 +153,8 @@ jobs:
           const ai = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const file = fs.readFileSync('supabase/functions/studymate-public-file/index.ts', 'utf8');
           const oauth = fs.readFileSync('chatgpt-app/oauth-read-only-policies.sql', 'utf8');
+          const worker = fs.readFileSync('src/index.ts', 'utf8');
+          const workerHeaders = fs.readFileSync('public/_headers', 'utf8');
           const curriculumMigration = fs.readFileSync('supabase/migrations/20261223051656_create_bhrm_three_year_curriculum_knowledge_map.sql', 'utf8');
           const checks = [
             ['Chat memory has a separate per-network hourly quota', ai.includes('studymate-memory:') && ai.includes('p_limit: 120') && ai.includes('memoryAllowed !== true') && ai.includes('hourly StudyMate chat-memory limit')],
@@ -163,6 +181,13 @@ jobs:
             ['Curriculum catalogue is restricted to the backend service role', curriculumMigration.includes('enable row level security') && curriculumMigration.includes('revoke all on table public.studymate_bhrm_module_catalog from anon, authenticated') && curriculumMigration.includes('grant select on table public.studymate_bhrm_module_catalog to service_role')],
             ['The assistant follows lecturer briefs and rubrics over generic programme context', ai.includes('The actual assignment brief, marking rubric, lecturer slides and module guide are authoritative.') && ai.includes('not an official Zikura course outline and must not override uploaded lecturer material.')],
             ['Maldives employment-law answers are flagged for 2026 amendment verification', ai.includes('ninth amendment to the Employment Act on 14 March 2026') && ai.includes('verify the currently consolidated Act') && ai.includes('older translation alone')],
+            ['HRD wording resolves to the Human Resource Development course', app.includes("aliases.push('HRD'") && app.includes('const requestedCourse = courseForText(explicitQuestionContext) || courseForText(recentCourseContext)')],
+            ['Assistant does not show export buttons when the brief is still missing', app.includes('assistantAskedForMissingSource') && app.includes('const finalExportFormats = assistantAskedForMissingSource ? [] : exportFormats') && app.includes('exportFormats: finalExportFormats')],
+            ['Voice transcription always has a 45-second timeout and cleanup', app.includes('new AbortController()') && app.includes('setTimeout(() => controller.abort(), 45000)') && app.includes('window.clearTimeout(timeoutId)')],
+            ['Missing hashed Worker assets return 404 instead of SPA HTML', worker.includes('url.pathname.startsWith("/assets/")') && worker.includes('status: 404') && worker.includes('This StudyMate asset is not present')],
+            ['App shell is not cached across Worker versions and hashed chunks are immutable', workerHeaders.includes('/index.html') && workerHeaders.includes('no-store') && workerHeaders.includes('/assets/*') && workerHeaders.includes('immutable')],
+            ['Assignment retrieval guidance uses indexed course briefs before requesting uploads', ai.includes('A file already indexed in the selected course library is available') && ai.includes('Do not ask the student to re-upload a brief that is present in those sources.') && ai.includes('Speaker notes:')],
+
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
