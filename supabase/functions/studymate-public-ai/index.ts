@@ -512,7 +512,7 @@ Deno.serve(async (req: Request) => {
     const academicResearchRequest = !isMasterNotesStudy && /\b(academic research|literature review|research paper|research report|written report|assignment|coursework|essay|case study|market analysis|industry analysis|research sources|APA 7|citations|references)\b/i.test(question);
     const currentInformationRequest = /\b(latest|current|recent|today|this week|this month|202[5-9]|20[3-9][0-9]|current law|current policy|new regulation|recent development|statistics|market data)\b/i.test(question);
     const broaderCourseStudyQuestion = Boolean(courseId) && !isMasterNotesStudy && /^(what|why|how|who|when|where|which|explain|define|describe|compare|discuss|analyse|analyze|give examples|tell me about)\b/i.test(question);
-    googleSearchResearchRequested = !isSimpleGreeting && !hasMultimodalAttachments && (explicitWebResearchRequest || academicResearchRequest || currentInformationRequest || broaderCourseStudyQuestion);
+    googleSearchResearchRequested = !isQuickGreeting && !hasMultimodalAttachments && (explicitWebResearchRequest || academicResearchRequest || currentInformationRequest || broaderCourseStudyQuestion);
     const taskContextText = (isMasterNotesStudy
       ? [question, screenContextText, selectedStudyContextText]
       : [question, conversationContext, screenContextText, selectedStudyContextText])
