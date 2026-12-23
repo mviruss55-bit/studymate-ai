@@ -190,7 +190,6 @@ export default function AcademicTools({
         if (item.toolKey === 'quiz') setQuizAttempts(Array.isArray(value.attempts) ? value.attempts : []);
         if (item.toolKey === 'planner') {
           setPlannerHours(Math.min(8, Math.max(0.5, Number(value.hoursPerDay) || 2)));
-          setPlannerDays(Math.min(7, Math.max(1, Number(value.daysPerWeek) || 5)));
           setAvailableDays(Array.isArray(value.availableDays) && value.availableDays.length ? value.availableDays.filter((day: number) => Number.isInteger(day) && day >= 1 && day <= 7) : [1, 2, 3, 4, 5]);
           setCompletedSessions(Array.isArray(value.completedSessions) ? value.completedSessions : []);
           setExamDeadlines(Array.isArray(value.examDeadlines) ? value.examDeadlines : []);
