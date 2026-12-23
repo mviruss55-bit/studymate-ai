@@ -24,13 +24,6 @@
           root.style.colorScheme = mode;
           const themeMeta = document.querySelector('meta[name="theme-color"]');
           if (themeMeta) themeMeta.content = themeColor;
-          let statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-          if (!statusMeta) {
-            statusMeta = document.createElement('meta');
-            statusMeta.name = 'apple-mobile-web-app-status-bar-style';
-            document.head.appendChild(statusMeta);
-          }
-          statusMeta.content = mode === 'dark' ? 'black-translucent' : 'default';
         } catch {
           // Keep the default light appearance if browser storage is unavailable.
         }
