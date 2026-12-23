@@ -4391,7 +4391,7 @@ export default function App() {
       }
     });
     if (newlyNotified.length) {
-      try { window.localStorage.setItem('studymate-30-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
+      try { window.localStorage.setItem('studymate-15-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified])); } catch { /* Notifications still work if storage is unavailable. */ }
     }
   }, [visibleAssignments]);
 
@@ -4623,7 +4623,7 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>30-day deadline tracking is on by default, with a 10-day overdue period.</small>
+                      <small>15-day upcoming deadline tracking is on by default, with a 10-day overdue period.</small>
                       {deadlineNotificationPermission !== 'granted' ? (
                         <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications}>Allow browser notifications</button>
                       ) : (
@@ -4647,9 +4647,9 @@ export default function App() {
                   </div>
                   {reminderView && (
                     <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 30 days' : reminderView === 'overdue' ? 'Due today or within 10 days after the deadline' : 'Submission status to verify · due later, no date set or overdue for more than 10 days'}</div>
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : reminderView === 'overdue' ? 'Due today or within 10 days after the deadline' : 'Submission status to verify · due later, no date set or overdue for more than 10 days'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 30 days.' : reminderView === 'overdue' ? 'No assessments are due today or within the 10-day overdue period.' : 'There are no assessments requiring submission-status verification.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 15 days.' : reminderView === 'overdue' ? 'No assessments are due today or within the 10-day overdue period.' : 'There are no assessments requiring submission-status verification.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />
