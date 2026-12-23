@@ -9,7 +9,7 @@ import {
   Home, Library, LogIn, Moon, Plus, Search,
   Settings, Sparkles, Sun, WifiOff, ChevronLeft,
   Clock, RefreshCw, NotebookPen, AlarmClock, UserRound, Mail, Save, ShieldCheck, LogOut, MessageCircle,
-  UploadCloud, FolderPlus, Download, ChevronRight, Send, Mic, MicOff, Paperclip, X, Eye, Minus, Maximize2, Minimize2
+  UploadCloud, FolderPlus, Download, ChevronRight, Send, ArrowUp, Trash2, Mic, MicOff, Paperclip, X, Eye, Minus, Maximize2, Minimize2
 } from 'lucide-react';
 
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
