@@ -2938,10 +2938,39 @@ export default function App() {
 
   const studyRoomCards = useMemo(() => {
     const sections = Array.isArray(selectedStudyNotes?.body?.sections) ? selectedStudyNotes.body.sections : [];
-    return sections.flatMap((section: GeneratedNoteSection) => [
-      ...(section.glossary || []).map(item => ({ front: item.term, back: item.definition, chapter: section.title || section.sourceTitle })),
-      ...(section.keyPoints || []).map((point: string) => ({ front: 'Explain this key idea', back: point, chapter: section.title || section.sourceTitle }))
-    ]);
+    return sections.flatMap((section: GeneratedNoteSection) => {
+      const chapter = section.title || section.sourceTitle || 'Course topic';
+      const glossaryCards = (section.glossary || []).flatMap(item => {
+        const term = String(item.term || '').trim();
+        const definition = String(item.definition || '').trim();
+        if (!term || !definition) return [];
+        return [{ kind: 'term' as const, front: 'What does “' + term + '” mean?', back: definition, chapter }];
+      });
+      const keyPointCards = (section.keyPoints || []).flatMap((rawPoint: string) => {
+        const point = String(rawPoint || '').replace(/\s+/g, ' ').trim();
+        if (point.length < 24 || /^(?:explain|describe|review) this key idea\.?$/i.test(point)) return [];
+
+        // Turn lecturer definitions into recall questions. Other statements become
+        // a cloze prompt, so the student retrieves part of the actual teaching point.
+        const definition = point.match(/^(.{2,88}?)\s+(is|are|refers to|means|describes|allows|enables|provides|includes|contains|stores|manages|controls|processes|supports|helps|uses)\s+(.{4,})$/i);
+        let front = '';
+        if (definition) {
+          const subject = definition[1].replace(/^(?:the|a|an)\s+/i, '').trim();
+          const verb = definition[2].toLowerCase();
+          if (verb === 'is' || verb === 'are') front = 'What ' + verb + ' ' + subject + '?';
+          else if (verb === 'refers to' || verb === 'means') front = 'What does “' + subject + '” mean?';
+          else if (['allows', 'enables', 'helps', 'supports'].includes(verb)) front = 'How does ' + subject + ' help?';
+          else front = 'What does ' + subject + ' do?';
+        }
+        if (!front) {
+          const words = point.split(' ');
+          const cutAt = Math.min(Math.max(5, Math.ceil(words.length * 0.48)), Math.max(5, words.length - 3));
+          front = 'Complete the statement: ' + words.slice(0, cutAt).join(' ') + ' …';
+        }
+        return [{ kind: 'key-point' as const, front, back: point, chapter }];
+      });
+      return [...glossaryCards, ...keyPointCards];
+    });
   }, [selectedStudyNotes?.body?.sections]);
   const activeStudyCard = studyRoomCards.length ? studyRoomCards[studyRoomCardIndex % studyRoomCards.length] : null;
   const aiQuizQuestions = useMemo(
@@ -4568,7 +4597,7 @@ export default function App() {
 
   // Send one advance notification when an assignment enters the 15-day deadline window.
   useEffect(() => {
-    if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!deadlinePushEnabled || typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
     let cancelled = false;
 
     const sendUpcomingDeadlineNotifications = async () => {
@@ -4639,7 +4668,7 @@ export default function App() {
 
     void sendUpcomingDeadlineNotifications();
     return () => { cancelled = true; };
-  }, [visibleAssignments, deadlineNotificationPermission]);
+  }, [visibleAssignments, deadlineNotificationPermission, deadlinePushEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -4694,7 +4723,7 @@ export default function App() {
           subscription: subscription.toJSON(),
         });
         setDeadlinePushEnabled(true);
-        setDeadlineNotificationMessage('Background deadline alerts are enabled on this device. You can turn them off here at any time.');
+        setDeadlineNotificationMessage('');
       } else if (permission === 'denied') {
         setDeadlineNotificationMessage('Notifications are blocked. Open your device or browser Settings → Notifications → StudyMate and allow them, then try again.');
       } else {
@@ -4721,7 +4750,7 @@ export default function App() {
         await subscription.unsubscribe();
       }
       setDeadlinePushEnabled(false);
-      setDeadlineNotificationMessage('Background reminders are turned off on this device. Local reminders still work while StudyMate is open.');
+      setDeadlineNotificationMessage('');
     } catch (error) {
       setDeadlineNotificationMessage(error instanceof Error ? error.message : 'Background reminders could not be disabled.');
     } finally {
@@ -4991,17 +5020,23 @@ export default function App() {
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
                       <small>Tracks deadlines due within 15 days; overdue items remain visible for 10 days.</small>
-                      {deadlinePushEnabled ? (
-                        <>
-                          <span className="reminder-notification-enabled" role="status">Background alerts enabled</span>
-                          <button type="button" className="secondary reminder-notification-enable" onClick={disableDeadlineNotifications} disabled={deadlinePushLoading}>Turn off background alerts</button>
-                        </>
-                      ) : (
-                        <button type="button" className="secondary reminder-notification-enable" onClick={enableDeadlineNotifications} disabled={deadlinePushLoading}>
-                          {deadlinePushLoading ? 'Setting up alerts…' : deadlineNotificationPermission === 'granted' ? 'Enable background alerts' : 'Allow deadline notifications'}
+                      <div className="reminder-notification-row">
+                        <strong>Background notifications</strong>
+                        <button
+                          type="button"
+                          className={'reminder-notification-toggle' + (deadlinePushEnabled ? ' is-on' : '')}
+                          onClick={() => deadlinePushEnabled ? void disableDeadlineNotifications() : void enableDeadlineNotifications()}
+                          disabled={deadlinePushLoading}
+                          aria-pressed={deadlinePushEnabled}
+                          aria-busy={deadlinePushLoading}
+                          aria-label={'Background notifications ' + (deadlinePushEnabled ? 'On' : 'Off') + (deadlinePushLoading ? ', updating' : '')}
+                          title="Turn background deadline notifications on or off"
+                        >
+                          <span>{deadlinePushLoading ? '…' : deadlinePushEnabled ? 'On' : 'Off'}</span>
+                          <span className="reminder-notification-switch" aria-hidden="true"><i /></span>
                         </button>
-                      )}
-                      {deadlineNotificationMessage && <small className="reminder-notification-message" role="status">{deadlineNotificationMessage}</small>}
+                      </div>
+                      {deadlineNotificationMessage && <small className="reminder-notification-message" role="alert">{deadlineNotificationMessage}</small>}
                     </span>
                   </div>
                   {workspaceLoading && <p className="reminders-status" role="status">Checking your saved deadlines…</p>}
@@ -5824,6 +5859,7 @@ export default function App() {
                     {activeStudyCard ? (
                       <section className="study-flashcard" aria-live="polite">
                         <span className="study-flashcard-kicker">REVISION CARD {studyRoomCardIndex + 1} OF {studyRoomCards.length}</span>
+                        <small className="study-flashcard-kind">{activeStudyCard.kind === 'term' ? 'KEY TERM' : 'KEY POINT'}</small>
                         <small>{activeStudyCard.chapter}</small>
                         <h3>{activeStudyCard.front}</h3>
                         {studyRoomCardRevealed ? <p>{activeStudyCard.back}</p> : <p className="study-flashcard-hidden">Think through your answer, then reveal the explanation.</p>}
