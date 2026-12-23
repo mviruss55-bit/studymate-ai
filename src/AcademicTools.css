@@ -172,3 +172,50 @@
 .at-self-mark textarea{width:100%;box-sizing:border-box;resize:vertical;border:1px solid #dce7f2;border-radius:11px;background:#fbfdff;padding:11px 12px;color:#294967;font:inherit;font-size:11px;line-height:1.55;outline:none}
 .at-self-mark textarea:focus{border-color:#85b5e4;box-shadow:0 0 0 3px rgba(90,157,221,.12)}
 @media(max-width:700px){.at-planner-settings{grid-template-columns:1fr}.at-available-days>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.at-available-days button{width:100%}}
+
+
+/* Academic Tools use the same spring-glass motion as the rest of StudyMate. */
+.at-tabs button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition:
+    color 220ms ease,
+    border-color 220ms ease,
+    transform 220ms var(--sm-motion-ease, cubic-bezier(.22,1,.36,1));
+}
+.at-tabs button > .at-tab-indicator {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border: 1px solid #a9ccef;
+  border-radius: inherit;
+  background: linear-gradient(145deg,#f8fcff,#e1f0ff);
+  box-shadow: inset 0 1px 0 #fff,0 4px 12px rgba(39,105,165,.10);
+  pointer-events: none;
+}
+.at-tabs button > svg,
+.at-tabs button > span:not(.at-tab-indicator) {
+  position: relative;
+  z-index: 1;
+}
+.at-tabs button.active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #225f9b;
+}
+.at-panel,.at-empty,.at-notice,.at-progress {
+  transform-origin: 50% 0%;
+}
+.dark .at-tabs button > .at-tab-indicator {
+  border-color: rgba(150,190,235,.25);
+  background: linear-gradient(145deg,rgba(63,94,133,.62),rgba(34,56,84,.76));
+  box-shadow: inset 0 1px rgba(255,255,255,.14),0 5px 14px rgba(0,0,0,.16);
+}
+.dark .at-tabs button.active {
+  color: #e5f1ff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .at-tabs button { transition: none !important; }
+}

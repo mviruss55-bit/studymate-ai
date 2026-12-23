@@ -10755,3 +10755,185 @@ html[data-studymate-theme="dark"] .app.dark select {
     height: 40px !important;
   }
 }
+
+
+/* ==========================================================
+   STUDYMATE GLOBAL MOTION SYSTEM
+   Shared easing, spring physics, page reveals and touch feedback.
+========================================================== */
+:root {
+  --sm-motion-ease: cubic-bezier(.22,1,.36,1);
+  --sm-motion-ease-ui: cubic-bezier(.19,1,.22,1);
+  --sm-motion-fast: 160ms;
+  --sm-motion-control: 220ms;
+  --sm-motion-card: 320ms;
+  --sm-motion-sheet: 420ms;
+}
+.page-motion {
+  animation: none !important;
+  backface-visibility: hidden;
+}
+.sm-motion-entering {
+  will-change: opacity, transform;
+}
+.lg-pressable {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--sm-motion-control) var(--sm-motion-ease),
+    box-shadow var(--sm-motion-control) ease,
+    border-color var(--sm-motion-control) ease,
+    background-color var(--sm-motion-control) ease;
+}
+.lg-pressable:active {
+  transform: scale(.975);
+}
+@media (hover:hover) and (pointer:fine) {
+  .lg-pressable:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* One moving glass lens for the mobile dock's selected destination. */
+.mobile-nav.liquid-nav .lg-dock-tab {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.mobile-nav.liquid-nav .lg-dock-tab > .lg-dock-indicator {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  border: 1px solid rgba(255,255,255,.88);
+  border-radius: inherit;
+  background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(218,233,253,.78));
+  box-shadow: 0 4px 13px rgba(61,93,151,.12),inset 0 1px 1px rgba(255,255,255,.98);
+  pointer-events: none;
+}
+.mobile-nav.liquid-nav .lg-dock-tab > svg,
+.mobile-nav.liquid-nav .lg-dock-tab > .lg-dock-label {
+  position: relative;
+  z-index: 1;
+}
+.mobile-nav.liquid-nav .lg-dock-tab[aria-selected="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+.dark.app .mobile-nav.liquid-nav .lg-dock-tab > .lg-dock-indicator,
+html[data-studymate-theme="dark"] .mobile-nav.liquid-nav .lg-dock-tab > .lg-dock-indicator {
+  border-color: rgba(255,255,255,.20);
+  background: linear-gradient(145deg,rgba(123,153,202,.43),rgba(64,88,129,.32));
+  box-shadow: 0 4px 14px rgba(0,0,0,.20),inset 0 1px rgba(255,255,255,.17);
+}
+.mobile-nav.liquid-nav .lg-dock-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Motion controls the full-screen chat; remove the older CSS entrance keyframes. */
+.sm-chat-backdrop {
+  animation: none !important;
+}
+.floating-ai-chat.sm-chat-sheet {
+  animation: none !important;
+  transform-origin: 50% 0%;
+  will-change: opacity, transform;
+}
+.floating-ai-chat.sm-chat-sheet .sm-msg {
+  animation: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages {
+  scroll-behavior: smooth;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-memory {
+  transition: color 180ms ease, opacity 180ms ease;
+}
+
+/* Smoothly blend theme surfaces without animating layout or scroll geometry. */
+.app,
+.app .main,
+.app .content,
+.app .tile,
+.app .authcard,
+.app .connect,
+.app .reminders-panel,
+.app .assignment-help-hub,
+.app .lg-header,
+.app .mobile-nav,
+.app .sidebar,
+.app .settings-card,
+.app .library-course-folder,
+.app .assignment-card,
+.app .assignment-category-group,
+.app .study-room-chapters {
+  transition:
+    background-color 260ms ease,
+    color 220ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-motion,
+  .sm-motion-entering,
+  .floating-ai-chat.sm-chat-sheet,
+  .floating-ai-chat.sm-chat-sheet .sm-msg,
+  .sm-chat-backdrop {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
+    scroll-behavior: auto !important;
+  }
+  .lg-pressable:active,
+  .lg-pressable:hover {
+    transform: none !important;
+  }
+}
+
+
+/* Extend shared motion physics to overlays, readers and document previews. */
+.assignment-modal-backdrop,
+.course-workspace-backdrop,
+.manager-auth-backdrop,
+.sm-ppt-preview-backdrop {
+  animation-duration: 220ms !important;
+  animation-timing-function: var(--sm-motion-ease-ui) !important;
+}
+.assignment-modal {
+  animation-duration: 320ms !important;
+  animation-timing-function: var(--sm-motion-ease) !important;
+}
+.course-workspace-window {
+  animation-duration: 360ms !important;
+  animation-timing-function: var(--sm-motion-ease) !important;
+}
+.manager-auth-card,
+.sm-ppt-preview-dialog {
+  animation: sm-motion-dialog-in 340ms var(--sm-motion-ease) both;
+}
+.master-notes-view {
+  animation: sm-motion-fullscreen-in 320ms var(--sm-motion-ease) both;
+}
+@keyframes sm-motion-dialog-in {
+  from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes sm-motion-fullscreen-in {
+  from { opacity: 0; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assignment-modal-backdrop,
+  .assignment-modal,
+  .course-workspace-backdrop,
+  .course-workspace-window,
+  .manager-auth-backdrop,
+  .manager-auth-card,
+  .master-notes-view,
+  .sm-ppt-preview-backdrop,
+  .sm-ppt-preview-dialog {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
