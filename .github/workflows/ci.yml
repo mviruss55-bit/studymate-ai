@@ -654,7 +654,8 @@ jobs:
           const auth = worker.slice(start, end);
           if (!auth.includes('crypto.subtle.timingSafeEqual')) throw new Error('Worker must use Cloudflare Web Crypto timingSafeEqual.');
           if (!auth.includes('crypto.subtle.digest("SHA-256"')) throw new Error('Worker must hash both values to fixed-size digests before comparison.');
-          if (/supplied\\.length\\s*!==\\s*configuredKey\\.length|suppliedLength|configuredLength/.test(auth)) {
+          if (auth.includes('supplied.length !== configuredKey.length')
+            || auth.includes('suppliedLength') || auth.includes('configuredLength')) {
             throw new Error('Worker authentication must not expose key length or return early on length mismatch.');
           }
           console.log('Worker internal-key comparison is fixed-length and timing-safe.');
