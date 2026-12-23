@@ -510,12 +510,12 @@ Deno.serve(async (req: Request) => {
       .filter(Boolean).join("\n");
     if (isMasterNotesStudy) {
       courseAssignmentContext = "Not loaded: Master Notes study sessions use lecturer-note sources only. Assignment briefs and coursework records remain separate.";
-      if (selectedStudySourceSet.size) {
-        sections = sections.filter((section: any) => selectedStudySourceSet.has(String(section.sourceMaterialId || "")));
-      } else {
-        const assessmentSource = /assignment|assessment|coursework|exam|examination|past paper|question paper|rubric|marking criteria|submission brief/i;
-        sections = sections.filter((section: any) => !assessmentSource.test(String(section.materialType || "") + " " + String(section.title || "") + " " + String(section.sourceTitle || "")));
-      }
+      const assessmentSource = /assignment|assessment|coursework|exam|examination|past paper|question paper|rubric|marking criteria|submission brief/i;
+      sections = sections.filter((section: any) => {
+        const label = String(section.materialType || "") + " " + String(section.title || "") + " " + String(section.sourceTitle || "");
+        const sourceId = String(section.sourceMaterialId || "");
+        return (!selectedStudySourceSet.size || selectedStudySourceSet.has(sourceId)) && !assessmentSource.test(label);
+      });
       source = JSON.stringify({ courseTitle, courseCode, sections });
     }
     const isSimpleGreeting = conversationTurns.length === 0 && /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg)[!.?\\s]*$/i.test(question);
@@ -554,8 +554,8 @@ Deno.serve(async (req: Request) => {
           const eligibleLibraryChunks = isMasterNotesStudy
             ? libraryChunks.filter((row: any) => {
                 const sourceId = String(row?.source_material_id || "");
-                if (selectedStudySourceSet.size) return selectedStudySourceSet.has(sourceId);
-                return !assessmentSource.test(String(row?.material_type || "") + " " + String(row?.source_title || ""));
+                const label = String(row?.material_type || "") + " " + String(row?.source_title || "");
+                return (!selectedStudySourceSet.size || selectedStudySourceSet.has(sourceId)) && !assessmentSource.test(label);
               })
             : libraryChunks;
           const documents = new Map<string, { sourceTitle: string; materialType: string; weekLabel: string; chunks: Map<number, string>; totalChunks: number; retrievalGroup: string }>();
