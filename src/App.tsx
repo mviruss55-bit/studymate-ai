@@ -902,7 +902,6 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
     meta.content = content;
   };
   setMeta('theme-color', themeColor);
-  setMeta('apple-mobile-web-app-status-bar-style', mode === 'dark' ? 'black-translucent' : 'default');
   try {
     window.localStorage.setItem('studymate-theme', mode);
   } catch {
