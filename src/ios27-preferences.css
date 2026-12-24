@@ -991,3 +991,31 @@ body .global-ai-chat-bubble:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Accessibility refinements for the circular launcher. */
+@media (prefers-reduced-transparency: reduce) {
+  body .global-ai-chat-bubble {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: linear-gradient(145deg, #F9FDFF 0%, #D8E9FC 55%, #8FB8E8 100%) !important;
+  }
+  html[data-studymate-theme="dark"] body .global-ai-chat-bubble {
+    background: linear-gradient(145deg, #4A83C8 0%, #28588F 58%, #163B6B 100%) !important;
+  }
+  body .global-ai-chat-bubble::before,
+  body .global-ai-chat-bubble::after,
+  body .global-ai-chat-bubble .sm-ai-launcher-core::after {
+    display: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  body .global-ai-chat-bubble {
+    border: 2px solid #1F5D9F !important;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.92), 0 6px 18px rgba(20,54,99,.28) !important;
+  }
+  html[data-studymate-theme="dark"] body .global-ai-chat-bubble {
+    border-color: #D5E9FF !important;
+    box-shadow: 0 0 0 1px rgba(10,22,38,.9), 0 8px 22px rgba(0,0,0,.42) !important;
+  }
+}
