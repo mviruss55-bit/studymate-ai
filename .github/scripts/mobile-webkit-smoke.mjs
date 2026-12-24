@@ -526,7 +526,7 @@ try {
         };
       });
       if (!launcherState.visible || launcherState.width < 44 || launcherState.height < 44
-        || launcherState.right < 0 || launcherState.bottom > innerHeight) {
+        || launcherState.right < 0 || launcherState.bottom > (page.viewportSize()?.height ?? 844)) {
         throw new Error(theme + ': global AI launcher is missing or off-screen on ' + tabName + ': ' + JSON.stringify(launcherState));
       }
       await chatLauncher.click({ force: true });
