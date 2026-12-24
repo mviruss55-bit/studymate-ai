@@ -537,12 +537,22 @@ try {
         const title = header?.querySelector('.sm-ai-header-title');
         const rect = header?.getBoundingClientRect();
         const titleRect = title?.getBoundingClientRect();
+        const style = header ? getComputedStyle(header) : null;
+        const logo = header?.querySelector('.sm-ai-header-logo')?.getBoundingClientRect();
         return {
           title: title?.textContent?.trim(),
           height: rect?.height ?? 0,
-          visible: Boolean(header && getComputedStyle(header).visibility === 'visible'
-            && rect && rect.top >= -1 && rect.height >= 68
-            && titleRect && titleRect.width > 0 && titleRect.height > 0),
+          top: rect?.top ?? -999,
+          display: style?.display ?? 'missing',
+          flexShrink: style?.flexShrink ?? 'missing',
+          opacity: Number.parseFloat(style?.opacity ?? '0'),
+          logoVisible: Boolean(logo && logo.width >= 24 && logo.height >= 24),
+          visible: Boolean(header && style?.display !== 'none' && style?.visibility === 'visible'
+            && Number.parseFloat(style?.opacity ?? '0') >= 0.95
+            && style?.flexShrink === '0'
+            && rect && rect.top >= -1 && rect.height >= 68 && rect.bottom <= innerHeight + 1
+            && titleRect && titleRect.width > 0 && titleRect.height > 0
+            && logo && logo.width >= 24 && logo.height >= 24),
         };
       });
       if (routeHeader.title !== 'StudyMate AI' || !routeHeader.visible) {
