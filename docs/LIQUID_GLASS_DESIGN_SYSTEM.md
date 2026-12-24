@@ -74,3 +74,11 @@ Use the variables in `src/liquid-glass-system.css` rather than hard-coded colour
 - `--sm-radius-card`, `--sm-radius-control`, `--sm-ease`
 
 Do not add a new competing dark-mode palette or a second global Liquid Glass layer. Extend the shared tokens and update the CI checks instead.
+
+
+## Circular AI launcher
+- The global AI launcher is a true circle, not a rounded-square tile.
+- Use a white-and-blue regular Liquid Glass treatment: a restrained specular highlight, a subtle darkened lower edge, a fine bright rim and a soft elevation shadow.
+- Keep the StudyMate glyph in a circular white/blue inset; avoid purple neon glow, excessive breathing animation, or a second glass panel behind the glyph.
+- Respect reduced-transparency and reduced-motion settings while preserving a visible, high-contrast launcher.
+- The full-screen chat remains a solid reading canvas; Liquid Glass is reserved for the launcher, navigation dock and small interactive controls.
