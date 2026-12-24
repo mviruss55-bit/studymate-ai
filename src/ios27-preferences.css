@@ -949,7 +949,7 @@ body .global-ai-chat-bubble .studymate-ai-logo {
   background:
     radial-gradient(circle at 28% 20%, rgba(255,255,255,.99) 0 8%, rgba(255,255,255,.32) 18%, transparent 38%),
     linear-gradient(145deg, #FBFDFF 0%, #D9EEFF 46%, #8DBBE9 100%) !important;
-  border-color: rgba(255,255,255,.96) !important;
+  border: 1px solid rgba(255,255,255,.96) !important;
 }
 body .global-ai-chat-bubble .studymate-ai-logo-glyph {
   color: #2869A9 !important;
