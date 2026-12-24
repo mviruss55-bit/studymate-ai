@@ -341,12 +341,41 @@ try {
       || !launcherState.receivesPointer) {
       throw new Error(theme + ': global AI launcher must be docked, visible and tappable above the real Master Notes z-index: ' + JSON.stringify(launcherState));
     }
+    // Open chat while the simulated full-screen Master Notes reader is still
+    // present. This catches portal stacking bugs that can hide the chat top row.
+    await chatLauncher.click();
+    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
+    const masterNotesChatStack = await page.evaluate(() => {
+      const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      const header = panel?.querySelector(':scope > .floating-ai-chat-header');
+      const title = header?.querySelector('.sm-ai-header-title');
+      const titleRect = title?.getBoundingClientRect();
+      const panelZ = Number.parseInt(getComputedStyle(panel).zIndex, 10);
+      const overlay = document.getElementById('ci-master-notes-reader');
+      const overlayZ = Number.parseInt(getComputedStyle(overlay).zIndex, 10);
+      const hit = titleRect
+        ? document.elementFromPoint(titleRect.left + titleRect.width / 2, titleRect.top + titleRect.height / 2)
+        : null;
+      return {
+        title: title?.textContent?.trim(),
+        headerVisible: Boolean(header && getComputedStyle(header).visibility === 'visible'
+          && header.getBoundingClientRect().height >= 68),
+        titleVisible: Boolean(titleRect && titleRect.width > 0 && titleRect.height > 0),
+        panelZ,
+        overlayZ,
+        titleReceivesHit: Boolean(header && hit && header.contains(hit)),
+      };
+    });
+    if (masterNotesChatStack.title !== 'StudyMate AI' || !masterNotesChatStack.headerVisible
+      || !masterNotesChatStack.titleVisible || masterNotesChatStack.panelZ <= masterNotesChatStack.overlayZ
+      || !masterNotesChatStack.titleReceivesHit) {
+      throw new Error(theme + ': AI chat header must remain visible and on top of expanded Master Notes: ' + JSON.stringify(masterNotesChatStack));
+    }
+    console.log('PASS ' + theme + ' AI chat top row stays visible above expanded Master Notes');
     await page.evaluate(() => {
       document.getElementById('ci-master-notes-reader')?.remove();
       document.documentElement.classList.remove('studymate-master-notes-open');
     });
-    await chatLauncher.click({ force: true });
-    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
     const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
     const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);
     if (chatWidth > 390 + 2) throw new Error(theme + ': chat sheet exceeds iPhone viewport width.');
