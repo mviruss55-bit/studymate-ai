@@ -210,7 +210,7 @@ async function dispatchDueReminders(): Promise<Record<string, number>> {
   }
 
   const now = new Date();
-  const windowEnd = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+  const windowEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
   const [{ data: assignments, error: assignmentError }, { data: courses, error: courseError }, { data: subscriptions, error: subscriptionError }] = await Promise.all([
     admin.from("assignments")
       .select("id,title,due_at,status,course_id")
