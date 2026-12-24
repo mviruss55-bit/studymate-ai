@@ -508,6 +508,54 @@ try {
     }
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
 
+    // The global chat is required on every primary workspace, not only Home.
+    for (const tabName of ['Home', 'Courses', 'Assignments', 'Library', 'AI Tools']) {
+      const tab = page.locator('.lg-dock-tab').filter({ hasText: tabName });
+      if (await tab.count() !== 1) throw new Error(theme + ': missing or duplicate ' + tabName + ' navigation tab.');
+      await tab.click({ force: true });
+      await page.waitForTimeout(120);
+      const launcherState = await chatLauncher.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          visible: style.display !== 'none' && style.visibility === 'visible' && Number.parseFloat(style.opacity) >= .95,
+          width: r.width,
+          height: r.height,
+          right: innerWidth - r.right,
+          bottom: innerHeight - r.bottom,
+        };
+      });
+      if (!launcherState.visible || launcherState.width < 44 || launcherState.height < 44
+        || launcherState.right < 0 || launcherState.bottom > innerHeight) {
+        throw new Error(theme + ': global AI launcher is missing or off-screen on ' + tabName + ': ' + JSON.stringify(launcherState));
+      }
+      await chatLauncher.click({ force: true });
+      await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 5000 });
+      const routeHeader = await page.evaluate(() => {
+        const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+        const header = panel?.querySelector(':scope > .floating-ai-chat-header');
+        const title = header?.querySelector('.sm-ai-header-title');
+        const rect = header?.getBoundingClientRect();
+        const titleRect = title?.getBoundingClientRect();
+        return {
+          title: title?.textContent?.trim(),
+          height: rect?.height ?? 0,
+          visible: Boolean(header && getComputedStyle(header).visibility === 'visible'
+            && rect && rect.top >= -1 && rect.height >= 68
+            && titleRect && titleRect.width > 0 && titleRect.height > 0),
+        };
+      });
+      if (routeHeader.title !== 'StudyMate AI' || !routeHeader.visible) {
+        throw new Error(theme + ': AI chat top header is missing on ' + tabName + ': ' + JSON.stringify(routeHeader));
+      }
+      await page.locator('.sm-ai-minimize-chat').click({ force: true });
+      await page.waitForFunction(() => {
+        const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+        return launcher?.getAttribute('aria-expanded') === 'false';
+      }, { timeout: 5000 });
+    }
+    console.log('PASS ' + theme + ' global AI launcher and chat header remain available on Home, Courses, Assignments, Library and AI Tools');
+
     if (pageErrors.length) throw new Error(theme + ' browser page errors: ' + pageErrors.join(' | '));
     await context.close();
   }
