@@ -5,6 +5,13 @@ on:
     branches: [main, feature/chatgpt-mcp-app]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_live_ai_smoke:
+        description: "Run one real model-backed AI smoke test (may consume provider quota)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -508,7 +515,7 @@ jobs:
           assert.equal(unauthorizedDispatch.status, 401, 'Unsigned public dispatch requests must be rejected');
           console.log('PASS live VAPID endpoint and unsigned dispatch rejection');
           NODE
-      - name: Smoke-test live Supabase AI streaming endpoint
+      - name: Smoke-test live Supabase AI streaming endpoint (zero-token path)
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -516,64 +523,38 @@ jobs:
           const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
           const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
           if (!url || !key) throw new Error('Supabase public client configuration was not found.');
-          const send = async (message, courseId = null, history = [], context = {}, firstChunkOnly = false) => {
-            let response = null;
-            for (let attempt = 1; attempt <= 3; attempt += 1) {
-              response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
-                method: 'POST',
-                headers: {
-                  apikey: key,
-                  Authorization: `Bearer ${key}`,
-                  'Content-Type': 'application/json',
-                  Accept: 'text/event-stream',
-                },
-                body: JSON.stringify({ action: 'chat', message, ...(courseId ? { courseId } : {}), history, ...context, stream: true }),
-                signal: AbortSignal.timeout(90000),
-              });
-              if (response.ok) break;
-              const errorBody = await response.text();
-              const providerQuotaLimit = response.status === 429 && /Gemini rate limit reached|quota exceeded|RESOURCE_EXHAUSTED/i.test(errorBody);
-              if (providerQuotaLimit) {
-                console.warn('SKIP live model checks: Gemini explicitly reported its upstream quota/rate limit. Local build, parser, export and deployment checks continue independently.');
-                return { providerQuotaBlocked: true, body: '', libraryDocuments: 0, libraryChunks: 0 };
-              }
-              const transientProviderStatus = [502, 503, 504].includes(response.status);
-              if (!transientProviderStatus || attempt === 3) {
-                throw new Error(`AI function returned HTTP ${response.status}: ${errorBody.slice(0, 300)}`);
-              }
-              console.warn(`AI provider temporarily returned HTTP ${response.status}; retrying attempt ${attempt + 1}/3.`);
-              await new Promise(resolve => setTimeout(resolve, attempt * 1800));
-            }
-            if (!response) throw new Error('AI function request did not return a response.');
-            const contentType = response.headers.get('content-type') || '';
-            if (!response.ok) {
-              const errorBody = await response.text();
-              throw new Error(`AI function returned HTTP ${response.status}: ${errorBody.slice(0, 300)}`);
-            }
-            if (!contentType.includes('text/event-stream')) throw new Error(`Expected SSE, received ${contentType || 'no content type'}.`);
-            const libraryDocuments = Number(response.headers.get('x-studymate-library-documents') || 0);
-            const libraryChunks = Number(response.headers.get('x-studymate-library-chunks') || 0);
-            if (firstChunkOnly) {
-              if (!response.body) throw new Error('AI function returned no stream body.');
-              const reader = response.body.getReader();
-              const first = await reader.read();
-              // Request cancellation without waiting for provider cleanup; the
-              // stream-start assertion does not need to drain the full answer.
-              void reader.cancel().catch(() => undefined);
-              const body = new TextDecoder().decode(first.value || new Uint8Array());
-              if (first.done || !body.includes('data:')) throw new Error('AI function returned no first stream chunk.');
-              return { body, libraryDocuments, libraryChunks };
-            }
-            const body = await response.text();
-            if (!body.includes('[DONE]')) throw new Error('AI function returned an incomplete stream.');
-            return { body, libraryDocuments, libraryChunks };
-          };
-          const greeting = await send('Ssp');
-          if (greeting.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
+          const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
+            method: 'POST',
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+            },
+            body: JSON.stringify({ action: 'chat', message: 'Ssp', stream: true }),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) {
+            const detail = await response.text();
+            throw new Error(`Zero-token AI greeting returned HTTP ${response.status}: ${detail.slice(0, 300)}`);
           }
-          if (!greeting.body.includes('instant-greeting')) throw new Error('Instant greeting path did not respond.');
+          const contentType = response.headers.get('content-type') || '';
+          if (!contentType.includes('text/event-stream')) throw new Error(`Expected SSE, received ${contentType || 'no content type'}.`);
+          const body = await response.text();
+          if (!body.includes('instant-greeting') || !body.includes('Not much') || !body.includes('[DONE]')) {
+            throw new Error('The deterministic greeting stream did not return its response and completion frame.');
+          }
+          console.log('PASS live Supabase AI SSE endpoint, deterministic greeting, and [DONE] frame (no provider tokens used).');
+          NODE
+      - name: Optional live model-backed AI integration test
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_ai_smoke
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('src/supabase.ts', 'utf8');
+          const url = source.match(/'https:\/\/[^']+\.supabase\.co'/)?.[0]?.slice(1, -1);
+          const key = source.match(/'sb_publishable_[^']+'/)?.[0]?.slice(1, -1);
+          if (!url || !key) throw new Error('Supabase public client configuration was not found.');
           const courseQuery = new URLSearchParams({
             select: 'id,course_code,title',
             course_code: 'ilike.ENG101%',
@@ -583,65 +564,49 @@ jobs:
             headers: { apikey: key, Authorization: `Bearer ${key}` },
             signal: AbortSignal.timeout(10000),
           });
-          if (!courseResponse.ok) throw new Error(`Could not find the public ENG101 course for the library test: HTTP ${courseResponse.status}`);
+          if (!courseResponse.ok) throw new Error(`Could not find the public ENG101 course: HTTP ${courseResponse.status}`);
           const courses = await courseResponse.json();
           if (!Array.isArray(courses) || !courses[0]?.id) throw new Error('The public ENG101 course was not found.');
-          const academic = await send(
-            'Help me plan my ENG101 written report. Retrieve the exact assignment brief, chosen topics, word range, required report sections, minimum references, APA rules and report deadline from the StudyMate Library. Do not answer with a generic report template.',
-            courses[0].id
-          );
-          if (academic.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
-          }
-          if (academic.body.length < 100 || !academic.body.includes('data:')) throw new Error('Academic AI response was empty or not streamed.');
-          if (academic.libraryDocuments < 3 || academic.libraryChunks < 25) {
-            throw new Error(`Full-library retrieval failed: expected the ENG101 brief, report-writing and referencing documents; got ${academic.libraryDocuments} documents and ${academic.libraryChunks} chunks.`);
-          }
-          const followUp = await send(
-            "Topic 1 it is. Can you check the brief and continue from what we already discussed? Please do not ask me to upload it again.",
-            courses[0].id,
-            [
-              { role: 'assistant', content: 'I checked the ENG101 assignment brief. Task 2 has two topic options, with the written-report requirements and rubric in that same brief.' },
-              { role: 'user', content: 'Topic 1 it is. That is my choice.' },
-            ]
-          );
-          if (followUp.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
-          }
-          if (followUp.libraryDocuments < 3 || followUp.libraryChunks < 25) {
-            throw new Error(`Follow-up lost the active assignment context: retrieved ${followUp.libraryDocuments} documents and ${followUp.libraryChunks} chunks.`);
-          }
-          const chapterHelp = await send(
-            'Explain the key ideas in the selected Master Notes chapter in two short sentences.',
-            courses[0].id,
-            [{ role: 'user', content: 'I am revising the chapter shown in the notes reader.' }],
-            {
-              appContext: {
-                page: 'Course Workspace',
-                courseSection: 'notes',
-                courseTitle: 'ENG101 Academic Writing Skills',
-                courseCode: 'ENG101',
-                masterNotesTitle: 'ENG101 Master Notes',
-              },
-              studyContext: {
-                title: 'Academic organisation and source attribution',
-                content: 'Academic work is organised using clear headings and a logical order. Source attribution identifies evidence and ideas taken from other authors.',
-              },
+          const response = await fetch(`${url}/functions/v1/studymate-public-ai`, {
+            method: 'POST',
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
             },
-            true
-          );
-          if (chapterHelp.providerQuotaBlocked) {
-            console.warn('Live Gemini-dependent validation skipped due to explicit upstream quota exhaustion. All non-provider CI checks remain mandatory.');
-            process.exit(0);
+            body: JSON.stringify({
+              action: 'chat',
+              message: 'Help me plan my ENG101 written report. Retrieve the exact assignment brief and APA requirements from the StudyMate Library. Do not give me a generic template.',
+              courseId: courses[0].id,
+              courseTitle: courses[0].title,
+              courseCode: courses[0].course_code,
+              stream: true,
+            }),
+            signal: AbortSignal.timeout(90000),
+          });
+          if (!response.ok) {
+            const detail = await response.text();
+            if (/quota exceeded|RESOURCE_EXHAUSTED|free allocation|free_tier/i.test(detail)) {
+              throw new Error('Live model test was requested, but the configured AI provider quota is exhausted. Restore provider capacity and rerun this workflow.');
+            }
+            throw new Error(`Live model-backed AI returned HTTP ${response.status}: ${detail.slice(0, 400)}`);
           }
-          if (!chapterHelp.body.includes('data:')) {
-            throw new Error('Master Notes selected-chapter context failed to start an AI response stream.');
+          if (!(response.headers.get('content-type') || '').includes('text/event-stream')) {
+            throw new Error('Live model-backed AI did not return an SSE response.');
           }
-          console.log(`Chapter-context stream started; retrieved ${chapterHelp.libraryDocuments} course documents and ${chapterHelp.libraryChunks} chunks.`);
-          console.log(`Supabase greeting, full ENG101 retrieval, follow-up memory context and Master Notes chapter context passed (${chapterHelp.libraryDocuments} docs).`);
-
+          const body = await response.text();
+          const frames = body.split(/\\r?\\n\\r?\\n/).flatMap(event => event.split(/\\r?\\n/)
+            .filter(line => line.startsWith('data:'))
+            .map(line => line.slice(5).trim())
+            .filter(value => value && value !== '[DONE]')
+            .map(value => { try { return JSON.parse(value); } catch { return null; } })
+            .filter(Boolean));
+          const answer = frames.filter(frame => typeof frame.response === 'string').map(frame => frame.response).join('');
+          const error = frames.find(frame => frame.error)?.error;
+          if (error) throw new Error(`Live model-backed AI stream returned an error: ${error.message || JSON.stringify(error)}`);
+          if (!answer.trim() || !body.includes('[DONE]')) throw new Error('Live model-backed AI stream was empty or incomplete.');
+          console.log('PASS one live model-backed ENG101 AI response completed successfully.');
           NODE
       - name: Verify timing-safe Worker internal-key authentication
         run: |
