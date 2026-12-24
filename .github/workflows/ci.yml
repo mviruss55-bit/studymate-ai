@@ -489,6 +489,7 @@ jobs:
             ['Background notification On/Off controls push and local advance alerts', app.includes('pushManager.subscribe') && app.includes('callStudyMatePushApi(\'subscribe\'') && app.includes('callStudyMatePushApi(\'unsubscribe\'') && app.includes('!deadlinePushEnabled ||') && app.includes('deadlineNotificationPermission, deadlinePushEnabled') && app.includes('deadlinePushEnabled ? void disableDeadlineNotifications() : void enableDeadlineNotifications()')],
             ['Push notifications deduplicate the matching local deadline tag', push.includes('tag: "studymate-deadline-" + assignment.id + ":" + dueAt.slice(0, 10)')],
             ['Push subscriptions and delivery receipts have defined automatic retention', retention.includes('interval \'180 days\'') && retention.includes('interval \'90 days\'')],
+            ['Scheduled push dispatch uses the same 30-day deadline window as Home reminders', push.includes('30 * 24 * 60 * 60 * 1000') && push.includes('.lte("due_at", windowEnd.toISOString())')],
           ];
           for (const [label, ok] of checks) {
             console.log((ok ? 'PASS ' : 'FAIL ') + label);
