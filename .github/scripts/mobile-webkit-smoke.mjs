@@ -313,10 +313,18 @@ try {
         visibility: style.visibility,
         opacity: Number.parseFloat(style.opacity),
         pointerEvents: style.pointerEvents,
+        borderRadius: style.borderRadius,
         right: Math.round(innerWidth - rect.right),
         bottom: Math.round(innerHeight - rect.bottom),
         width: rect.width,
         height: rect.height,
+        aspectRatio: rect.width / Math.max(1, rect.height),
+        core: (() => {
+          const core = el.querySelector('.sm-ai-launcher-core');
+          if (!core) return null;
+          const r = core.getBoundingClientRect();
+          return { borderRadius: getComputedStyle(core).borderRadius, width: r.width, height: r.height };
+        })(),
         receivesPointer: hit === el || el.contains(hit),
       };
     });
@@ -324,6 +332,11 @@ try {
       || launcherState.display === 'none' || launcherState.visibility === 'hidden'
       || launcherState.opacity < 0.95 || launcherState.pointerEvents === 'none'
       || launcherState.width < 44 || launcherState.height < 44
+      || Math.abs(launcherState.width - launcherState.height) > 1.5
+      || launcherState.borderRadius !== '50%'
+      || Math.abs(launcherState.aspectRatio - 1) > 0.03
+      || !launcherState.core || launcherState.core.borderRadius !== '50%'
+      || Math.abs(launcherState.core.width - launcherState.core.height) > 1.5
       || launcherState.right > 24 || launcherState.bottom < 90 || launcherState.bottom > 150
       || !launcherState.receivesPointer) {
       throw new Error(theme + ': global AI launcher must be docked, visible and tappable above the real Master Notes z-index: ' + JSON.stringify(launcherState));
