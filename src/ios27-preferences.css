@@ -1019,3 +1019,146 @@ body .global-ai-chat-bubble:focus-visible {
     box-shadow: 0 0 0 1px rgba(10,22,38,.9), 0 8px 22px rgba(0,0,0,.42) !important;
   }
 }
+
+/* FINAL iOS CHAT TOP-BAR GUARD
+   This file is imported last. Keep the AI identity row outside the scrolling
+   message/composer regions so earlier legacy chat rules cannot collapse it. */
+body .floating-ai-chat.sm-chat-sheet {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+}
+body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2147483647 !important;
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) 40px !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  order: 0 !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: calc(72px + env(safe-area-inset-top, 0px)) !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  background: rgba(249, 252, 255, .98) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(75, 127, 190, .16) !important;
+  box-shadow: 0 4px 16px rgba(28, 55, 92, .07) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
+  backdrop-filter: blur(24px) saturate(170%) !important;
+}
+body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
+body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  z-index: 2 !important;
+  align-self: center !important;
+  justify-self: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+body .floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  display: flex !important;
+  grid-column: 2 !important;
+  justify-self: center !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body .floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  overflow: hidden !important;
+  border-radius: 50% !important;
+}
+body .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  display: block !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  color: #1C2A3D !important;
+  -webkit-text-fill-color: #1C2A3D !important;
+  font-size: 15px !important;
+  font-weight: 750 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html[data-studymate-theme="dark"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  color: #F3F6FA !important;
+  background: rgba(8, 10, 14, .98) !important;
+  border-bottom-color: rgba(220, 235, 251, .14) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .32) !important;
+}
+html[data-studymate-theme="dark"] body .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  color: #F3F6FA !important;
+  -webkit-text-fill-color: #F3F6FA !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #F7FAFF !important;
+  }
+  html[data-studymate-theme="dark"] body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    background: #080A0E !important;
+  }
+}
+@media (prefers-contrast: more) {
+  body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    border-bottom: 2px solid currentColor !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
