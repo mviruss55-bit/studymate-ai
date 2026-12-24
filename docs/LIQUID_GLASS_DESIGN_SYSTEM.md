@@ -74,3 +74,28 @@ Use the variables in `src/liquid-glass-system.css` rather than hard-coded colour
 - `--sm-radius-card`, `--sm-radius-control`, `--sm-ease`
 
 Do not add a new competing dark-mode palette or a second global Liquid Glass layer. Extend the shared tokens and update the CI checks instead.
+
+
+## Circular AI launcher
+- The global AI launcher is a true circle, not a rounded-square tile.
+- Use a white-and-blue regular Liquid Glass treatment: a restrained specular highlight, a subtle darkened lower edge, a fine bright rim and a soft elevation shadow.
+- Keep the StudyMate glyph in a circular white/blue inset; avoid purple neon glow, excessive breathing animation, or a second glass panel behind the glyph.
+- Respect reduced-transparency and reduced-motion settings while preserving a visible, high-contrast launcher.
+- The full-screen chat remains a solid reading canvas; Liquid Glass is reserved for the launcher, navigation dock and small interactive controls.
+
+
+## Apple platform references
+The StudyMate web implementation follows the current Apple Human Interface Guidelines as a visual reference, while using web-native CSS and accessibility media queries rather than claiming to use Apple's private/system rendering APIs.
+
+- Materials: https://developer.apple.com/design/human-interface-guidelines/materials
+- Adopting Liquid Glass: https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass
+- Layout: https://developer.apple.com/design/human-interface-guidelines/layout
+- Color: https://developer.apple.com/design/human-interface-guidelines/color
+
+Implementation rules derived from those guidelines:
+1. Keep Liquid Glass on the functional layer: navigation dock, global launcher and small interactive controls.
+2. Keep reading surfaces, notes, documents, slides, forms and chat transcript on stable standard/opaque surfaces.
+3. Prefer the regular, legible material for text-bearing controls; reserve highly translucent/clear treatments for visually rich media backgrounds.
+4. Use color as restrained emphasis, not as a tint on every control.
+5. Respect safe areas, responsive layout, larger text, reduced motion, reduced transparency and increased contrast.
+6. Avoid stacked glass surfaces and excessive glow; use a fine specular highlight, subtle edge shading and controlled depth instead.

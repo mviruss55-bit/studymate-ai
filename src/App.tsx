@@ -4642,7 +4642,7 @@ export default function App() {
     });
   }, []);
 
-  // Send one advance notification when an assignment enters the 15-day deadline window.
+  // Send one advance notification when an assignment enters the 30-day deadline window.
   useEffect(() => {
     if (!deadlinePushEnabled || typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
     let cancelled = false;
@@ -4661,7 +4661,7 @@ export default function App() {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const noticeEnd = new Date(today);
-      noticeEnd.setDate(noticeEnd.getDate() + 15);
+      noticeEnd.setDate(noticeEnd.getDate() + 30);
       const readNotificationHistory = (key: string): string[] => {
         try {
           const value = JSON.parse(window.localStorage.getItem(key) || '[]');
@@ -4706,7 +4706,7 @@ export default function App() {
 
       if (!cancelled && newlyNotified.length) {
         try {
-          window.localStorage.setItem('studymate-15-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified]));
+          window.localStorage.setItem('studymate-30-day-deadline-notifications-v1', JSON.stringify([...notified, ...newlyNotified]));
         } catch {
           // The visible notification still appears when storage is unavailable.
         }
@@ -4810,7 +4810,7 @@ export default function App() {
     const reminderToday = new Date();
     reminderToday.setHours(0, 0, 0, 0);
     const reminderWindowEnd = new Date(reminderToday);
-    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 15);
+    reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 30);
     const eligible = visibleAssignments.filter(item =>
       !['completed', 'submitted'].includes(String(item.status || '').toLowerCase())
     );
@@ -4818,7 +4818,7 @@ export default function App() {
       if (!item.due_at) return false;
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
-      return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+      return Number.isFinite(due.getTime()) && due > reminderToday && due <= reminderWindowEnd;
     }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
     const overdue = eligible.filter(item => {
       if (!item.due_at) return false;
@@ -5066,7 +5066,7 @@ export default function App() {
                     <span className="reminders-panel-icon"><AlarmClock size={22} /></span>
                     <span className="reminders-panel-heading">
                       <strong>Deadline reminders</strong>
-                      <small>Tracks deadlines due within 15 days; overdue items remain visible for 10 days.</small>
+                      <small>Tracks deadlines due within 30 days; overdue items remain visible for 10 days.</small>
                       <div className="reminder-notification-row">
                         <strong>Background notifications</strong>
                         <button
@@ -5101,9 +5101,9 @@ export default function App() {
                   </div>
                   {reminderView && (
                     <div className="reminders-detail-list" aria-live="polite">
-                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 15 days' : reminderView === 'overdue' ? 'Due today or within 10 days after the deadline' : 'Submission status to verify · due later, no date set or overdue for more than 10 days'}</div>
+                      <div className="reminders-detail-heading">{reminderView === 'upcoming' ? 'Due within the next 30 days' : reminderView === 'overdue' ? 'Due today or within 10 days after the deadline' : 'Submission status to verify · due later, no date set or overdue for more than 10 days'}</div>
                       {visibleReminders.length === 0 ? (
-                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 15 days.' : reminderView === 'overdue' ? 'No assessments are due today or within the 10-day overdue period.' : 'There are no assessments requiring submission-status verification.'}</p>
+                        <p className="reminders-empty">{reminderView === 'upcoming' ? 'No assessments are due within the next 30 days.' : reminderView === 'overdue' ? 'No assessments are due today or within the 10-day overdue period.' : 'There are no assessments requiring submission-status verification.'}</p>
                       ) : visibleReminders.map(item => (
                         <div className="reminder-detail-item" key={item.id}>
                           <span className={`reminder-detail-dot${reminderView === 'overdue' ? ' overdue' : ''}`} />

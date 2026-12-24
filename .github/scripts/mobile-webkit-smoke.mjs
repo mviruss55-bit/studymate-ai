@@ -313,10 +313,18 @@ try {
         visibility: style.visibility,
         opacity: Number.parseFloat(style.opacity),
         pointerEvents: style.pointerEvents,
+        borderRadius: style.borderRadius,
         right: Math.round(innerWidth - rect.right),
         bottom: Math.round(innerHeight - rect.bottom),
         width: rect.width,
         height: rect.height,
+        aspectRatio: rect.width / Math.max(1, rect.height),
+        core: (() => {
+          const core = el.querySelector('.sm-ai-launcher-core');
+          if (!core) return null;
+          const r = core.getBoundingClientRect();
+          return { borderRadius: getComputedStyle(core).borderRadius, width: r.width, height: r.height };
+        })(),
         receivesPointer: hit === el || el.contains(hit),
       };
     });
@@ -324,16 +332,50 @@ try {
       || launcherState.display === 'none' || launcherState.visibility === 'hidden'
       || launcherState.opacity < 0.95 || launcherState.pointerEvents === 'none'
       || launcherState.width < 44 || launcherState.height < 44
+      || Math.abs(launcherState.width - launcherState.height) > 1.5
+      || launcherState.borderRadius !== '50%'
+      || Math.abs(launcherState.aspectRatio - 1) > 0.03
+      || !launcherState.core || launcherState.core.borderRadius !== '50%'
+      || Math.abs(launcherState.core.width - launcherState.core.height) > 1.5
       || launcherState.right > 24 || launcherState.bottom < 90 || launcherState.bottom > 150
       || !launcherState.receivesPointer) {
       throw new Error(theme + ': global AI launcher must be docked, visible and tappable above the real Master Notes z-index: ' + JSON.stringify(launcherState));
     }
+    // Open chat while the simulated full-screen Master Notes reader is still
+    // present. This catches portal stacking bugs that can hide the chat top row.
+    await chatLauncher.click();
+    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
+    const masterNotesChatStack = await page.evaluate(() => {
+      const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      const header = panel?.querySelector(':scope > .floating-ai-chat-header');
+      const title = header?.querySelector('.sm-ai-header-title');
+      const titleRect = title?.getBoundingClientRect();
+      const panelZ = Number.parseInt(getComputedStyle(panel).zIndex, 10);
+      const overlay = document.getElementById('ci-master-notes-reader');
+      const overlayZ = Number.parseInt(getComputedStyle(overlay).zIndex, 10);
+      const hit = titleRect
+        ? document.elementFromPoint(titleRect.left + titleRect.width / 2, titleRect.top + titleRect.height / 2)
+        : null;
+      return {
+        title: title?.textContent?.trim(),
+        headerVisible: Boolean(header && getComputedStyle(header).visibility === 'visible'
+          && header.getBoundingClientRect().height >= 68),
+        titleVisible: Boolean(titleRect && titleRect.width > 0 && titleRect.height > 0),
+        panelZ,
+        overlayZ,
+        titleReceivesHit: Boolean(header && hit && header.contains(hit)),
+      };
+    });
+    if (masterNotesChatStack.title !== 'StudyMate AI' || !masterNotesChatStack.headerVisible
+      || !masterNotesChatStack.titleVisible || masterNotesChatStack.panelZ <= masterNotesChatStack.overlayZ
+      || !masterNotesChatStack.titleReceivesHit) {
+      throw new Error(theme + ': AI chat header must remain visible and on top of expanded Master Notes: ' + JSON.stringify(masterNotesChatStack));
+    }
+    console.log('PASS ' + theme + ' AI chat top row stays visible above expanded Master Notes');
     await page.evaluate(() => {
       document.getElementById('ci-master-notes-reader')?.remove();
       document.documentElement.classList.remove('studymate-master-notes-open');
     });
-    await chatLauncher.click({ force: true });
-    await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 10_000 });
     const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
     const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);
     if (chatWidth > 390 + 2) throw new Error(theme + ': chat sheet exceeds iPhone viewport width.');
@@ -465,6 +507,56 @@ try {
       throw new Error(theme + ': minimise did not close and deactivate the chat panel: ' + JSON.stringify(closedState));
     }
     console.log('PASS ' + theme + ' chat scroll, title and minimise behaviour');
+
+    // The global chat is required on every primary workspace, not only Home.
+    for (const tabName of ['Home', 'Courses', 'Assignments', 'Library', 'AI Tools']) {
+      const tab = page.locator('.lg-dock-tab').filter({ hasText: tabName });
+      if (await tab.count() !== 1) throw new Error(theme + ': missing or duplicate ' + tabName + ' navigation tab.');
+      await tab.click({ force: true });
+      await page.waitForTimeout(120);
+      const launcherState = await chatLauncher.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return {
+          visible: style.display !== 'none' && style.visibility === 'visible' && Number.parseFloat(style.opacity) >= .95,
+          width: r.width,
+          height: r.height,
+          right: innerWidth - r.right,
+          bottom: innerHeight - r.bottom,
+        };
+      });
+      if (!launcherState.visible || launcherState.width < 44 || launcherState.height < 44
+        || launcherState.right < 0 || launcherState.bottom > (page.viewportSize()?.height ?? 844)) {
+        throw new Error(theme + ': global AI launcher is missing or off-screen on ' + tabName + ': ' + JSON.stringify(launcherState));
+      }
+      await chatLauncher.click({ force: true });
+      await page.waitForSelector('.floating-ai-chat.sm-chat-sheet', { timeout: 5000 });
+      const routeHeader = await page.evaluate(() => {
+        const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+        const header = panel?.querySelector(':scope > .floating-ai-chat-header');
+        const title = header?.querySelector('.sm-ai-header-title');
+        const rect = header?.getBoundingClientRect();
+        const titleRect = title?.getBoundingClientRect();
+        return {
+          title: title?.textContent?.trim(),
+          height: rect?.height ?? 0,
+          visible: Boolean(header && getComputedStyle(header).visibility === 'visible'
+            && rect && rect.top >= -1 && rect.height >= 68
+            && titleRect && titleRect.width > 0 && titleRect.height > 0),
+        };
+      });
+      if (routeHeader.title !== 'StudyMate AI' || !routeHeader.visible) {
+        throw new Error(theme + ': AI chat top header is missing on ' + tabName + ': ' + JSON.stringify(routeHeader));
+      }
+      await page.locator('.sm-ai-minimize-chat').click({ force: true });
+      await page.waitForFunction(() => {
+        const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+        const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+        return launcher?.getAttribute('aria-expanded') === 'false'
+          && (!panel || panel.hasAttribute('inert'));
+      }, { timeout: 5000 });
+    }
+    console.log('PASS ' + theme + ' global AI launcher and chat header remain available on Home, Courses, Assignments, Library and AI Tools');
 
     if (pageErrors.length) throw new Error(theme + ' browser page errors: ' + pageErrors.join(' | '));
     await context.close();
