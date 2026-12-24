@@ -551,7 +551,9 @@ try {
       await page.locator('.sm-ai-minimize-chat').click({ force: true });
       await page.waitForFunction(() => {
         const launcher = document.querySelector('[data-global-ai-launcher="true"]');
-        return launcher?.getAttribute('aria-expanded') === 'false';
+        const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+        return launcher?.getAttribute('aria-expanded') === 'false'
+          && (!panel || panel.hasAttribute('inert'));
       }, { timeout: 5000 });
     }
     console.log('PASS ' + theme + ' global AI launcher and chat header remain available on Home, Courses, Assignments, Library and AI Tools');
