@@ -596,7 +596,7 @@ jobs:
             throw new Error('Live model-backed AI did not return an SSE response.');
           }
           const body = await response.text();
-          const frames = body.split(/\\r?\\n\\r?\\n/).flatMap(event => event.split(/\\r?\\n/)
+          const frames = body.split(/\r?\n\r?\n/).flatMap(event => event.split(/\r?\n/)
             .filter(line => line.startsWith('data:'))
             .map(line => line.slice(5).trim())
             .filter(value => value && value !== '[DONE]')
