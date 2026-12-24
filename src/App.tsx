@@ -4818,7 +4818,7 @@ export default function App() {
       if (!item.due_at) return false;
       const due = new Date(item.due_at as string);
       due.setHours(0, 0, 0, 0);
-      return Number.isFinite(due.getTime()) && due >= reminderToday && due <= reminderWindowEnd;
+      return Number.isFinite(due.getTime()) && due > reminderToday && due <= reminderWindowEnd;
     }).sort((a, b) => new Date(a.due_at as string).getTime() - new Date(b.due_at as string).getTime());
     const overdue = eligible.filter(item => {
       if (!item.due_at) return false;
