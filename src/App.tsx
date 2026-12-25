@@ -1691,6 +1691,14 @@ export default function App() {
     }
   }, [userId]);
   const [aiChatInputFocused, setAiChatInputFocused] = useState(false);
+  // Capture the full usable viewport before an iOS keyboard opens. Some
+  // installed WKWebViews shrink both innerHeight and visualViewport together,
+  // so comparing only those two live values misses the keyboard transition.
+  const aiChatViewportBaselineRef = useRef(
+    typeof window !== 'undefined'
+      ? Math.max(window.innerHeight, window.screen?.height || 0)
+      : 0
+  );
   const [aiChatAttachments, setAiChatAttachments] = useState<AiChatAttachment[]>([]);
   const [aiChatFilesProcessing, setAiChatFilesProcessing] = useState(false);
   const [aiChatLoading, setAiChatLoading] = useState(false);
@@ -1733,6 +1741,13 @@ export default function App() {
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
   const aiChatStickToBottomRef = useRef(true);
+  const closeAiChat = () => {
+    // Explicitly blur before hiding the panel. iOS otherwise keeps its native
+    // Previous / Next / Done accessory row attached to a detached textarea.
+    aiChatInputRef.current?.blur();
+    setAiChatInputFocused(false);
+    setAiChatBubbleOpen(false);
+  };
   useEffect(() => {
     const nativeSpeech = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
     const recordedSpeech = typeof navigator !== 'undefined' && typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices);
@@ -1810,9 +1825,9 @@ export default function App() {
     }, '', window.location.href);
 
     let edgeStart: { x: number; y: number } | null = null;
-    const handlePopState = () => setAiChatBubbleOpen(false);
+    const handlePopState = () => closeAiChat();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setAiChatBubbleOpen(false);
+      if (event.key === 'Escape') closeAiChat();
     };
     const handleTouchStart = (event: TouchEvent) => {
       const touch = event.touches[0];
@@ -1826,7 +1841,7 @@ export default function App() {
       const deltaX = touch.clientX - edgeStart.x;
       const deltaY = Math.abs(touch.clientY - edgeStart.y);
       edgeStart = null;
-      if (deltaX >= 92 && deltaY <= 76) setAiChatBubbleOpen(false);
+      if (deltaX >= 92 && deltaY <= 76) closeAiChat();
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -1852,25 +1867,32 @@ export default function App() {
     const updateVisibleViewport = () => {
       const layoutHeight = window.innerHeight;
       const top = Math.max(0, viewport?.offsetTop ?? 0);
-      // On iOS, the visual viewport and layout viewport do not always resize
-      // in lockstep. Use the smaller visible height so fixed chat panels cannot
-      // remain behind the software keyboard when WebKit reports stale values.
+      // Use the smaller viewport measurement so the fixed sheet follows the
+      // actual visible region when WebKit resizes either viewport or both.
       const reportedVisualHeight = viewport?.height ?? layoutHeight;
       const height = Math.max(1, Math.min(reportedVisualHeight, layoutHeight - top));
       const root = document.documentElement;
       root.style.setProperty('--studymate-visual-height', height + 'px');
       root.style.setProperty('--studymate-visual-top', top + 'px');
-      const screenHeight = window.screen?.height || layoutHeight;
-      const viewportSuggestsKeyboard = height < Math.max(layoutHeight, screenHeight) - Math.max(120, screenHeight * 0.16);
-      const keyboardOpen = !!aiChatBubbleOpen && (aiChatInputFocused || viewportSuggestsKeyboard);
-      root.classList.toggle('studymate-keyboard-open', keyboardOpen);
-      // iOS adds a native Previous / Next / Done input-assistant row above its
-      // keyboard. It is outside the DOM and can overlap the bottom of a PWA.
-      // Reserve its height only when the viewport confirms a software keyboard;
-      // a hardware-keyboard focus must not create an artificial bottom gap.
       const isiOSWebKit = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const accessoryHeight = keyboardOpen && viewportSuggestsKeyboard && isiOSWebKit ? 48 : 0;
+      const screenHeight = window.screen?.height || 0;
+      const baselineHeight = Math.max(aiChatViewportBaselineRef.current, screenHeight);
+      const keyboardThreshold = Math.max(110, baselineHeight * 0.14);
+      const viewportSuggestsKeyboard = baselineHeight - height > keyboardThreshold;
+      // On iOS, focusing the composer must reserve the native form-assistant
+      // row even when a standalone WebView reports a stale/unshortened viewport.
+      const keyboardOpen = !!aiChatBubbleOpen && (
+        viewportSuggestsKeyboard || (aiChatInputFocused && isiOSWebKit) || aiChatInputFocused
+      );
+      root.classList.toggle('studymate-keyboard-open', keyboardOpen);
+      // iOS's Previous / Next / Done row is native UI outside the DOM. Always
+      // keep a dedicated lane while the iPhone composer is focused; viewport
+      // shrink detection is supplemental, not a prerequisite.
+      const accessoryHeight = keyboardOpen && isiOSWebKit ? 48 : 0;
       root.style.setProperty('--studymate-keyboard-accessory-height', accessoryHeight + 'px');
+      if (!aiChatInputFocused && !keyboardOpen) {
+        aiChatViewportBaselineRef.current = Math.max(layoutHeight, reportedVisualHeight, screenHeight);
+      }
     };
     updateVisibleViewport();
     viewport?.addEventListener('resize', updateVisibleViewport);
@@ -6089,7 +6111,7 @@ export default function App() {
 
                   }
 
-                  setAiChatBubbleOpen(open => !open);
+                  if (aiChatBubbleOpen) closeAiChat(); else setAiChatBubbleOpen(true);
                   }}
                   aria-expanded={aiChatBubbleOpen}
                   aria-busy={aiChatLoading}
@@ -6113,7 +6135,7 @@ export default function App() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2, ease: MOTION_TRANSITIONS.page.ease }}
-                onClick={() => setAiChatBubbleOpen(false)}
+                onClick={closeAiChat}
               />
               <motion.section
                 key="studymate-chat-sheet"
@@ -6131,7 +6153,7 @@ export default function App() {
                                     <button
                     type="button"
                     className="sm-ai-minimize-chat lg-pressable"
-                    onClick={() => setAiChatBubbleOpen(false)}
+                    onClick={closeAiChat}
                     aria-label={aiChatLoading ? "Minimize chat; StudyMate will keep answering" : "Minimize chat; keep this conversation"}
                     title={aiChatLoading ? "Minimize — your answer will continue" : "Minimize chat"}
                   >
@@ -6253,7 +6275,7 @@ export default function App() {
                     rows={1}
                     value={aiChatInput}
                     onChange={event => setAiChatInput(event.target.value)}
-                    onFocus={() => setAiChatInputFocused(true)}
+                    onFocus={() => { aiChatViewportBaselineRef.current = Math.max(window.innerHeight, window.screen?.height || 0); setAiChatInputFocused(true); }}
                     onBlur={() => setAiChatInputFocused(false)}
                     onKeyDown={event => {
                       if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
