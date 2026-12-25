@@ -438,6 +438,38 @@ Deno.serve(async (req: Request) => {
       });
       source = JSON.stringify({ courseTitle, courseCode, sections });
     }
+    // Deadline and assessment lookups must not depend on whether text search
+    // happened to return a document. The assignments table is the authoritative
+    // structured source for saved due dates and statuses.
+    const assignmentLookupRequested = !isMasterNotesStudy
+      && /\b(deadline|due date|due on|submission date|submit by|assignment|assessment|coursework|written|report|essay|presentation|exam|test|quiz)\b/i.test(taskContextText);
+    if (assignmentLookupRequested && courseId && courseOwnerId) {
+      try {
+        const { data: assignmentRows, error: assignmentError } = await quotaClient
+          .from("assignments")
+          .select("title, description, due_at, status")
+          .eq("course_id", courseId)
+          .eq("user_id", courseOwnerId)
+          .order("due_at", { ascending: true });
+        if (assignmentError) {
+          console.warn("[studymate-ai] Course assignment lookup unavailable", { message: String(assignmentError.message || "").slice(0, 180) });
+          courseAssignmentContext = "The selected course was verified, but its structured assignment lookup failed. Do not invent a deadline; use only a retrieved assignment brief if one is available.";
+        } else if (Array.isArray(assignmentRows) && assignmentRows.length) {
+          courseAssignmentContext = JSON.stringify(assignmentRows.map((row: any) => ({
+            title: String(row?.title || "").slice(0, 180),
+            description: String(row?.description || "").slice(0, 2400),
+            dueAt: row?.due_at || null,
+            status: String(row?.status || "not_started"),
+          })));
+        } else {
+          courseAssignmentContext = "No assignment records were saved for the selected course. Do not guess a deadline.";
+        }
+      } catch (error) {
+        console.warn("[studymate-ai] Course assignment lookup threw", { errorName: error instanceof Error ? error.name : "UnknownError" });
+        courseAssignmentContext = "The structured assignment lookup was unavailable. Do not invent a deadline.";
+      }
+    }
+
     const isSimpleGreeting = conversationTurns.length === 0 && /^(hi|hello|hey|heya|yo|yo there|hey there|good morning|good afternoon|good evening|howdy|salaam|assalaamu alaikum|how are you|ssp|s['’]?up|wassup|wsg)[!.?\\s]*$/i.test(question);
     const needsDeepReasoning = /\b(assignment|coursework|assessment|presentation|slides|powerpoint|written report|report|research|literature review|critically|evaluate|analyse|analyze|compare|calculate|solve|formula|statistics|elasticity|break-even|variance|case study|methodology|essay|rubric|marking criteria|word count|academic writing|proofread|reference list|apa 7|multi-step|step by step)\b/i.test(taskContextText);
     chatNeedsDeepReasoning = needsDeepReasoning;
@@ -619,22 +651,6 @@ Deno.serve(async (req: Request) => {
               : (assignmentBriefs.length ? "Included " + assignmentBriefs.length + " complete assignment brief(s): " + assignmentBriefs.map(section => section.sourceTitle).join("; ") + ". " : "No assignment brief was found in the retrieved course documents. ") +
                 "Use the supplied documents as the primary authority. Never say the brief or rubric is missing when it is included below.");
 
-          if (!isMasterNotesStudy && /assignment|coursework|assessment|report|essay|presentation|rubric|marking criteria|deadline|submission/i.test(question)) {
-            const { data: assignmentRows, error: assignmentError } = await quotaClient
-              .from("assignments")
-              .select("title, description, due_at, status")
-              .eq("course_id", courseId)
-              .eq("user_id", courseOwnerId)
-              .order("due_at", { ascending: true });
-            if (!assignmentError && Array.isArray(assignmentRows) && assignmentRows.length) {
-              courseAssignmentContext = JSON.stringify(assignmentRows.map((row: any) => ({
-                title: String(row?.title || "").slice(0, 180),
-                description: String(row?.description || "").slice(0, 2400),
-                dueAt: row?.due_at || null,
-                status: String(row?.status || "not_started"),
-              })));
-            }
-          }
           source = JSON.stringify({
             courseTitle,
             courseCode,
@@ -654,6 +670,8 @@ Deno.serve(async (req: Request) => {
 
     const taskGuidance = isMasterNotesStudy
       ? "TASK MODE: MASTER NOTES REVISION. Teach and revise only the selected Master Notes chapter and the lecturer sources explicitly linked to it. Explain the ideas in the lecturer's order, define terms, work through examples supported by the notes, and use active-recall questions. Never pull in assignment briefs, coursework records, reports, tobacco-regulation topics or unrelated course documents. If the selected lecturer material does not support an answer, say so clearly instead of guessing."
+      : /\b(deadline|due date|due on|submission date|submit by|when.*due)\b/i.test(taskContextText)
+        ? "TASK MODE: ASSIGNMENT DEADLINE LOOKUP. First inspect CURRENT COURSE ASSIGNMENT RECORDS and match the requested assessment by course and title/type. If a matching dueAt date exists, give the exact date clearly and mention the assignment status when useful. Then use the retrieved brief only to clarify details. If the record has no due date, say that no deadline is saved; never invent or estimate one. Do not say you lack access to the assignment brief when a structured assignment record already supplies the date."
       : /\b(presentation|presenting|slide deck|slides|powerpoint|pptx)\b/i.test(taskContextText)
       ? "TASK MODE: PRESENTATION. Build a slide-by-slide plan or draft. Follow the requested slide count, duration, audience and rubric. For each slide provide a clear title, concise on-slide points, useful speaker notes, and a relevant visual or chart suggestion. Keep detailed explanation in speaker notes, not crowded slides. Include an opening, logical flow, conclusion and source slide when appropriate. Never invent data for charts."
       : /\b(written report|report writing|research report|formal report|report)\b/i.test(taskContextText)
