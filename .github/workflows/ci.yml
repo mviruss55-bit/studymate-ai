@@ -416,6 +416,8 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const app = fs.readFileSync('src/App.tsx', 'utf8');
+          const chatStyles = fs.readFileSync('src/styles.css', 'utf8');
+          const mobileSmoke = fs.readFileSync('.github/scripts/mobile-webkit-smoke.mjs', 'utf8');
           const ai = fs.readFileSync('supabase/functions/studymate-public-ai/index.ts', 'utf8');
           const file = fs.readFileSync('supabase/functions/studymate-public-file/index.ts', 'utf8');
           const oauth = fs.readFileSync('chatgpt-app/oauth-read-only-policies.sql', 'utf8');
@@ -437,6 +439,7 @@ jobs:
             ['Home reminder copy matches its 30-day upcoming filter', app.includes('Due within the next 30 days') && app.includes('No assessments are due within the next 30 days.')],
             ['Home deadline reminders use a 30-day window and retain the 10-day overdue period', app.includes('reminderWindowEnd.setDate(reminderWindowEnd.getDate() + 30)') && app.includes('overdueWindowStart.setDate(overdueWindowStart.getDate() - 10)') && app.includes('due < overdueWindowStart')],
             ['Due-today assessments enter Overdue only and are not double-counted as Upcoming', app.includes('due > reminderToday && due <= reminderWindowEnd') && app.includes('due <= reminderToday && due >= overdueWindowStart')],
+            ['iOS chat composer reserves space for the native keyboard assistant and remains reachable', app.includes('--studymate-keyboard-accessory-height') && app.includes('viewportSuggestsKeyboard && isiOSWebKit') && chatStyles.includes('html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer') && chatStyles.includes('var(--studymate-keyboard-accessory-height, 0px)') && mobileSmoke.includes('iPhone keyboard keeps the composer above the native input-assistant bar')],
             ['Upload queue cleanup covers JSZip import failures', app.includes("    try {\n      const { default: JSZip } = await import('jszip');") && app.includes('The upload queue stopped before all documents finished')],
             ['OAuth policy reference documents owner-scoped read access', oauth.includes('client_id') && oauth.includes('auth.uid()') && oauth.includes('user_id')],
             ['Master Notes sends selected lecturer source context into the current chat only', app.includes("mode: 'master_notes'") && app.includes('sourceMaterialIds') && app.includes('setAiChatStudyContext')],
