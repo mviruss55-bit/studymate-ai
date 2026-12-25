@@ -432,6 +432,63 @@ try {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
     console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
+
+    // Simulate iOS opening its software keyboard. The native Previous / Next /
+    // Done assistant row is outside the DOM, so the web composer must reserve
+    // space for it and remain visible/tappable above that row.
+    const keyboardInput = page.locator('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer textarea');
+    await keyboardInput.focus();
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-keyboard-open');
+      document.documentElement.style.setProperty('--studymate-keyboard-accessory-height', '48px');
+      document.documentElement.style.setProperty('--studymate-visual-height', '500px');
+      document.documentElement.style.setProperty('--studymate-visual-top', '0px');
+    });
+    const keyboardComposer = await page.evaluate(() => {
+      const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
+      const header = panel?.querySelector(':scope > .floating-ai-chat-header');
+      const messages = panel?.querySelector('.floating-ai-chat-messages');
+      const composer = panel?.querySelector(':scope > .floating-ai-chat-composer');
+      const input = composer?.querySelector('textarea');
+      const bounds = element => {
+        const r = element?.getBoundingClientRect();
+        return r ? { top: r.top, bottom: r.bottom, height: r.height, width: r.width } : null;
+      };
+      const inputRect = input?.getBoundingClientRect();
+      const hit = inputRect
+        ? document.elementFromPoint(inputRect.left + inputRect.width / 2, inputRect.top + inputRect.height / 2)
+        : null;
+      return {
+        panel: bounds(panel),
+        header: bounds(header),
+        messages: bounds(messages),
+        composer: bounds(composer),
+        input: bounds(input),
+        accessoryHeight: Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--studymate-keyboard-accessory-height')) || 0,
+        composerMarginBottom: Number.parseFloat(getComputedStyle(composer).marginBottom) || 0,
+        inputReceivesHit: Boolean(input && hit && (hit === input || input.contains(hit))),
+      };
+    });
+    if (!keyboardComposer.panel || !keyboardComposer.header || !keyboardComposer.messages
+      || !keyboardComposer.composer || !keyboardComposer.input
+      || keyboardComposer.composer.height < 45
+      || keyboardComposer.composerMarginBottom < 40
+      || keyboardComposer.composer.bottom > keyboardComposer.panel.bottom - 40
+      || keyboardComposer.composer.top <= keyboardComposer.header.bottom
+      || keyboardComposer.messages.bottom > keyboardComposer.composer.top + 1
+      || !keyboardComposer.inputReceivesHit) {
+      throw new Error(theme + ': iPhone keyboard must not cover the chat composer or input: ' + JSON.stringify(keyboardComposer));
+    }
+    console.log('PASS ' + theme + ' iPhone keyboard keeps the composer above the native input-assistant bar');
+    await keyboardInput.evaluate(element => element.blur());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('studymate-keyboard-open');
+      document.documentElement.style.removeProperty('--studymate-keyboard-accessory-height');
+    });
+    await page.waitForFunction(() => !document.documentElement.classList.contains('studymate-keyboard-open'), { timeout: 5000 });
+
     const reducedTransparency = await page.evaluate(() => {
       const root = document.documentElement;
       const header = document.querySelector('.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header');

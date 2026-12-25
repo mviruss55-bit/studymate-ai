@@ -13856,3 +13856,84 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
     transition: none !important;
   }
 }
+
+
+/* iOS keyboard-safe composer: later chat-sheet rules must not override this.
+   WebKit's native form-assistant row sits above the keyboard outside the DOM. */
+@media (max-width: 700px) {
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet {
+    top: var(--studymate-visual-top, 0px) !important;
+    height: var(--studymate-visual-height, 100dvh) !important;
+    max-height: var(--studymate-visual-height, 100dvh) !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    min-height: calc(52px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 5px) !important;
+    padding-bottom: 3px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-messages {
+    min-height: 0 !important;
+    padding-top: 3px !important;
+    padding-bottom: 2px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    padding: 0 !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb {
+    width: 54px !important;
+    height: 54px !important;
+    margin: 0 auto !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb svg {
+    width: 25px !important;
+    height: 25px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .sm-ai-greeting {
+    font-size: 16px !important;
+    line-height: 1.15 !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .floating-ai-chat-welcome,
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet .floating-ai-chat-suggestions {
+    display: none !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
+    position: relative !important;
+    z-index: 8 !important;
+    flex: 0 0 auto !important;
+    min-height: 50px !important;
+    margin: 0 10px var(--studymate-keyboard-accessory-height, 0px) !important;
+    padding: 4px 7px !important;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer textarea {
+    min-height: 40px !important;
+    height: 40px !important;
+    max-height: 72px !important;
+    font-size: 16px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-attach-btn,
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-mic-btn,
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-send-btn {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    flex-basis: 38px !important;
+  }
+}
+@media (max-width: 380px) {
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
+    margin-inline: 8px !important;
+    gap: 5px !important;
+  }
+}
