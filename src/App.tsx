@@ -3923,7 +3923,7 @@ export default function App() {
         // In this programme HRD is the display abbreviation for HRM101 Human Resource Development.
         if (/^human resource development$/i.test(title)) aliases.push('HRD', 'HUMAN RESOURCE DEVELOPMENT');
         if (/^microeconomics$/i.test(title)) aliases.push('MICRO ECON', 'MICROECON');
-        if (/^academic writing skills$/i.test(title)) aliases.push('ACADEMIC WRITING');
+        if (/^academic writing skills$/i.test(title)) aliases.push('ACADEMIC WRITING', 'ENGLISH', 'ENGLISH LANGUAGE', 'ENG101');
         if (/^ict skills for business$/i.test(title)) aliases.push('ICT SKILLS');
         return aliases.some(alias => {
           const normalisedAlias = normaliseCourseMatch(alias);
@@ -3937,6 +3937,37 @@ export default function App() {
     // An explicitly named subject controls retrieval; otherwise use only a
     // course actually selected in the current workspace or AI context.
     const chatCourse = requestedCourse || activeAiChatCourse || null;
+    // Resolve a likely assessment record for deadline questions even when the
+    // student opens the global chat from Home instead of opening the assignment first.
+    const assignmentQueryText = question + ' ' + recentConversationText;
+    const isDeadlineLookup = /\b(deadline|due date|due on|submission date|submit by|when.*due)\b/i.test(assignmentQueryText);
+    const isAssessmentLookup = isDeadlineLookup || /\b(assignment|assessment|coursework|written|report|essay|presentation|exam|test|quiz)\b/i.test(assignmentQueryText);
+    const wantsWrittenReport = /\bwritten\b|\breport\b|\bwriport\b|\bwriten\b/i.test(assignmentQueryText);
+    const courseAssignmentsForChat = chatCourse && isAssessmentLookup
+      ? allAssignments.filter(item => item.course_id === chatCourse.id)
+      : [];
+    const rankedChatAssignments = courseAssignmentsForChat.map(item => {
+      const itemTitle = String(item.title || '');
+      const itemDescription = String(item.description || '');
+      const itemText = (itemTitle + ' ' + itemDescription).toLowerCase();
+      let score = 0;
+      if (wantsWrittenReport && detectAssignmentKind(itemTitle, itemDescription) === 'Written report') score += 12;
+      if (/\b(presentation|slides|powerpoint)\b/i.test(assignmentQueryText) && detectAssignmentKind(itemTitle, itemDescription) === 'Presentation') score += 10;
+      if (/\bessay\b/i.test(assignmentQueryText) && detectAssignmentKind(itemTitle, itemDescription) === 'In-class essay') score += 10;
+      const terms = [...new Set((assignmentQueryText.toLowerCase().match(/[a-z0-9]{4,}/g) || [])
+        .filter(term => !['when', 'what', 'where', 'which', 'have', 'your', 'with', 'from', 'that', 'this', 'deadline', 'written'].includes(term)))];
+      for (const term of terms) if (itemText.includes(term)) score += 1;
+      if (isDeadlineLookup && item.due_at) score += 3;
+      return { item, score };
+    }).sort((a, b) => b.score - a.score);
+    const inferredChatAssignment = rankedChatAssignments.length
+      && rankedChatAssignments[0].score > 0
+      && (rankedChatAssignments.length === 1 || rankedChatAssignments[0].score > rankedChatAssignments[1].score)
+      ? rankedChatAssignments[0].item
+      : null;
+    const chatAssignment = selectedAssignment && (!chatCourse || selectedAssignment.course_id === chatCourse.id)
+      ? selectedAssignment
+      : inferredChatAssignment;
     // Keep course-named conversations with that course even when the student
     // started from Home or the global launcher rather than a course workspace.
     const chatCourseNotes = chatCourse
@@ -3992,10 +4023,10 @@ export default function App() {
           courseCode: chatCourse?.course_code || '',
           masterNotesTitle: masterNotes && selectedCourse?.id === chatCourse?.id ? masterNotes.title : '',
           masterNotesSearch: page === 'Course Workspace' && courseSection === 'notes' ? masterNotesSearch : '',
-          selectedAssignment: selectedAssignment ? {
-            title: String(selectedAssignment.title || '').slice(0, 180),
-            description: String(selectedAssignment.description || '').slice(0, 1200),
-            dueAt: selectedAssignment.due_at || null,
+          selectedAssignment: chatAssignment ? {
+            title: String(chatAssignment.title || '').slice(0, 180),
+            description: String(chatAssignment.description || '').slice(0, 1200),
+            dueAt: chatAssignment.due_at || null,
           } : null,
           librarySearch: page === 'Lecture Library' ? librarySearch : '',
           libraryFolder: page === 'Lecture Library' ? libraryFolderFilter : '',
@@ -6090,7 +6121,7 @@ export default function App() {
                     aria-label={aiChatLoading ? "Minimize chat; StudyMate will keep answering" : "Minimize chat; keep this conversation"}
                     title={aiChatLoading ? "Minimize — your answer will continue" : "Minimize chat"}
                   >
-                    <Minus size={17} />
+                    <ChevronLeft size={19} />
                   </button>
                   <div className="sm-ai-header-identity">
                     <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><StudyMateAiLogo size="header" /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
