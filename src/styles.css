@@ -13687,3 +13687,172 @@ html[data-studymate-theme="dark"] .study-flashcard-kind {
   color: #A9CFF5 !important;
 }
 
+
+
+/* iOS chat polish: keep the identity and its controls visible above the transcript. */
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  box-sizing: border-box !important;
+  position: relative !important;
+  z-index: 3 !important;
+  display: grid !important;
+  grid-template-columns: 42px minmax(0,1fr) 42px !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  min-height: calc(68px + env(safe-area-inset-top, 0px)) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 9px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  background: rgba(255,255,255,.94) !important;
+  border-bottom: 1px solid rgba(95,120,155,.16) !important;
+  box-shadow: 0 4px 16px rgba(40,64,96,.035) !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat {
+  grid-column: 1 !important;
+  justify-self: start !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid rgba(105,130,164,.18) !important;
+  border-radius: 50% !important;
+  color: #405B7A !important;
+  background: rgba(239,244,251,.92) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  grid-column: 2 !important;
+  justify-self: center !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  text-align: center !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #24364D !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  display: inline-block !important;
+  color: #24364D !important;
+  font-size: 15px !important;
+  line-height: 1.2 !important;
+  font-weight: 740 !important;
+  letter-spacing: -.02em !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  grid-column: 3 !important;
+  justify-self: end !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-messages {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 18px 16px 22px !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-msg--ai {
+  max-width: min(92%, 760px) !important;
+  padding: 15px 17px !important;
+  border: 1px solid rgba(115,139,172,.16) !important;
+  border-radius: 22px 22px 22px 8px !important;
+  box-shadow: 0 5px 18px rgba(35,57,89,.07) !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-msg--user {
+  max-width: min(86%, 650px) !important;
+  padding: 13px 17px !important;
+  border-radius: 22px 22px 8px 22px !important;
+  box-shadow: 0 5px 16px rgba(42,92,169,.17) !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-message-brand {
+  display: block !important;
+  margin: 0 0 8px !important;
+  color: #6882A3 !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  font-weight: 750 !important;
+  letter-spacing: .025em !important;
+  text-transform: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .chat-markdown {
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+  overflow-wrap: anywhere !important;
+}
+.floating-ai-chat.sm-chat-sheet .floating-ai-chat-composer {
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+  border-top: 1px solid rgba(95,120,155,.14) !important;
+  background: rgba(249,251,254,.96) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  background: rgba(5,6,8,.98) !important;
+  border-bottom-color: #252A31 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat {
+  color: #E8EDF4 !important;
+  background: #15191F !important;
+  border-color: #303741 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  color: #F5F7FA !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message-brand {
+  color: #B6C9E0 !important;
+}
+@media (max-width: 700px) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    min-height: calc(68px + env(safe-area-inset-top, 0px)) !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px !important;
+  }
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-messages {
+    padding: 16px 14px 18px !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .sm-msg--ai {
+    max-width: 94% !important;
+    padding: 14px 15px !important;
+  }
+  .floating-ai-chat.sm-chat-sheet .sm-msg--user {
+    max-width: 88% !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header,
+  .floating-ai-chat.sm-chat-sheet .sm-msg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
