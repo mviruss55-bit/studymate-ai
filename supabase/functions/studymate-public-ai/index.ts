@@ -424,7 +424,7 @@ Deno.serve(async (req: Request) => {
     const selectedStudyContextText = [selectedStudyTitle ? "Selected Master Notes topic: " + selectedStudyTitle : "", selectedStudyContent].filter(Boolean).join("\n");
     // When live grounding is enabled, every normal text question can use web sources.
     // Greetings and multimodal attachment questions retain their low-latency/local paths.
-    googleSearchResearchRequested = !isQuickGreeting && !hasMultimodalAttachments && Boolean(question.trim());    const taskContextText = (isMasterNotesStudy
+    const isDeadlineLookup = /\\b(deadline|due date|due on|submission date|submit by|when.*due)\\b/i.test(question);\n    // Private assignment deadlines come from StudyMate records, not public web search.\n    // Skipping web research here also avoids adding unnecessary latency to a direct lookup.\n    googleSearchResearchRequested = !isQuickGreeting && !hasMultimodalAttachments && !isDeadlineLookup && Boolean(question.trim());\n    const taskContextText = (isMasterNotesStudy
       ? [question, screenContextText, selectedStudyContextText]
       : [question, conversationContext, screenContextText, selectedStudyContextText])
       .filter(Boolean).join("\n");
@@ -577,7 +577,7 @@ Deno.serve(async (req: Request) => {
             question,
             courseTitle,
             courseCode,
-            /report|essay|assignment|coursework|task 2|topic 1|topic 2/i.test(taskContextText) ? "assignment brief task 2 topic options task requirements marking criteria rubric word count deadline report writing references APA 7" : "",
+            /report|essay|assignment|coursework|task 2|topic 1|topic 2|deadline|due date|submission|written|wriport/i.test(taskContextText) ? "assignment brief task 2 topic options task requirements marking criteria rubric word count deadline report writing references APA 7" : "",
             /presentation|slides|powerpoint/i.test(taskContextText) ? "presentation brief slide deck speaker notes presentation lecture slides" : "",
             /notes|revision|quiz|explain/i.test(taskContextText) ? "lecturer notes key concepts examples definitions revision" : "",
             conversationContext.slice(-3000),
