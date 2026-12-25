@@ -13937,3 +13937,61 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
     gap: 5px !important;
   }
 }
+
+
+/* Final iOS keyboard contract: anchor the composer to the live chat viewport.
+   A flex margin is not reliable when WKWebView changes its viewport mid-focus. */
+@media (max-width: 700px) {
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet {
+    position: fixed !important;
+    top: var(--studymate-visual-top, 0px) !important;
+    bottom: auto !important;
+    height: var(--studymate-visual-height, 100dvh) !important;
+    max-height: var(--studymate-visual-height, 100dvh) !important;
+    min-height: 0 !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-messages {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    padding-bottom: 112px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
+    position: absolute !important;
+    z-index: 20 !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: calc(var(--studymate-keyboard-accessory-height, 48px) + 6px) !important;
+    display: flex !important;
+    flex: none !important;
+    width: auto !important;
+    min-height: 50px !important;
+    margin: 0 !important;
+    padding: 4px 7px !important;
+    box-sizing: border-box !important;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer textarea {
+    min-height: 40px !important;
+    height: 40px !important;
+    max-height: 72px !important;
+    font-size: 16px !important;
+  }
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-attach-btn,
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-mic-btn,
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer .sm-send-btn {
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    flex-basis: 38px !important;
+  }
+}
+@media (max-width: 380px) {
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
+    left: 8px !important;
+    right: 8px !important;
+    gap: 5px !important;
+  }
+}
