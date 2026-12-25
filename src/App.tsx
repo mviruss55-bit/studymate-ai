@@ -1850,14 +1850,27 @@ export default function App() {
   useEffect(() => {
     const viewport = window.visualViewport;
     const updateVisibleViewport = () => {
-      const height = viewport?.height ?? window.innerHeight;
-      const top = viewport?.offsetTop ?? 0;
-      document.documentElement.style.setProperty('--studymate-visual-height', height + 'px');
-      document.documentElement.style.setProperty('--studymate-visual-top', top + 'px');
-      const screenHeight = window.screen?.height || window.innerHeight;
-      const viewportSuggestsKeyboard = height < Math.max(window.innerHeight, screenHeight) - Math.max(120, screenHeight * 0.16);
+      const layoutHeight = window.innerHeight;
+      const top = Math.max(0, viewport?.offsetTop ?? 0);
+      // On iOS, the visual viewport and layout viewport do not always resize
+      // in lockstep. Use the smaller visible height so fixed chat panels cannot
+      // remain behind the software keyboard when WebKit reports stale values.
+      const reportedVisualHeight = viewport?.height ?? layoutHeight;
+      const height = Math.max(1, Math.min(reportedVisualHeight, layoutHeight - top));
+      const root = document.documentElement;
+      root.style.setProperty('--studymate-visual-height', height + 'px');
+      root.style.setProperty('--studymate-visual-top', top + 'px');
+      const screenHeight = window.screen?.height || layoutHeight;
+      const viewportSuggestsKeyboard = height < Math.max(layoutHeight, screenHeight) - Math.max(120, screenHeight * 0.16);
       const keyboardOpen = !!aiChatBubbleOpen && (aiChatInputFocused || viewportSuggestsKeyboard);
-      document.documentElement.classList.toggle('studymate-keyboard-open', keyboardOpen);
+      root.classList.toggle('studymate-keyboard-open', keyboardOpen);
+      // iOS adds a native Previous / Next / Done input-assistant row above its
+      // keyboard. It is outside the DOM and can overlap the bottom of a PWA.
+      // Reserve its height only when the viewport confirms a software keyboard;
+      // a hardware-keyboard focus must not create an artificial bottom gap.
+      const isiOSWebKit = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const accessoryHeight = keyboardOpen && viewportSuggestsKeyboard && isiOSWebKit ? 48 : 0;
+      root.style.setProperty('--studymate-keyboard-accessory-height', accessoryHeight + 'px');
     };
     updateVisibleViewport();
     viewport?.addEventListener('resize', updateVisibleViewport);
@@ -1870,6 +1883,7 @@ export default function App() {
       document.documentElement.classList.remove('studymate-keyboard-open');
       document.documentElement.style.removeProperty('--studymate-visual-height');
       document.documentElement.style.removeProperty('--studymate-visual-top');
+      document.documentElement.style.removeProperty('--studymate-keyboard-accessory-height');
     };
   }, [aiChatBubbleOpen, aiChatInputFocused]);
   useEffect(() => {
