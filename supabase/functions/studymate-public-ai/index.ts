@@ -424,7 +424,11 @@ Deno.serve(async (req: Request) => {
     const selectedStudyContextText = [selectedStudyTitle ? "Selected Master Notes topic: " + selectedStudyTitle : "", selectedStudyContent].filter(Boolean).join("\n");
     // When live grounding is enabled, every normal text question can use web sources.
     // Greetings and multimodal attachment questions retain their low-latency/local paths.
-    const isDeadlineLookup = /\\b(deadline|due date|due on|submission date|submit by|when.*due)\\b/i.test(question);\n    // Private assignment deadlines come from StudyMate records, not public web search.\n    // Skipping web research here also avoids adding unnecessary latency to a direct lookup.\n    googleSearchResearchRequested = !isQuickGreeting && !hasMultimodalAttachments && !isDeadlineLookup && Boolean(question.trim());\n    const taskContextText = (isMasterNotesStudy
+    const isDeadlineLookup = /\b(deadline|due date|due on|submission date|submit by|when.*due)\b/i.test(question);
+    // Private assignment deadlines come from StudyMate records, not public web search.
+    // Skipping web research here also avoids adding unnecessary latency to a direct lookup.
+    googleSearchResearchRequested = !isQuickGreeting && !hasMultimodalAttachments && !isDeadlineLookup && Boolean(question.trim());
+    const taskContextText = (isMasterNotesStudy
       ? [question, screenContextText, selectedStudyContextText]
       : [question, conversationContext, screenContextText, selectedStudyContextText])
       .filter(Boolean).join("\n");
