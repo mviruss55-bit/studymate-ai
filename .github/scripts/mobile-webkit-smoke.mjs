@@ -538,9 +538,10 @@ try {
       || !insideHeader(headerGeometry.brand, 100, 26)
       || !insideHeader(headerGeometry.minimize, 32, 32)
       || !insideHeader(headerGeometry.clear, 32, 32)
-      || headerGeometry.brand.x < headerGeometry.left + headerGeometry.width * 0.52
-      || headerGeometry.brand.x + headerGeometry.brand.width < headerGeometry.right - 26
-      || headerGeometry.clear.x + headerGeometry.clear.width > headerGeometry.brand.x - 2
+      || Math.abs((headerGeometry.brand.x + headerGeometry.brand.width / 2) - (headerGeometry.left + headerGeometry.width / 2)) > 12
+      || headerGeometry.minimize.x + headerGeometry.minimize.width > headerGeometry.left + 54
+      || headerGeometry.clear.x < headerGeometry.left + headerGeometry.width * 0.78
+      || headerGeometry.clear.x + headerGeometry.clear.width < headerGeometry.right - 54
       || headerGeometry.logoOverflow !== 'hidden'
       || !headerGeometry.logoClip.includes('round')
       || !headerGeometry.logoRadius) {
@@ -551,7 +552,7 @@ try {
       || !(await minimize.isVisible()) || !(await clear.isVisible())) {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
-    console.log('PASS ' + theme + ' chat top-right mascot/name, rounded corners and controls remain visible');
+    console.log('PASS ' + theme + ' chat centred mascot/name, right-side clear action and rounded corners remain visible');
 
     const assistantIdentity = await page.evaluate(() => {
       const pane = document.querySelector('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages');
