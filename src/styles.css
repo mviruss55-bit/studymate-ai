@@ -14190,3 +14190,24 @@ img[src*="/brand/studymate-mark"] {
   background: transparent !important;
   border: 0 !important;
 }
+
+
+/* Final compact-brand crop: remove the apparent second white tile in small marks. */
+:where(button, a, div, span):has(> img[src*="/brand/studymate-chatbot-avatar"], > img[src*="/brand/apple-touch-icon"], > img[src*="/brand/studymate-mark"]) {
+  overflow: hidden;
+  isolation: isolate;
+}
+:where(button, a, div, span) > img[src*="/brand/studymate-chatbot-avatar"],
+:where(button, a, div, span) > img[src*="/brand/apple-touch-icon"],
+:where(button, a, div, span) > img[src*="/brand/studymate-mark"] {
+  display: block;
+  width: 132% !important;
+  height: 132% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  margin: -16% !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
