@@ -65,7 +65,7 @@ body .floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
   justify-self: stretch !important;
   align-items: center !important;
   justify-content: center !important;
-  width: max-content !important;
+  width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
   margin: 0 !important;
