@@ -1,0 +1,191 @@
+/* StudyMate AI — final chat identity and header layout.
+   Imported last from main.tsx so none of the legacy or iOS27 layers
+   can reposition the brand or restyle the supplied mascot afterwards. */
+
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  position: relative !important;
+  z-index: 30 !important;
+  display: grid !important;
+  grid-template-columns: 40px 40px minmax(0, 1fr) !important;
+  align-items: center !important;
+  justify-content: stretch !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: calc(68px + env(safe-area-inset-top, 0px)) !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 5px)
+    max(12px, env(safe-area-inset-right, 0px))
+    7px
+    max(12px, env(safe-area-inset-left, 0px)) !important;
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  background: rgba(248, 250, 254, .98) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(95, 120, 157, .15) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 3px 14px rgba(28, 47, 76, .045) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat {
+  grid-column: 1 !important;
+  justify-self: start !important;
+}
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
+  grid-column: 2 !important;
+  justify-self: end !important;
+  margin-right: 2px !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  display: flex !important;
+  grid-column: 3 !important;
+  justify-self: end !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  text-align: right !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  color: #24364D !important;
+  font-size: 15px !important;
+  line-height: 1.15 !important;
+  font-weight: 760 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  display: inline-block !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  color: #24364D !important;
+  font-size: 15px !important;
+  line-height: 1.15 !important;
+  font-weight: 760 !important;
+  letter-spacing: -.02em !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  contain: paint !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-chatbot-icon,
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-chatbot-icon img {
+  display: block !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  max-width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 40px !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+.floating-ai-chat.sm-chat-sheet .studymate-ai-chatbot-icon {
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.floating-ai-chat.sm-chat-sheet .studymate-ai-chatbot-icon img {
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+  color: #F4F7FC !important;
+  background: rgba(7, 9, 13, .98) !important;
+  border-bottom-color: rgba(225, 235, 249, .12) !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
+  color: #F4F7FC !important;
+}
+
+/* Assistant message headers are text only; the mascot stays in the toolbar. */
+.floating-ai-chat.sm-chat-sheet .sm-ai-message-brand,
+.floating-ai-chat.sm-chat-sheet .sm-thinking-wrap .sm-ai-message-brand {
+  display: block !important;
+  min-height: 0 !important;
+  margin: 0 0 7px !important;
+  padding: 0 !important;
+  color: #637F9F !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  font-weight: 760 !important;
+  letter-spacing: .015em !important;
+  opacity: 1 !important;
+}
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message-brand,
+html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-thinking-wrap .sm-ai-message-brand {
+  color: #B6C9E0 !important;
+}
+
+/* Keep the toolbar compact while the iPhone keyboard is presented. */
+@media (max-width: 700px) {
+  html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
+    min-height: calc(54px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 5px) !important;
+    padding-bottom: 4px !important;
+  }
+}
