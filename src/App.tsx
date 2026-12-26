@@ -183,7 +183,7 @@ function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   return (
     <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
       <img
-        src="/brand/apple-touch-icon.png"
+        src="/brand/studymate-home-icon.svg?v=20261226-fitblend-4"
         alt=""
         draggable={false}
         decoding="async"
