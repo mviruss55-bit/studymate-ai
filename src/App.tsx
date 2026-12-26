@@ -966,7 +966,7 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
   document.body.dataset.theme = mode;
   document.body.dataset.studymateTheme = mode;
   // Keep the iPhone/iPad browser chrome and status-bar area in sync with the selected theme.
-  const themeColor = mode === 'dark' ? '#000000' : '#F2F4F8';
+  const themeColor = mode === 'dark' ? '#000000' : '#F4F9FF';
   root.style.backgroundColor = themeColor;
   document.body.style.backgroundColor = themeColor;
   const appRoot = document.getElementById('root');
