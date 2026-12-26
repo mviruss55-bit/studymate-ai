@@ -14177,3 +14177,16 @@ html[data-studymate-theme="dark"] .studymate-ai-chatbot-icon {
   border-color: rgba(208,231,251,.5);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.8), 0 4px 14px rgba(0,0,0,.28), 0 0 16px rgba(74,158,228,.20);
 }
+
+
+/* StudyMate brand finish — avoid the nested white-tile look on compact marks. */
+img[src*="/brand/studymate-chatbot-avatar"],
+img[src*="/brand/apple-touch-icon"],
+img[src*="/brand/studymate-mark"] {
+  display: block;
+  object-fit: cover !important;
+  object-position: center !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
