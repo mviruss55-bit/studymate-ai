@@ -192,3 +192,234 @@ html[data-studymate-theme="dark"] body .floating-ai-chat.sm-chat-sheet .sm-think
     padding-bottom: 4px !important;
   }
 }
+
+
+/* Empty-state composition: keep the supplied mascot and greeting in a
+   measured vertical stack. The old orb's 180px footprint could overlap the
+   title when nested flex sizing was constrained by iOS Safari. */
+body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-messages {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+  position: relative !important;
+  inset: auto !important;
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-content: center !important;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 24px 16px !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb {
+  position: relative !important;
+  display: grid !important;
+  flex: 0 0 64px !important;
+  place-items: center !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  height: 64px !important;
+  min-height: 64px !important;
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+  perspective: none !important;
+  transform: none !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb {
+  display: grid !important;
+  flex: 0 0 60px !important;
+  place-items: center !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 23% !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transform: none !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon,
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon--hero {
+  display: inline-grid !important;
+  flex: 0 0 60px !important;
+  width: 60px !important;
+  min-width: 60px !important;
+  max-width: 60px !important;
+  height: 60px !important;
+  min-height: 60px !important;
+  max-height: 60px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb::before,
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb::after,
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb > i,
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb::before,
+body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb::after {
+  display: none !important;
+  content: none !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .sm-ai-greeting {
+  position: static !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  color: var(--sm-chat-fg, #172033) !important;
+  font-size: clamp(20px, 5vw, 23px) !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.025em !important;
+  text-align: center !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-welcome {
+  position: static !important;
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 340px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  text-align: center !important;
+}
+
+body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-suggestions {
+  position: static !important;
+  flex: 0 0 auto !important;
+  width: min(100%, 520px) !important;
+  max-width: 100% !important;
+  margin: 8px auto 0 !important;
+  transform: none !important;
+}
+
+@media (max-width: 700px) {
+  body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+    gap: 11px !important;
+    padding: 20px 10px !important;
+  }
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb {
+    flex-basis: 58px !important;
+    width: 58px !important;
+    min-width: 58px !important;
+    height: 58px !important;
+    min-height: 58px !important;
+  }
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb,
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon {
+    flex-basis: 54px !important;
+    width: 54px !important;
+    min-width: 54px !important;
+    max-width: 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    max-height: 54px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+    gap: 9px !important;
+    padding-inline: 8px !important;
+  }
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-greeting {
+    font-size: 19px !important;
+  }
+}
+
+@media (max-width: 700px) and (orientation: landscape) {
+  body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+    gap: 6px !important;
+    padding-block: 8px !important;
+  }
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb {
+    flex-basis: 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb,
+  body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  html.studymate-keyboard-open body .floating-ai-chat.sm-chat-sheet .floating-ai-chat-empty {
+    gap: 5px !important;
+    padding: 4px 8px !important;
+  }
+  html.studymate-keyboard-open body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb {
+    flex-basis: 42px !important;
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+  }
+  html.studymate-keyboard-open body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .sm-ai-3d-orb,
+  html.studymate-keyboard-open body .floating-ai-chat.sm-chat-sheet .sm-ai-hero-orb .studymate-ai-chatbot-icon {
+    flex-basis: 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+  }
+}
