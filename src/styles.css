@@ -13975,3 +13975,132 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
     gap: 5px !important;
   }
 }
+
+
+/* ==========================================================
+   DEEP POLISH — ACCESSIBILITY, DENSITY AND GLASS CONTROLS
+   These rules apply the appearance preferences already stored
+   by the workspace, with stable behaviour in Light and Dark.
+========================================================== */
+:root {
+  --sm-brand: #1684DB;
+  --sm-brand-strong: #0866C6;
+  --sm-brand-soft: rgba(34,137,218,.12);
+  --sm-focus-ring: rgba(35,132,220,.48);
+  --sm-card-radius: 22px;
+  --sm-control-radius: 14px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html[data-studymate-theme="dark"] {
+  --sm-focus-ring: rgba(135,190,255,.68);
+}
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus-visible {
+  outline: 3px solid var(--sm-focus-ring) !important;
+  outline-offset: 3px !important;
+}
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus:not(:focus-visible) {
+  outline: none;
+}
+button, input, select, textarea {
+  font-family: inherit;
+}
+button, [role="button"], a {
+  touch-action: manipulation;
+}
+img {
+  max-width: 100%;
+}
+@media (hover:hover) and (pointer:fine) {
+  .primary-button:not(:disabled):hover,
+  .secondary-button:not(:disabled):hover,
+  .primary:not(:disabled):hover,
+  .secondary:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  .iconbtn:not(:disabled):hover,
+  .lg-icon-btn:not(:disabled):hover {
+    border-color: rgba(83,148,215,.34);
+    color: var(--sm-brand-strong);
+  }
+}
+html[data-studymate-motion="reduced"],
+html[data-studymate-motion="reduced"] * ,
+html[data-studymate-motion="reduced"] *::before,
+html[data-studymate-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+}
+html[data-studymate-motion="reduced"] *,
+html[data-studymate-motion="reduced"] *::before,
+html[data-studymate-motion="reduced"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  transition-delay: 0ms !important;
+}
+html[data-studymate-transparency="reduced"] .lg-surface,
+html[data-studymate-transparency="reduced"] .sidebar,
+html[data-studymate-transparency="reduced"] .lg-header,
+html[data-studymate-transparency="reduced"] .mobile-nav,
+html[data-studymate-transparency="reduced"] .floating-ai-chat,
+html[data-studymate-transparency="reduced"] .authcard,
+html[data-studymate-transparency="reduced"] .tile,
+html[data-studymate-transparency="reduced"] .preferences-menu,
+html[data-studymate-transparency="reduced"] .modal,
+html[data-studymate-transparency="reduced"] .assignment-modal {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(250,252,255,.97) !important;
+  border-color: rgba(119,145,180,.22) !important;
+}
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .lg-surface,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .sidebar,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .lg-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .mobile-nav,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .floating-ai-chat,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .authcard,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .tile,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .preferences-menu,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .modal,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .assignment-modal {
+  background-color: rgba(10,12,16,.98) !important;
+  border-color: rgba(255,255,255,.13) !important;
+}
+html[data-studymate-density="compact"] .content {
+  padding-top: clamp(18px,2.2vw,28px);
+  padding-bottom: clamp(28px,3vw,42px);
+}
+html[data-studymate-density="compact"] .tile,
+html[data-studymate-density="compact"] .authcard {
+  padding: clamp(13px,1.6vw,18px);
+  border-radius: 18px;
+}
+html[data-studymate-density="compact"] .gridcards,
+html[data-studymate-density="compact"] .sectiongrid {
+  gap: 10px;
+}
+html[data-studymate-density="compact"] .navitem {
+  min-height: 40px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+html[data-studymate-density="compact"] .content .sub {
+  margin-bottom: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 700px) {
+  .brandmark .studymate-ai-logo,
+  .mobilebrand .studymate-ai-logo { flex: 0 0 auto; }
+  .mobilebrand { min-height: 40px; font-size: 14px !important; }
+  .mobilebrand .studymate-ai-logo { width: 34px; height: 34px; }
+  .content { min-width: 0; }
+}
