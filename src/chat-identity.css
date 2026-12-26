@@ -6,7 +6,7 @@ body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
   position: relative !important;
   z-index: 30 !important;
   display: grid !important;
-  grid-template-columns: 40px 40px minmax(0, 1fr) !important;
+  grid-template-columns: 40px minmax(0, 1fr) 40px !important;
   align-items: center !important;
   justify-content: stretch !important;
   gap: 8px !important;
@@ -53,29 +53,29 @@ body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimiz
   justify-self: start !important;
 }
 body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  justify-self: end !important;
-  margin-right: 2px !important;
-}
-body .floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
-  display: flex !important;
   grid-column: 3 !important;
   grid-row: 1 !important;
   justify-self: end !important;
+  margin-right: 0 !important;
+}
+body .floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  display: flex !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: stretch !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: center !important;
   width: max-content !important;
   min-width: 0 !important;
   max-width: 100% !important;
   margin: 0 !important;
   overflow: visible !important;
-  text-align: right !important;
+  text-align: center !important;
 }
 body .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: center !important;
   gap: 8px !important;
   width: max-content !important;
   min-width: 0 !important;
