@@ -8,8 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "deploy:workers": "npm run build && wrangler deploy",
-    "preview:workers": "npm run build && wrangler dev",
-    "prebuild": "node scripts/prepare-brand-assets.mjs"
+    "preview:workers": "npm run build && wrangler dev"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",
