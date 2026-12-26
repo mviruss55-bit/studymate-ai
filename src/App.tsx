@@ -1741,10 +1741,14 @@ export default function App() {
   const aiChatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const aiChatMessagesRef = useRef<HTMLDivElement | null>(null);
   const aiChatStickToBottomRef = useRef(true);
+  const aiChatKeyboardWasOpenRef = useRef(false);
   const closeAiChat = () => {
     // Explicitly blur before hiding the panel. iOS otherwise keeps its native
     // Previous / Next / Done accessory row attached to a detached textarea.
     aiChatInputRef.current?.blur();
+    aiChatKeyboardWasOpenRef.current = false;
+    document.documentElement.classList.remove('studymate-keyboard-open');
+    document.documentElement.style.setProperty('--studymate-keyboard-accessory-height', '0px');
     setAiChatInputFocused(false);
     setAiChatBubbleOpen(false);
   };
@@ -1877,19 +1881,44 @@ export default function App() {
       const isiOSWebKit = /iPhone|iPad|iPod/i.test(navigator.userAgent);
       const screenHeight = window.screen?.height || 0;
       const baselineHeight = Math.max(aiChatViewportBaselineRef.current, screenHeight);
-      const keyboardThreshold = Math.max(110, baselineHeight * 0.14);
+      const keyboardThreshold = Math.max(100, baselineHeight * 0.12);
       const viewportSuggestsKeyboard = baselineHeight - height > keyboardThreshold;
-      // On iOS, focusing the composer must reserve the native form-assistant
-      // row even when a standalone WebView reports a stale/unshortened viewport.
+
+      // Focus is not proof that the software keyboard is still visible. iOS can
+      // hide the keyboard while keeping the textarea focused, leaving its
+      // native Previous / Next / Done row stranded over the Home composer.
+      // The viewport transition is the source of truth on iOS; other browsers
+      // retain a focus fallback for engines without the iOS viewport contract.
       const keyboardOpen = !!aiChatBubbleOpen && (
-        viewportSuggestsKeyboard || (aiChatInputFocused && isiOSWebKit) || aiChatInputFocused
+        viewportSuggestsKeyboard || (aiChatInputFocused && !isiOSWebKit)
       );
       root.classList.toggle('studymate-keyboard-open', keyboardOpen);
-      // iOS's Previous / Next / Done row is native UI outside the DOM. Always
-      // keep a dedicated lane while the iPhone composer is focused; viewport
-      // shrink detection is supplemental, not a prerequisite.
-      const accessoryHeight = keyboardOpen && isiOSWebKit ? 48 : 0;
-      root.style.setProperty('--studymate-keyboard-accessory-height', accessoryHeight + 'px');
+
+      // The visible viewport already ends above the keyboard and its native
+      // assistant bar. A second 48px inset double-counts that system UI and
+      // pushes the composer too far upward.
+      root.style.setProperty('--studymate-keyboard-accessory-height', '0px');
+
+      if (keyboardOpen) {
+        aiChatKeyboardWasOpenRef.current = true;
+      } else if (aiChatKeyboardWasOpenRef.current) {
+        aiChatKeyboardWasOpenRef.current = false;
+        // If the user dismisses the keyboard using iOS accessory controls, the
+        // textarea may remain focused. Blur it after the viewport expands.
+        requestAnimationFrame(() => {
+          const currentViewport = window.visualViewport;
+          const currentTop = Math.max(0, currentViewport?.offsetTop ?? 0);
+          const currentLayoutHeight = window.innerHeight;
+          const currentVisualHeight = currentViewport?.height ?? currentLayoutHeight;
+          const currentHeight = Math.max(1, Math.min(currentVisualHeight, currentLayoutHeight - currentTop));
+          const currentBaseline = Math.max(aiChatViewportBaselineRef.current, window.screen?.height || 0);
+          const stillKeyboardVisible = currentBaseline - currentHeight > Math.max(100, currentBaseline * 0.12);
+          if (!stillKeyboardVisible && document.activeElement === aiChatInputRef.current) {
+            aiChatInputRef.current?.blur();
+          }
+        });
+      }
+
       if (!aiChatInputFocused && !keyboardOpen) {
         aiChatViewportBaselineRef.current = Math.max(layoutHeight, reportedVisualHeight, screenHeight);
       }
