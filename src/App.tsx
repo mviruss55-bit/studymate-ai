@@ -192,7 +192,7 @@ function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   );
 }
 
-type StudyMateAiChatbotIconSize = 'launcher' | 'header' | 'hero' | 'message';
+type StudyMateAiChatbotIconSize = 'launcher' | 'header' | 'hero';
 
 function StudyMateAiChatbotIcon({ size = 'header' }: { size?: StudyMateAiChatbotIconSize }) {
   return (
@@ -6255,7 +6255,7 @@ export default function App() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.22, ease: MOTION_TRANSITIONS.page.ease, delay: Math.min(index * 0.018, 0.1) }}
                       >
-                        {message.role === "assistant" && <small className="sm-ai-message-brand"><StudyMateAiChatbotIcon size="message" />StudyMate AI</small>}
+                        {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
                         {message.attachments?.length ? (
                           <div className="sm-chat-message-attachments">
                             {message.attachments.map(file => file.kind === 'image' && file.previewUrl
@@ -6294,7 +6294,7 @@ export default function App() {
                       </motion.article>
                     );
                   })}
-                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand"><StudyMateAiChatbotIcon size="message" />StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
+                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 {aiChatAttachments.length > 0 && (
