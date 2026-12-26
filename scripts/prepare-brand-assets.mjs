@@ -10,7 +10,7 @@ async function assembleAsset(name, chunkCount, outputPath, expectedBytes) {
     chunks.push(await readFile(chunkPath, 'utf8'));
   }
 
-  const base64 = chunks.join('').replace(/\\s+/g, '');
+  const base64 = chunks.join('').replace(/\s+/g, '');
   const bytes = Buffer.from(base64, 'base64');
 
   if (bytes.length !== expectedBytes) {
@@ -24,7 +24,7 @@ async function assembleAsset(name, chunkCount, outputPath, expectedBytes) {
   const destination = path.join(root, outputPath);
   await mkdir(path.dirname(destination), { recursive: true });
   await writeFile(destination, bytes);
-  process.stdout.write(`Prepared ${outputPath} (${bytes.length} bytes)\\n`);
+  process.stdout.write(`Prepared ${outputPath} (${bytes.length} bytes)\n`);
 }
 
 // These are the two exact images supplied by the project owner, losslessly
