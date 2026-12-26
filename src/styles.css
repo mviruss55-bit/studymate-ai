@@ -14291,7 +14291,7 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   flex-shrink: 0 !important;
   width: 100% !important;
   min-width: 0 !important;
-  min-height: calc(62px + env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(68px + env(safe-area-inset-top, 0px)) !important;
   height: auto !important;
   margin: 0 !important;
   padding:
