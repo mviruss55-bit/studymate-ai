@@ -182,8 +182,12 @@ type StudyMateAiLogoSize = 'brand' | 'header' | 'launcher' | 'hero';
 function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   return (
     <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
-      <span className="studymate-ai-logo-highlight" />
-      <Sparkles className="studymate-ai-logo-glyph" strokeWidth={1.75} />
+      <img
+        src="/brand/apple-touch-icon.png"
+        alt=""
+        draggable={false}
+        decoding="async"
+      />
     </span>
   );
 }
@@ -4971,7 +4975,7 @@ export default function App() {
           <div className="brandmark"><StudyMateAiLogo size="brand" /></div>
           <div>
             <b>StudyMate AI</b>
-            <small>Your learning space</small>
+            <small>Your AI learning companion</small>
           </div>
         </div>
 
