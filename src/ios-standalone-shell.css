@@ -160,7 +160,6 @@ html.studymate-standalone body #root > .app {
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
-    border-radius: 0 !important;
     transform: none !important;
   }
 
@@ -169,10 +168,6 @@ html.studymate-standalone body #root > .app {
     padding-top: calc(5px + env(safe-area-inset-top, 0px)) !important;
   }
 
-  html.studymate-standalone body .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-composer {
-    flex: 0 0 auto !important;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-  }
 }
 
 /* True-black canvas in Dark Mode; the light appearance keeps the pearl canvas. */
