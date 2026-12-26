@@ -6294,7 +6294,7 @@ export default function App() {
                       </motion.article>
                     );
                   })}
-                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
+                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand"><StudyMateAiChatbotIcon size="message" />StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 {aiChatAttachments.length > 0 && (
