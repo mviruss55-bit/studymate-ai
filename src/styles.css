@@ -14104,3 +14104,30 @@ html[data-studymate-density="compact"] .content .sub {
   .mobilebrand .studymate-ai-logo { width: 34px; height: 34px; }
   .content { min-width: 0; }
 }
+
+
+/* Branded workspace signature */
+footer.studymate-footer-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 48px;
+  color: #8C99AB;
+  font-size: 11px;
+  line-height: 1.4;
+}
+footer.studymate-footer-brand .studymate-ai-logo {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+}
+footer.studymate-footer-brand strong {
+  color: #526A89;
+  font: 750 11px Manrope,sans-serif;
+  letter-spacing: -.01em;
+}
+footer.studymate-footer-brand > span { padding: 0 1px; }
+html[data-studymate-theme="dark"] footer.studymate-footer-brand { color: #8291A6; }
+html[data-studymate-theme="dark"] footer.studymate-footer-brand strong { color: #CAD8EA; }
