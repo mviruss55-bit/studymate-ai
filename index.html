@@ -6,9 +6,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#F2F4F8" />
+    <meta name="theme-color" content="#F4F9FF" />
     <link rel="icon" type="image/svg+xml" href="/brand/studymate-mark.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/brand/studymate-mark.svg" color="#147DD0" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="msapplication-TileColor" content="#EAF5FF" />
@@ -20,7 +21,7 @@
         try {
           const mode = localStorage.getItem('studymate-theme') === 'dark' ? 'dark' : 'light';
           const root = document.documentElement;
-          const themeColor = mode === 'dark' ? '#000000' : '#F2F4F8';
+          const themeColor = mode === 'dark' ? '#000000' : '#F4F9FF';
           root.dataset.theme = mode;
           root.dataset.studymateTheme = mode;
           root.classList.toggle('dark', mode === 'dark');
@@ -39,7 +40,8 @@
     <meta name="description" content="StudyMate AI brings your courses, assignments, lecture materials and study tools together in one organised learning space." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="StudyMate AI — Your Personal Learning Space" />
-    <meta property="og:description" content="A calmer, more organised way to manage your studies." />
+    <meta property="og:description" content="Your AI-powered academic companion for courses, assignments and focused learning." />
+    <meta property="og:image" content="/brand/apple-touch-icon.png" />
     <meta name="twitter:card" content="summary" />
     <title>StudyMate AI — Your Personal Learning Space</title>
   </head>
