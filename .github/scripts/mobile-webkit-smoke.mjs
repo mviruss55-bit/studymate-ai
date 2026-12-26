@@ -136,6 +136,13 @@ try {
 
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
+    const browserMode = await page.evaluate(() => ({
+      classPresent: document.documentElement.classList.contains('studymate-standalone'),
+      mode: document.documentElement.dataset.appDisplayMode,
+    }));
+    if (browserMode.classPresent || browserMode.mode !== 'browser') {
+      throw new Error(theme + ': normal Safari/browser mode must not receive standalone-only layout rules: ' + JSON.stringify(browserMode));
+    }
     const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content') || '';
     if (!viewportMeta.includes('interactive-widget=resizes-content')) {
       throw new Error(theme + ': installed iPhone app does not request layout-viewport resizing when the keyboard opens: ' + viewportMeta);
