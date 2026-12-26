@@ -1283,3 +1283,91 @@ html[data-studymate-theme="dark"] .studymate-ai-chatbot-icon {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* Final launcher composition — show the mascot as the mark, not inside another orb. */
+.global-ai-chat-bubble,
+html[data-studymate-theme="dark"] .global-ai-chat-bubble {
+  display: grid !important;
+  place-items: center !important;
+  width: 66px !important;
+  height: 66px !important;
+  min-width: 66px !important;
+  min-height: 66px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+}
+.global-ai-chat-bubble:hover,
+.global-ai-chat-bubble:active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.global-ai-chat-bubble:focus-visible {
+  outline: 3px solid rgba(85,135,215,.45) !important;
+  outline-offset: 5px !important;
+  border-radius: 18px !important;
+}
+.global-ai-chat-bubble .sm-ai-launcher-halo {
+  display: none !important;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core,
+.global-ai-chat-bubble:hover .sm-ai-launcher-core,
+.global-ai-chat-bubble:active .sm-ai-launcher-core {
+  position: relative !important;
+  isolation: auto !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 58px !important;
+  height: 58px !important;
+  min-width: 58px !important;
+  min-height: 58px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none !important;
+  overflow: visible !important;
+}
+.global-ai-chat-bubble .sm-ai-launcher-core::before,
+.global-ai-chat-bubble .sm-ai-launcher-core::after {
+  display: none !important;
+  content: none !important;
+}
+.global-ai-chat-bubble .studymate-ai-chatbot-icon,
+.global-ai-chat-bubble .studymate-ai-chatbot-icon--launcher {
+  width: 58px !important;
+  height: 58px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.global-ai-chat-bubble .studymate-ai-chatbot-icon img {
+  object-fit: contain !important;
+}
+@media (max-width: 600px) {
+  .global-ai-chat-bubble,
+  html[data-studymate-theme="dark"] .global-ai-chat-bubble {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+  }
+  .global-ai-chat-bubble .sm-ai-launcher-core,
+  .global-ai-chat-bubble .studymate-ai-chatbot-icon,
+  .global-ai-chat-bubble .studymate-ai-chatbot-icon--launcher {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+    min-height: 56px !important;
+  }
+}
