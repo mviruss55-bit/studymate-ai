@@ -6,11 +6,11 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F4F9FF",
+  "background_color": "#EAF4FF",
   "theme_color": "#F4F9FF",
   "icons": [
     {
-      "src": "/brand/apple-touch-icon.png?v=20261226",
+      "src": "/brand/apple-touch-icon.png?v=20261226-fitblend-5",
       "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
