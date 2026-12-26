@@ -98,7 +98,7 @@ try {
       header: box(header),
       viewport: { width:innerWidth, height:innerHeight },
       documentWidth: Math.max(root.scrollWidth, document.body.scrollWidth),
-      pwaStylesheetLoaded: Boolean(document.querySelector('style[data-vite-dev-id="/src/ios-standalone-shell.css"]')) || [...document.styleSheets].some(sheet => sheet.href?.includes('ios-standalone-shell.css')),
+      standaloneShellApplied: getComputedStyle(root).getPropertyValue('--studymate-standalone-shell').trim() === 'ready',
     };
   });
   if (!standaloneBoot.standalone || standaloneBoot.displayMode !== 'standalone'
@@ -108,7 +108,7 @@ try {
     || standaloneBoot.mainPaddingTop < standaloneBoot.header.height - 2
     || standaloneBoot.mainPaddingBottom < 110
     || standaloneBoot.documentWidth > standaloneBoot.viewport.width + 2
-    || !standaloneBoot.pwaStylesheetLoaded
+    || !standaloneBoot.standaloneShellApplied
     || standaloneErrors.length) {
     throw new Error('iOS Home Screen boot/layout did not remain stable when first-launch theme storage is unavailable: '
       + JSON.stringify({ standaloneBoot, standaloneErrors }));
