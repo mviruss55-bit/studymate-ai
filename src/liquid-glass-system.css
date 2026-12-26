@@ -1015,8 +1015,7 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   letter-spacing: -.025em !important;
 }
 
-/* The official StudyMate mark is a rounded-square app icon, not a circle.
-   Keep the image inside its own mask so it cannot bleed into the chat header. */
+/* The dedicated chatbot avatar stays clipped to its own rounded-square glass frame. */
 .floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
   position: relative !important;
   flex: 0 0 30px !important;
@@ -1030,7 +1029,7 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   contain: paint !important;
   isolation: isolate !important;
 }
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-logo {
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-chatbot-icon {
   display: grid !important;
   width: 30px !important;
   height: 30px !important;
@@ -1039,7 +1038,7 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   overflow: hidden !important;
   border-radius: 10px !important;
 }
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-logo img {
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-chatbot-icon img {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
