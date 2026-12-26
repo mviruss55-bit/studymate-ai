@@ -229,3 +229,13 @@ html.studymate-chat-open .floating-ai-chat-messages {
 html.studymate-chat-open .floating-ai-chat-composer {
   touch-action: pan-y !important;
 }
+
+html.studymate-chat-open body {
+  position: fixed !important;
+  inset: auto 0 auto 0 !important;
+  top: var(--studymate-chat-scroll-top, 0px) !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
