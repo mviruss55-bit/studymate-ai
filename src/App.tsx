@@ -1798,11 +1798,17 @@ export default function App() {
       left: body.style.left,
       right: body.style.right,
       width: body.style.width,
+      height: body.style.height,
       overflow: body.style.overflow,
+      rootHeight: root.style.height,
       rootOverflow: root.style.overflow,
       overscroll: root.style.overscrollBehavior
     };
     root.classList.add('studymate-chat-open');
+    // Lock both scrolling surfaces. On iOS Home Screen WebKit, hiding overflow
+    // alone is insufficient: focusing a textarea can still move the document
+    // when the visual viewport contracts for the software keyboard.
+    root.style.height = '100%';
     root.style.overflow = 'hidden';
     root.style.overscrollBehavior = 'none';
     body.style.position = 'fixed';
@@ -1810,7 +1816,13 @@ export default function App() {
     body.style.left = '0';
     body.style.right = '0';
     body.style.width = '100%';
+    body.style.height = '100%';
     body.style.overflow = 'hidden';
+    const keepDocumentPinned = () => {
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    };
+    window.addEventListener('scroll', keepDocumentPinned, { passive: true });
+    window.visualViewport?.addEventListener('scroll', keepDocumentPinned, { passive: true });
     const stopBackgroundTouch = (event: TouchEvent) => {
       const target = event.target;
       if (target instanceof Element && target.closest('.floating-ai-chat-messages')) return;
@@ -1827,8 +1839,12 @@ export default function App() {
       body.style.top = previous.top;
       body.style.left = previous.left;
       body.style.right = previous.right;
+      window.removeEventListener('scroll', keepDocumentPinned);
+      window.visualViewport?.removeEventListener('scroll', keepDocumentPinned);
       body.style.width = previous.width;
+      body.style.height = previous.height;
       body.style.overflow = previous.overflow;
+      root.style.height = previous.rootHeight;
       root.style.overflow = previous.rootOverflow;
       root.style.overscrollBehavior = previous.overscroll;
       window.scrollTo(0, savedScrollY);

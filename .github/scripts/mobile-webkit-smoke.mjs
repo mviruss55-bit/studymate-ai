@@ -733,6 +733,36 @@ try {
     await page.setViewportSize({ width: 390, height: 500 });
     await keyboardInput.focus();
     await page.waitForFunction(() => document.documentElement.classList.contains('studymate-keyboard-open'), { timeout: 5000 });
+    const backgroundScrollLock = await page.evaluate(async () => {
+      const root = document.documentElement;
+      const body = document.body;
+      const appRoot = document.getElementById('root');
+      const originalTop = body.style.top;
+      window.scrollTo(0, 280);
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {
+        keyboardOpen: root.classList.contains('studymate-keyboard-open'),
+        chatOpen: root.classList.contains('studymate-chat-open'),
+        pageScrollY: window.scrollY,
+        bodyPosition: getComputedStyle(body).position,
+        bodyHeight: getComputedStyle(body).height,
+        bodyOverflow: getComputedStyle(body).overflow,
+        rootOverflow: getComputedStyle(root).overflow,
+        appRootOverflow: getComputedStyle(appRoot).overflow,
+        originalTop,
+        messageOverflow: getComputedStyle(document.querySelector('.floating-ai-chat-messages')).overflowY,
+      };
+    });
+    if (!backgroundScrollLock.keyboardOpen || !backgroundScrollLock.chatOpen
+      || backgroundScrollLock.pageScrollY !== 0
+      || backgroundScrollLock.bodyPosition !== 'fixed'
+      || backgroundScrollLock.bodyOverflow !== 'hidden'
+      || backgroundScrollLock.rootOverflow !== 'hidden'
+      || backgroundScrollLock.appRootOverflow !== 'hidden'
+      || !['auto', 'scroll'].includes(backgroundScrollLock.messageOverflow)) {
+      throw new Error(theme + ': opening the iPhone keyboard must not let the homepage scroll behind chat: ' + JSON.stringify(backgroundScrollLock));
+    }
+    console.log('PASS ' + theme + ' keyboard-open chat pins the document and keeps scrolling inside the transcript');
     const keyboardComposer = await page.evaluate(() => {
       const panel = document.querySelector('.floating-ai-chat.sm-chat-sheet');
       const header = panel?.querySelector(':scope > .floating-ai-chat-header');
