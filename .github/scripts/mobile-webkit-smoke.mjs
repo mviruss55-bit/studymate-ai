@@ -38,6 +38,84 @@ try {
   await waitForServer();
   browser = await webkit.launch({ headless: true });
 
+  // Reproduce iOS Home Screen launch independently from browser mode, including
+  // a first-read localStorage failure. Standalone detection must still succeed.
+  const standaloneContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  await standaloneContext.addInitScript(() => {
+    const nativeStorage = window.localStorage;
+    let denyFirstRead = true;
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        if (denyFirstRead) {
+          denyFirstRead = false;
+          throw new Error('Simulated iOS first-launch storage restriction');
+        }
+        return nativeStorage;
+      },
+    });
+    Object.defineProperty(navigator, 'standalone', {
+      configurable: true,
+      value: true,
+    });
+  });
+  const standalonePage = await standaloneContext.newPage();
+  const standaloneErrors = [];
+  standalonePage.on('pageerror', error => standaloneErrors.push(error.message));
+  await standalonePage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+  await standalonePage.waitForSelector('.lg-header', { timeout: 20_000 });
+  const standaloneBoot = await standalonePage.evaluate(() => {
+    const root = document.documentElement;
+    const app = document.querySelector('#root > .app');
+    const main = app?.querySelector(':scope > .main');
+    const header = main?.querySelector(':scope > .lg-header');
+    const rootStyle = getComputedStyle(root);
+    const bodyStyle = getComputedStyle(document.body);
+    const appStyle = app ? getComputedStyle(app) : null;
+    const mainStyle = main ? getComputedStyle(main) : null;
+    const headerStyle = header ? getComputedStyle(header) : null;
+    const box = element => {
+      const r = element?.getBoundingClientRect();
+      return r ? { top:r.top, bottom:r.bottom, width:r.width, height:r.height } : null;
+    };
+    return {
+      standalone: root.classList.contains('studymate-standalone'),
+      displayMode: root.dataset.appDisplayMode,
+      themeFallback: root.dataset.studymateTheme,
+      rootMinHeight: rootStyle.minHeight,
+      bodyMinHeight: bodyStyle.minHeight,
+      appMinHeight: appStyle?.minHeight || '',
+      appIsolation: appStyle?.isolation || '',
+      mainPaddingTop: Number.parseFloat(mainStyle?.paddingTop || '0'),
+      mainPaddingBottom: Number.parseFloat(mainStyle?.paddingBottom || '0'),
+      headerPosition: headerStyle?.position || '',
+      header: box(header),
+      viewport: { width:innerWidth, height:innerHeight },
+      documentWidth: Math.max(root.scrollWidth, document.body.scrollWidth),
+      standaloneShellApplied: getComputedStyle(root).getPropertyValue('--studymate-standalone-shell').trim() === 'ready',
+    };
+  });
+  if (!standaloneBoot.standalone || standaloneBoot.displayMode !== 'standalone'
+    || standaloneBoot.themeFallback !== 'light'
+    || standaloneBoot.headerPosition !== 'fixed'
+    || !standaloneBoot.header || standaloneBoot.header.top > 1
+    || standaloneBoot.mainPaddingTop < standaloneBoot.header.height - 2
+    || standaloneBoot.mainPaddingBottom < 110
+    || standaloneBoot.documentWidth > standaloneBoot.viewport.width + 2
+    || !standaloneBoot.standaloneShellApplied
+    || standaloneErrors.length) {
+    throw new Error('iOS Home Screen boot/layout did not remain stable when first-launch theme storage is unavailable: '
+      + JSON.stringify({ standaloneBoot, standaloneErrors }));
+  }
+  console.log('PASS iOS Home Screen mode is detected independently of storage and receives the dedicated standalone shell');
+  await standaloneContext.close();
+
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -58,6 +136,13 @@ try {
 
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
+    const browserMode = await page.evaluate(() => ({
+      classPresent: document.documentElement.classList.contains('studymate-standalone'),
+      mode: document.documentElement.dataset.appDisplayMode,
+    }));
+    if (browserMode.classPresent || browserMode.mode !== 'browser') {
+      throw new Error(theme + ': normal Safari/browser mode must not receive standalone-only layout rules: ' + JSON.stringify(browserMode));
+    }
     const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content') || '';
     if (!viewportMeta.includes('interactive-widget=resizes-content')) {
       throw new Error(theme + ': installed iPhone app does not request layout-viewport resizing when the keyboard opens: ' + viewportMeta);
@@ -97,7 +182,10 @@ try {
 
     // The physical device uses the installed PWA/standalone display mode.
     // Simulate its html class so the root-level status-bar backdrop is present.
-    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-standalone');
+      document.documentElement.dataset.appDisplayMode = 'standalone';
+    });
     const standaloneLayers = await page.evaluate(() => {
       const app = document.querySelector('#root > .app');
       const backdrop = getComputedStyle(document.documentElement, '::before');
@@ -182,7 +270,10 @@ try {
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
     console.log('PASS preferences controls update device state and Larger text causes no horizontal overflow');
     // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
-    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-standalone');
+      document.documentElement.dataset.appDisplayMode = 'standalone';
+    });
     const statusEdge = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement, '::before');
       return {
@@ -206,6 +297,45 @@ try {
       throw new Error('light standalone status-bar edge must blend into the pearl canvas.');
     }
     console.log('PASS ' + theme + ' standalone status-bar edge follows the theme');
+
+    const standaloneShell = await page.evaluate(() => {
+      const root = document.documentElement;
+      const app = document.querySelector('#root > .app');
+      const main = app?.querySelector(':scope > .main');
+      const header = main?.querySelector(':scope > .lg-header');
+      const dock = document.querySelector('.lg-dock-wrap');
+      const launcher = document.querySelector('[data-global-ai-launcher="true"]');
+      const box = element => {
+        const r = element?.getBoundingClientRect();
+        return r ? { top:r.top, bottom:r.bottom, width:r.width, height:r.height } : null;
+      };
+      return {
+        mode: root.dataset.appDisplayMode || (root.classList.contains('studymate-standalone') ? 'standalone' : 'browser'),
+        viewport: { width:innerWidth, height:innerHeight },
+        app: box(app),
+        main: box(main),
+        header: box(header),
+        dock: box(dock),
+        launcher: box(launcher),
+        mainPaddingTop: Number.parseFloat(getComputedStyle(main).paddingTop),
+        mainPaddingBottom: Number.parseFloat(getComputedStyle(main).paddingBottom),
+        documentWidth: Math.max(root.scrollWidth, document.body.scrollWidth),
+      };
+    });
+    if (standaloneShell.mode !== 'standalone'
+      || !standaloneShell.app || standaloneShell.app.height < standaloneShell.viewport.height - 2
+      || !standaloneShell.main || !standaloneShell.header
+      || standaloneShell.header.top > 1
+      || standaloneShell.header.height > 140
+      || standaloneShell.mainPaddingTop < standaloneShell.header.height - 2
+      || standaloneShell.mainPaddingBottom < 110
+      || (standaloneShell.dock && (standaloneShell.dock.top < 0 || standaloneShell.dock.bottom > standaloneShell.viewport.height + 2))
+      || (standaloneShell.launcher && (standaloneShell.launcher.top < 0 || standaloneShell.launcher.bottom > standaloneShell.viewport.height + 2))
+      || standaloneShell.documentWidth > standaloneShell.viewport.width + 2) {
+      throw new Error(theme + ': installed Home Screen shell must fill the viewport, reserve its header and keep floating controls inside safe bounds: '
+        + JSON.stringify(standaloneShell));
+    }
+    console.log('PASS ' + theme + ' standalone shell fills the iPhone viewport with header, dock and assistant inside safe bounds');
 
     await assertNoHorizontalOverflow(page, theme + ' Home viewport has no horizontal overflow');
     const mobileBrandSurface = await page.locator('.mobilebrand .studymate-ai-logo').evaluate(el => {
@@ -483,8 +613,16 @@ try {
       document.documentElement.classList.remove('studymate-master-notes-open');
     });
     const chat = page.locator('.floating-ai-chat.sm-chat-sheet');
-    const chatWidth = await chat.evaluate(el => el.getBoundingClientRect().width);
-    if (chatWidth > 390 + 2) throw new Error(theme + ': chat sheet exceeds iPhone viewport width.');
+    const chatGeometry = await chat.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { x:r.x, y:r.y, width:r.width, height:r.height, position:style.position, borderRadius:style.borderRadius };
+    });
+    if (chatGeometry.width > 390 + 2 || chatGeometry.position !== 'fixed'
+      || chatGeometry.y > 1 || chatGeometry.height < 800
+      || chatGeometry.borderRadius !== '0px') {
+      throw new Error(theme + ': standalone AI chat sheet must occupy the installed app viewport edge-to-edge: ' + JSON.stringify(chatGeometry));
+    }
 
     const messagePane = page.locator('.floating-ai-chat-messages');
     const overflowY = await messagePane.evaluate(el => getComputedStyle(el).overflowY);
