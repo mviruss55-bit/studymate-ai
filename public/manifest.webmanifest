@@ -10,28 +10,10 @@
   "theme_color": "#EAF5FF",
   "icons": [
     {
-      "src": "/brand/studymate-app-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/studymate-app-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/studymate-mark.svg",
+      "src": "/brand/studymate-mark-20261226.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/studymate-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
