@@ -183,7 +183,22 @@ function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   return (
     <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
       <img
-        src="/brand/studymate-mark-20261226.svg"
+        src="/brand/apple-touch-icon.png"
+        alt=""
+        draggable={false}
+        decoding="async"
+      />
+    </span>
+  );
+}
+
+type StudyMateAiChatbotIconSize = 'launcher' | 'header' | 'hero' | 'message';
+
+function StudyMateAiChatbotIcon({ size = 'header' }: { size?: StudyMateAiChatbotIconSize }) {
+  return (
+    <span className={`studymate-ai-chatbot-icon studymate-ai-chatbot-icon--${size}`} aria-hidden="true">
+      <img
+        src="/brand/studymate-chatbot-avatar.webp"
         alt=""
         draggable={false}
         decoding="async"
@@ -6157,7 +6172,7 @@ export default function App() {
                   >
                   <span className="sm-ai-launcher-halo" aria-hidden="true" />
                   <span className="sm-ai-launcher-core" aria-hidden="true">
-                    <StudyMateAiLogo size="launcher" />
+                    <StudyMateAiChatbotIcon size="launcher" />
                   </span>
                 </motion.button>
 <AnimatePresence initial={false}>
@@ -6196,7 +6211,7 @@ export default function App() {
                     <ChevronLeft size={19} />
                   </button>
                   <div className="sm-ai-header-identity">
-                    <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><StudyMateAiLogo size="header" /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
+                    <div className="sm-ai-header-brand" aria-label="StudyMate AI"><span className="sm-ai-header-logo"><StudyMateAiChatbotIcon size="header" /></span><span className="sm-ai-header-title">StudyMate AI</span></div>
                   </div>
                   <button type="button" className="sm-ai-clear-chat lg-pressable" onClick={clearAiChatConversation} disabled={!aiChatMessages.length || aiChatLoading || aiChatFilesProcessing || aiVoiceTranscribing} aria-label="Clear current conversation" title="Clear conversation"><Trash2 size={17} /></button>
                 </header>
@@ -6211,7 +6226,7 @@ export default function App() {
                 >
                   {aiChatMessages.length === 0 && (
                     <div className="floating-ai-chat-empty">
-                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><StudyMateAiLogo size="hero" /></span></div>
+                      <div className="sm-ai-hero-orb" aria-hidden="true"><span className="sm-ai-3d-orb"><StudyMateAiChatbotIcon size="hero" /></span></div>
                       <p className="sm-ai-greeting">What can I help you with?</p>
                       <p className="floating-ai-chat-welcome">What would you like to explore today?</p>
                       <div className="floating-ai-chat-suggestions" aria-label="Conversation suggestions">
@@ -6240,7 +6255,7 @@ export default function App() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.22, ease: MOTION_TRANSITIONS.page.ease, delay: Math.min(index * 0.018, 0.1) }}
                       >
-                        {message.role === "assistant" && <small className="sm-ai-message-brand">StudyMate AI</small>}
+                        {message.role === "assistant" && <small className="sm-ai-message-brand"><StudyMateAiChatbotIcon size="message" />StudyMate AI</small>}
                         {message.attachments?.length ? (
                           <div className="sm-chat-message-attachments">
                             {message.attachments.map(file => file.kind === 'image' && file.previewUrl
@@ -6279,7 +6294,7 @@ export default function App() {
                       </motion.article>
                     );
                   })}
-                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand">StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
+                  {aiChatLoading && aiChatMessages[aiChatMessages.length - 1]?.role === 'assistant' && !aiChatMessages[aiChatMessages.length - 1]?.content?.trim() && <div className="sm-thinking-wrap" role="status" aria-label="StudyMate AI is typing"><small className="sm-ai-message-brand"><StudyMateAiChatbotIcon size="message" />StudyMate AI</small><div className="sm-thinking-indicator"><span className="sm-thinking-dots" aria-hidden="true"><i/><i/><i/></span></div></div>}
                   {aiChatError && <p className="floating-ai-chat-error" role="alert">{aiChatError}</p>}
                 </div>
                 {aiChatAttachments.length > 0 && (

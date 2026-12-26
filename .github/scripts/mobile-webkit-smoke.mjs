@@ -65,35 +65,35 @@ try {
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme with keyboard-resizing viewport metadata');
 
     const pwaBrand = await page.evaluate(async () => {
-      const svgIcon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+      const touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+      const favicon = document.querySelector('link[rel="icon"][type="image/png"]');
       const manifestLink = document.querySelector('link[rel="manifest"]');
       const manifestResponse = manifestLink ? await fetch(manifestLink.href, { cache: 'no-store' }) : null;
       const manifest = manifestResponse?.ok ? await manifestResponse.json() : null;
-      const iconHref = svgIcon?.href || '';
+      const iconHref = touchIcon?.href || '';
       const iconResponse = iconHref ? await fetch(iconHref, { cache: 'no-store' }) : null;
-      const iconText = iconResponse?.ok ? await iconResponse.text() : '';
-      const visibleLogo = Array.from(document.querySelectorAll('.studymate-ai-logo img')).some(image =>
-        image.currentSrc.includes('/brand/studymate-mark-20261226.svg')
-        && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0
-      );
+      const brandImage = document.querySelector('.studymate-ai-logo img');
+      const chatbotImage = document.querySelector('.studymate-ai-chatbot-icon img');
       return {
-        svgIconHref: svgIcon?.getAttribute('href') || '',
-        svgIconLoaded: Boolean(iconResponse?.ok && iconResponse.headers.get('content-type')?.includes('image/svg+xml') && iconText.includes('<svg')),
-        appleTouchOverrideAbsent: !document.querySelector('link[rel="apple-touch-icon"]'),
+        touchIconHref: touchIcon?.getAttribute('href') || '',
+        touchIconLoaded: Boolean(iconResponse?.ok && iconResponse.headers.get('content-type')?.includes('image/png')),
+        faviconHref: favicon?.getAttribute('href') || '',
         manifestDisplay: manifest?.display || '',
-        manifestIcons: Array.isArray(manifest?.icons) ? manifest.icons.map(icon => ({ src: icon.src, purpose: icon.purpose || 'any' })) : [],
-        visibleLogo,
+        manifestIcons: Array.isArray(manifest?.icons) ? manifest.icons.map(icon => ({ src: icon.src, sizes: icon.sizes, type: icon.type })) : [],
+        officialMarkRendered: Boolean(brandImage?.complete && brandImage.naturalWidth > 0 && brandImage.currentSrc.includes('/brand/apple-touch-icon.png')),
+        chatbotMascotRendered: Boolean(chatbotImage?.complete && chatbotImage.naturalWidth > 0 && chatbotImage.currentSrc.includes('/brand/studymate-chatbot-avatar.webp')),
       };
     });
-    if (!pwaBrand.svgIconHref.includes('/brand/studymate-mark-20261226.svg')
-      || !pwaBrand.svgIconLoaded
-      || !pwaBrand.appleTouchOverrideAbsent
+    if (!pwaBrand.touchIconHref.includes('/brand/apple-touch-icon.png')
+      || !pwaBrand.touchIconLoaded
+      || !pwaBrand.faviconHref.includes('/brand/apple-touch-icon.png')
       || pwaBrand.manifestDisplay !== 'standalone'
-      || !pwaBrand.manifestIcons.some(icon => icon.src === '/brand/studymate-mark-20261226.svg' && icon.purpose.includes('maskable'))
-      || !pwaBrand.visibleLogo) {
-      throw new Error(theme + ': official StudyMate SVG brand and Home Screen manifest icon must load: ' + JSON.stringify(pwaBrand));
+      || !pwaBrand.manifestIcons.some(icon => icon.src.includes('/brand/apple-touch-icon.png') && icon.type === 'image/png')
+      || !pwaBrand.officialMarkRendered
+      || !pwaBrand.chatbotMascotRendered) {
+      throw new Error(theme + ': approved StudyMate logo, chatbot mascot and Home Screen icon must all render: ' + JSON.stringify(pwaBrand));
     }
-    console.log('PASS ' + theme + ' StudyMate SVG logo and Home Screen manifest icon load');
+    console.log('PASS ' + theme + ' approved StudyMate logo, separate robot chatbot avatar and Home Screen PNG icon load');
 
     // The physical device uses the installed PWA/standalone display mode.
     // Simulate its html class so the root-level status-bar backdrop is present.
