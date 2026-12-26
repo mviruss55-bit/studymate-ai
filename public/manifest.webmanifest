@@ -10,22 +10,16 @@
   "theme_color": "#F4F9FF",
   "icons": [
     {
-      "src": "/brand/apple-touch-icon.png?v=20261226-fitblend-3",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/brand/studymate-home-icon.svg?v=20261226-fitblend-4",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     },
     {
-      "src": "/brand/pwa-icon-512.png?v=20261226-fitblend-3",
-      "sizes": "512x512",
+      "src": "/brand/apple-touch-icon.png?v=20261226-fitblend-4",
+      "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/brand/pwa-maskable-512.png?v=20261226-fitblend-3",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
