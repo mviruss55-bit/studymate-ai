@@ -183,7 +183,7 @@ function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   return (
     <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
       <img
-        src="/brand/apple-touch-icon.png"
+        src="/brand/studymate-full-logo.webp"
         alt=""
         draggable={false}
         decoding="async"
@@ -4965,7 +4965,6 @@ export default function App() {
       <div className="auth-screen">
         <div className="auth-loading">
           <div className="auth-brandmark"><StudyMateAiLogo size="brand" /></div>
-          <b>StudyMate AI</b>
           <span>Preparing your learning space…</span>
         </div>
       </div>
@@ -4986,13 +4985,7 @@ export default function App() {
       {/* DESKTOP SIDEBAR */}
       <aside className="sidebar">
 
-        <div className="brand">
-          <div className="brandmark"><StudyMateAiLogo size="brand" /></div>
-          <div>
-            <b>StudyMate AI</b>
-            <small>Your AI-Powered Academic Companion</small>
-          </div>
-        </div>
+        <div className="brand"><StudyMateAiLogo size="brand" /></div>
 
         <div className="navlabel">WORKSPACE</div>
 
@@ -5021,7 +5014,7 @@ export default function App() {
 
         <header className="lg-header lg-surface">
           <div className="mobilebrand">
-            <StudyMateAiLogo size="brand" /> StudyMate AI
+            <StudyMateAiLogo size="brand" />
           </div>
 
           <div className="search">
@@ -6050,7 +6043,6 @@ export default function App() {
 
             <footer className="studymate-footer-brand">
               <StudyMateAiLogo size="brand" />
-              <strong>StudyMate AI</strong>
               <span aria-hidden="true">•</span>
               <span>Built for focused learning</span>
             </footer>
