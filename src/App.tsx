@@ -4990,7 +4990,7 @@ export default function App() {
           <div className="brandmark"><StudyMateAiLogo size="brand" /></div>
           <div>
             <b>StudyMate AI</b>
-            <small>Your AI learning companion</small>
+            <small>Your AI-Powered Academic Companion</small>
           </div>
         </div>
 
