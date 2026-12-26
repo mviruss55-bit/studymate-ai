@@ -84,7 +84,7 @@ try {
         visibleLogo,
       };
     });
-    if (!pwaBrand.appleTouchHref.includes('/brand/apple-touch-icon.png')
+    if (!pwaBrand.appleTouchHref.includes('/brand/studymate-app-icon.png')
       || !pwaBrand.appleTouchLoaded
       || !pwaBrand.svgIconLoaded
       || pwaBrand.manifestDisplay !== 'standalone'
