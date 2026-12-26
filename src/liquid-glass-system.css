@@ -1015,8 +1015,8 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   letter-spacing: -.025em !important;
 }
 
-/* Clip the complete brand mark to its circle. Older halo/highlight rules
-   could bleed past the chat-header logo on iOS Safari. */
+/* The official StudyMate mark is a rounded-square app icon, not a circle.
+   Keep the image inside its own mask so it cannot bleed into the chat header. */
 .floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
   position: relative !important;
   flex: 0 0 30px !important;
@@ -1025,8 +1025,8 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   height: 30px !important;
   min-height: 30px !important;
   overflow: hidden !important;
-  border-radius: 50% !important;
-  clip-path: circle(50%) !important;
+  border-radius: 10px !important;
+  clip-path: inset(0 round 10px) !important;
   contain: paint !important;
   isolation: isolate !important;
 }
@@ -1037,16 +1037,14 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb { background: #353F4
   max-width: 30px !important;
   max-height: 30px !important;
   overflow: hidden !important;
-  border-radius: 50% !important;
+  border-radius: 10px !important;
 }
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-logo-highlight {
-  display: none !important;
-}
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-logo-glyph {
-  width: 17px !important;
-  height: 17px !important;
-  max-width: 17px !important;
-  max-height: 17px !important;
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-logo img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: inherit !important;
 }
 
 /* 2) Explicit theme surfaces for the chat portal. It lives under body,
