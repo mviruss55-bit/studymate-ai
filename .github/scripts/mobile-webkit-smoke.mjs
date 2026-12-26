@@ -182,7 +182,10 @@ try {
 
     // The physical device uses the installed PWA/standalone display mode.
     // Simulate its html class so the root-level status-bar backdrop is present.
-    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-standalone');
+      document.documentElement.dataset.appDisplayMode = 'standalone';
+    });
     const standaloneLayers = await page.evaluate(() => {
       const app = document.querySelector('#root > .app');
       const backdrop = getComputedStyle(document.documentElement, '::before');
@@ -267,7 +270,10 @@ try {
     await preferencesMenu.waitFor({ state: 'hidden', timeout: 5000 });
     console.log('PASS preferences controls update device state and Larger text causes no horizontal overflow');
     // Simulate the iOS installed-PWA mode and verify its fixed status-bar backdrop.
-    await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
+    await page.evaluate(() => {
+      document.documentElement.classList.add('studymate-standalone');
+      document.documentElement.dataset.appDisplayMode = 'standalone';
+    });
     const statusEdge = await page.evaluate(() => {
       const style = getComputedStyle(document.documentElement, '::before');
       return {
