@@ -58,7 +58,11 @@ try {
 
     const actualTheme = await page.evaluate(() => document.documentElement.dataset.studymateTheme);
     if (actualTheme !== theme) throw new Error('Expected ' + theme + ' theme, got ' + actualTheme + '.');
-    console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme');
+    const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute('content') || '';
+    if (!viewportMeta.includes('interactive-widget=resizes-content')) {
+      throw new Error(theme + ': installed iPhone app does not request layout-viewport resizing when the keyboard opens: ' + viewportMeta);
+    }
+    console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme with keyboard-resizing viewport metadata');
 
     // The physical device uses the installed PWA/standalone display mode.
     // Simulate its html class so the root-level status-bar backdrop is present.
