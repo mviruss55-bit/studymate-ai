@@ -3,6 +3,7 @@
    when the page is launched from its installed Home Screen icon. */
 
 html.studymate-standalone {
+  --studymate-standalone-shell: ready !important;
   width: 100% !important;
   min-height: 100% !important;
   background: var(--sm-page, #F4F9FF) !important;
