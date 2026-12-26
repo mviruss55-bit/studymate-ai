@@ -17,23 +17,42 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <script>
       (() => {
+        const root = document.documentElement;
+        const displayModeQuery = window.matchMedia?.('(display-mode: standalone)');
+
+        // Detect the installed Home Screen app independently from local storage.
+        // iOS exposes navigator.standalone; other browsers expose display-mode.
+        const updateDisplayMode = () => {
+          const installed = Boolean(displayModeQuery?.matches || navigator.standalone === true);
+          root.classList.toggle('studymate-standalone', installed);
+          root.dataset.appDisplayMode = installed ? 'standalone' : 'browser';
+        };
+
+        updateDisplayMode();
         try {
-          const mode = localStorage.getItem('studymate-theme') === 'dark' ? 'dark' : 'light';
-          const root = document.documentElement;
-          const themeColor = mode === 'dark' ? '#000000' : '#F4F9FF';
-          root.dataset.theme = mode;
-          root.dataset.studymateTheme = mode;
-          root.classList.toggle('dark', mode === 'dark');
-          root.style.backgroundColor = themeColor;
-          root.style.colorScheme = mode;
-          const themeMeta = document.querySelector('meta[name="theme-color"]');
-          if (themeMeta) themeMeta.content = themeColor;
-          const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches
-            || navigator.standalone === true;
-          root.classList.toggle('studymate-standalone', Boolean(isStandalone));
+          displayModeQuery?.addEventListener?.('change', updateDisplayMode);
+          window.addEventListener('pageshow', updateDisplayMode);
         } catch {
-          // Keep the default light appearance if browser storage is unavailable.
+          // Initial mode detection above is sufficient on older iOS releases.
         }
+
+        // Theme storage can be unavailable during the first installed-app launch.
+        // A storage failure must never prevent standalone layout detection.
+        let mode = 'light';
+        try {
+          mode = localStorage.getItem('studymate-theme') === 'dark' ? 'dark' : 'light';
+        } catch {
+          mode = 'light';
+        }
+
+        const themeColor = mode === 'dark' ? '#000000' : '#F4F9FF';
+        root.dataset.theme = mode;
+        root.dataset.studymateTheme = mode;
+        root.classList.toggle('dark', mode === 'dark');
+        root.style.backgroundColor = themeColor;
+        root.style.colorScheme = mode;
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.content = themeColor;
       })();
     </script>
     <meta name="description" content="StudyMate AI brings your courses, assignments, lecture materials and study tools together in one organised learning space." />
