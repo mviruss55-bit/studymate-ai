@@ -14200,15 +14200,21 @@ img[src*="/brand/studymate-mark"] {
    These are deliberate final overrides for the mobile shell.
 ========================================================== */
 
-/* The raster assets already contain their finished glass tile. Never wrap
-   them in a second bordered/coloured tile in the application chrome. */
+/* One consistent icon mask: the supplied files contain finished square artwork.
+   Clip it as a native rounded app glyph so its corners disappear into the
+   surrounding header. Do not add another visible tile or a white backing. */
 .mobilebrand .studymate-ai-logo,
 .brandmark .studymate-ai-logo,
 .auth-brandmark .studymate-ai-logo,
 footer.studymate-footer-brand .studymate-ai-logo {
-  overflow: visible !important;
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -14222,10 +14228,11 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   width: 100% !important;
   height: 100% !important;
   border: 0 !important;
-  border-radius: 0 !important;
-  object-fit: contain !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
   background: transparent !important;
   box-shadow: none !important;
+  filter: drop-shadow(0 2px 5px rgba(34, 111, 181, .13)) !important;
 }
 @media (max-width: 700px) {
   .app .main > .lg-header .mobilebrand {
@@ -14247,15 +14254,26 @@ footer.studymate-footer-brand .studymate-ai-logo img {
     height: 42px !important;
     min-width: 42px !important;
     padding: 0 !important;
+    border-radius: 23% !important;
+    clip-path: inset(0 round 23%) !important;
   }
 }
 
-/* The supplied chatbot mascot is also a complete icon. Keep its actual image
-   intact and remove the extra frame that made it look like a nested tile. */
+/* The supplied chatbot mascot keeps its original artwork and transparency.
+   This mask rounds the silhouette itself, not a decorative tile around it. */
 .studymate-ai-chatbot-icon {
-  overflow: visible !important;
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -14267,24 +14285,24 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   height: 100% !important;
   max-width: none !important;
   border: 0 !important;
-  border-radius: 0 !important;
-  object-fit: contain !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
+  object-position: center !important;
   background: transparent !important;
   box-shadow: none !important;
+  filter: drop-shadow(0 2px 5px rgba(30, 112, 184, .16)) !important;
 }
 .studymate-ai-chatbot-icon--launcher { width: 46px !important; height: 46px !important; }
 .studymate-ai-chatbot-icon--header { width: 40px !important; height: 40px !important; }
 .studymate-ai-chatbot-icon--hero { width: 60px !important; height: 60px !important; }
-.studymate-ai-chatbot-icon--message { width: 25px !important; height: 25px !important; }
 
-/* Keep all three chat header controls visible below the iOS safe area.
-   Earlier generations of the chat stylesheet disagreed about grid/flex and
-   icon visibility; this is the single final header contract. */
+/* Header hierarchy: minimise/back on the left; clear action immediately
+   before the StudyMate identity; mascot + wordmark anchored to the top-right. */
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
   position: relative !important;
   z-index: 30 !important;
   display: grid !important;
-  grid-template-columns: 40px minmax(0, 1fr) 40px !important;
+  grid-template-columns: 40px 38px minmax(0, 1fr) !important;
   align-items: center !important;
   justify-content: stretch !important;
   flex: 0 0 auto !important;
@@ -14328,23 +14346,29 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   grid-column: 1 !important;
   justify-self: start !important;
 }
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
   grid-column: 2 !important;
+  justify-self: end !important;
+  margin-right: 4px !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
+  grid-column: 3 !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: center !important;
-  justify-self: stretch !important;
-  width: 100% !important;
+  justify-content: flex-end !important;
+  justify-self: end !important;
+  width: max-content !important;
   min-width: 0 !important;
   max-width: 100% !important;
   margin: 0 !important;
   opacity: 1 !important;
   visibility: visible !important;
+  text-align: right !important;
 }
 .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
   display: inline-flex !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-end !important;
   gap: 8px !important;
   width: auto !important;
   max-width: 100% !important;
@@ -14373,13 +14397,19 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   min-height: 40px !important;
   margin: 0 !important;
   padding: 0 !important;
-  overflow: visible !important;
+  overflow: hidden !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
   background: transparent !important;
   box-shadow: none !important;
-  clip-path: none !important;
-  contain: none !important;
+  contain: paint !important;
+}
+.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo .studymate-ai-chatbot-icon {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
 }
 .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
   display: inline-block !important;
@@ -14393,10 +14423,6 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
 }
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
-  grid-column: 3 !important;
-  justify-self: end !important;
-}
 html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
   color: #F4F7FC !important;
   background: rgba(7, 9, 13, .98) !important;
@@ -14407,16 +14433,13 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-
   color: #F4F7FC !important;
 }
 
-/* Assistant identity is a real brand line, not a tiny 17px icon hidden
-   beside a 10px caption. The source mascot is shown at its natural ratio. */
+/* Reply bubbles display the sender name only; the mascot is reserved for
+   the header, launcher and welcome hero to keep every message uncluttered. */
 .floating-ai-chat.sm-chat-sheet .sm-ai-message-brand,
 .floating-ai-chat.sm-chat-sheet .sm-thinking-wrap .sm-ai-message-brand {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
-  min-height: 27px !important;
-  margin: 0 0 8px !important;
+  display: block !important;
+  min-height: 0 !important;
+  margin: 0 0 7px !important;
   padding: 0 !important;
   color: #637F9F !important;
   font-size: 12px !important;
