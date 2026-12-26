@@ -208,6 +208,71 @@ try {
     console.log('PASS ' + theme + ' standalone status-bar edge follows the theme');
 
     await assertNoHorizontalOverflow(page, theme + ' Home viewport has no horizontal overflow');
+    const mobileBrandSurface = await page.locator('.mobilebrand .studymate-ai-logo').evaluate(el => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        width: rect.width,
+        height: rect.height,
+        borderWidth: style.borderTopWidth,
+        background: style.backgroundColor,
+        shadow: style.boxShadow,
+      };
+    });
+    if (mobileBrandSurface.width < 38 || mobileBrandSurface.height < 38
+      || mobileBrandSurface.borderWidth !== '0px'
+      || mobileBrandSurface.background !== 'rgba(0, 0, 0, 0)'
+      || mobileBrandSurface.shadow !== 'none') {
+      throw new Error(theme + ': approved header logo must blend directly into the header without a second tile: ' + JSON.stringify(mobileBrandSurface));
+    }
+    console.log('PASS ' + theme + ' mobile brand mark has no secondary tile');
+
+    const coursePickerLayout = await page.evaluate(() => {
+      const fixture = document.createElement('div');
+      fixture.className = 'manager-auth-backdrop course-selection-backdrop';
+      fixture.innerHTML = `
+        <section class="manager-auth-card course-selection-card">
+          <span class="manager-auth-kicker">PERSONALISE YOUR STUDY SPACE</span>
+          <div class="manager-auth-icon">✦</div>
+          <h2>Choose your courses for this academic year</h2>
+          <p class="course-selection-description">Select the four courses you are studying. We will remember your choices on this device.</p>
+          <div class="course-selection-progress"><span>YOUR COURSES</span><strong>2 <i>/ 4 selected</i></strong></div>
+          <div class="course-selection-list">
+            <label class="course-selection-option"><input type="checkbox"><span class="course-selection-option-copy"><strong>Academic Writing Skills and Professional Communication</strong><small>ENG101-BBM40,BHRM25</small></span><span class="course-selection-check"></span></label>
+            <label class="course-selection-option"><input type="checkbox"><span class="course-selection-option-copy"><strong>Human Resource Development and Organisational Behaviour</strong><small>HRM101-BHRM25</small></span><span class="course-selection-check"></span></label>
+          </div>
+        </section>`;
+      document.body.appendChild(fixture);
+      const card = fixture.querySelector('.course-selection-card');
+      const heading = card.querySelector('h2');
+      const description = card.querySelector('.course-selection-description');
+      const options = [...card.querySelectorAll('.course-selection-option')];
+      const bounds = el => {
+        const r = el.getBoundingClientRect();
+        return { left:r.left, right:r.right, width:r.width, scrollWidth:el.scrollWidth, clientWidth:el.clientWidth };
+      };
+      const result = {
+        viewport: document.documentElement.clientWidth,
+        documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+        card: bounds(card),
+        heading: bounds(heading),
+        description: bounds(description),
+        options: options.map(bounds),
+      };
+      fixture.remove();
+      return result;
+    });
+    const withinViewport = box => box.left >= -1 && box.right <= coursePickerLayout.viewport + 1;
+    if (!withinViewport(coursePickerLayout.card)
+      || coursePickerLayout.card.width > 460 + 1
+      || coursePickerLayout.heading.scrollWidth > coursePickerLayout.heading.clientWidth + 1
+      || coursePickerLayout.description.scrollWidth > coursePickerLayout.description.clientWidth + 1
+      || coursePickerLayout.options.some(option => !withinViewport(option)
+        || option.scrollWidth > option.clientWidth + 1)
+      || coursePickerLayout.documentWidth > coursePickerLayout.viewport + 2) {
+      throw new Error(theme + ': first-run course picker must fit the iPhone viewport and wrap long labels: ' + JSON.stringify(coursePickerLayout));
+    }
+    console.log('PASS ' + theme + ' course picker fits the iPhone viewport without clipped titles');
 
     // Regression-test the exact iPhone layouts reported by the student.
     // These fixture nodes use the production class names and loaded stylesheets.
