@@ -64,6 +64,36 @@ try {
     }
     console.log('PASS iPhone-sized WebKit renders ' + theme + ' theme with keyboard-resizing viewport metadata');
 
+    const pwaBrand = await page.evaluate(async () => {
+      const touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+      const svgIcon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
+      const manifestLink = document.querySelector('link[rel="manifest"]');
+      const manifestResponse = manifestLink ? await fetch(manifestLink.href, { cache: 'no-store' }) : null;
+      const manifest = manifestResponse?.ok ? await manifestResponse.json() : null;
+      const appleIconResponse = touchIcon ? await fetch(touchIcon.href, { cache: 'no-store' }) : null;
+      const visibleLogo = Array.from(document.querySelectorAll('.studymate-ai-logo img')).some(image =>
+        image.complete && image.naturalWidth > 0 && image.naturalHeight > 0
+      );
+      return {
+        appleTouchHref: touchIcon?.getAttribute('href') || '',
+        appleTouchLoaded: Boolean(appleIconResponse?.ok && appleIconResponse.headers.get('content-type')?.includes('image/png')),
+        svgIconHref: svgIcon?.getAttribute('href') || '',
+        svgIconLoaded: Boolean(svgIcon?.getAttribute('href')),
+        manifestDisplay: manifest?.display || '',
+        manifestIcons: Array.isArray(manifest?.icons) ? manifest.icons.map(icon => ({ src: icon.src, purpose: icon.purpose || 'any' })) : [],
+        visibleLogo,
+      };
+    });
+    if (!pwaBrand.appleTouchHref.includes('/brand/apple-touch-icon.png')
+      || !pwaBrand.appleTouchLoaded
+      || !pwaBrand.svgIconLoaded
+      || pwaBrand.manifestDisplay !== 'standalone'
+      || !pwaBrand.manifestIcons.some(icon => icon.src === '/brand/studymate-mark.svg' && icon.purpose.includes('maskable'))
+      || !pwaBrand.visibleLogo) {
+      throw new Error(theme + ': official StudyMate brand and install icons must load on the mobile app: ' + JSON.stringify(pwaBrand));
+    }
+    console.log('PASS ' + theme + ' StudyMate logo, Apple touch icon and standalone PWA icons load');
+
     // The physical device uses the installed PWA/standalone display mode.
     // Simulate its html class so the root-level status-bar backdrop is present.
     await page.evaluate(() => document.documentElement.classList.add('studymate-standalone'));
