@@ -9,6 +9,7 @@ import './responsive-fit.css';
 import './ios27-liquid-glass.css';
 import './ios27-chrome-reminders.css';
 import './ios27-preferences.css';
+import './chat-identity.css';
 
 const isOAuthConsent = window.location.pathname.replace(/\/+$/, '') === '/oauth/consent';
 
