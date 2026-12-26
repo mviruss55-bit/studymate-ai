@@ -98,7 +98,7 @@ try {
       header: box(header),
       viewport: { width:innerWidth, height:innerHeight },
       documentWidth: Math.max(root.scrollWidth, document.body.scrollWidth),
-      pwaStylesheetLoaded: [...document.styleSheets].some(sheet => sheet.href?.includes('/src/ios-standalone-shell.css')),
+      pwaStylesheetLoaded: Boolean(document.querySelector('style[data-vite-dev-id="/src/ios-standalone-shell.css"]')) || [...document.styleSheets].some(sheet => sheet.href?.includes('ios-standalone-shell.css')),
     };
   });
   if (!standaloneBoot.standalone || standaloneBoot.displayMode !== 'standalone'
