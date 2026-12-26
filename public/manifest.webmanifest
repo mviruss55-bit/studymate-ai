@@ -10,10 +10,10 @@
   "theme_color": "#F4F9FF",
   "icons": [
     {
-      "src": "/brand/studymate-mark-20261226.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/brand/apple-touch-icon.png?v=20261226",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
