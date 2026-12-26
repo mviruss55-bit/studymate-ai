@@ -6033,8 +6033,11 @@ export default function App() {
             )}
 
 
-            <footer>
-              StudyMate AI <span>•</span> Built for focused learning
+            <footer className="studymate-footer-brand">
+              <StudyMateAiLogo size="brand" />
+              <strong>StudyMate AI</strong>
+              <span aria-hidden="true">•</span>
+              <span>Built for focused learning</span>
             </footer>
 
           </motion.div>
