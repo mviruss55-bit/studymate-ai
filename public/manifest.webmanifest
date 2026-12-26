@@ -1,11 +1,31 @@
 {
   "id": "/",
-  "name": "StudyMate AI",
-  "short_name": "StudyMate",
-  "description": "Your courses, deadlines, lecturer materials and study tools in one learning space.",
+  "name": "StudyMate AI — Your AI-Powered Academic Companion",
+  "short_name": "StudyMate AI",
+  "description": "Your AI-powered academic companion for courses, assignments, lecture materials and study tools.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F2F4F8",
-  "theme_color": "#F2F4F8"
+  "background_color": "#F4F9FF",
+  "theme_color": "#EAF5FF",
+  "icons": [
+    {
+      "src": "/brand/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/studymate-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/studymate-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }

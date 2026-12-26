@@ -182,8 +182,12 @@ type StudyMateAiLogoSize = 'brand' | 'header' | 'launcher' | 'hero';
 function StudyMateAiLogo({ size = 'header' }: { size?: StudyMateAiLogoSize }) {
   return (
     <span className={`studymate-ai-logo studymate-ai-logo--${size}`} aria-hidden="true">
-      <span className="studymate-ai-logo-highlight" />
-      <Sparkles className="studymate-ai-logo-glyph" strokeWidth={1.75} />
+      <img
+        src="/brand/apple-touch-icon.png"
+        alt=""
+        draggable={false}
+        decoding="async"
+      />
     </span>
   );
 }
@@ -962,7 +966,7 @@ export function setStudyMateTheme(mode: 'light' | 'dark') {
   document.body.dataset.theme = mode;
   document.body.dataset.studymateTheme = mode;
   // Keep the iPhone/iPad browser chrome and status-bar area in sync with the selected theme.
-  const themeColor = mode === 'dark' ? '#000000' : '#F2F4F8';
+  const themeColor = mode === 'dark' ? '#000000' : '#F4F9FF';
   root.style.backgroundColor = themeColor;
   document.body.style.backgroundColor = themeColor;
   const appRoot = document.getElementById('root');
@@ -4971,7 +4975,7 @@ export default function App() {
           <div className="brandmark"><StudyMateAiLogo size="brand" /></div>
           <div>
             <b>StudyMate AI</b>
-            <small>Your learning space</small>
+            <small>Your AI learning companion</small>
           </div>
         </div>
 
@@ -6029,8 +6033,11 @@ export default function App() {
             )}
 
 
-            <footer>
-              StudyMate AI <span>•</span> Built for focused learning
+            <footer className="studymate-footer-brand">
+              <StudyMateAiLogo size="brand" />
+              <strong>StudyMate AI</strong>
+              <span aria-hidden="true">•</span>
+              <span>Built for focused learning</span>
             </footer>
 
           </motion.div>

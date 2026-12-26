@@ -13356,83 +13356,62 @@ html[data-studymate-theme="dark"] ::-webkit-scrollbar-thumb {
 
 
 /* ==========================================================
-   STUDYMATE AI — ONE FUTURISTIC LIQUID-GLASS BRAND MARK
+   STUDYMATE AI — OFFICIAL BRAND SYSTEM
+   One raster mark, one shape language, consistent at every size.
 ========================================================== */
 .studymate-ai-logo {
-  --sm-logo-blue: #377FC3;
   position: relative;
   isolation: isolate;
-  display: inline-grid;
+  display: inline-flex;
   place-items: center;
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.88);
-  border-radius: 50%;
-  color: var(--sm-logo-blue);
-  background:
-    radial-gradient(circle at 28% 20%,rgba(255,255,255,.98) 0 8%,rgba(255,255,255,.30) 18%,transparent 38%),
-    radial-gradient(circle at 76% 84%,rgba(68,151,218,.22),transparent 46%),
-    linear-gradient(145deg,#F9FDFF 0%,#D9EEFF 42%,#A7D3F4 72%,#75B3E6 100%);
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 11px;
+  background: #EAF6FF;
   box-shadow:
-    inset 2px 2px 5px rgba(255,255,255,.95),
-    inset -3px -4px 8px rgba(56,116,170,.20),
-    0 4px 12px rgba(37,96,154,.16);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
-  backdrop-filter: blur(12px) saturate(170%);
+    inset 0 1px 1px rgba(255,255,255,.95),
+    0 3px 10px rgba(32,105,170,.16);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
 }
-.studymate-ai-logo-highlight {
-  position: absolute;
-  z-index: -1;
-  top: 5%;
-  left: 12%;
-  width: 54%;
-  height: 28%;
-  border-radius: 50%;
-  background: linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));
-  filter: blur(2px);
-  transform: rotate(-24deg);
-  pointer-events: none;
-}
-.studymate-ai-logo-glyph {
+.studymate-ai-logo img {
   display: block;
-  width: 54%;
-  height: 54%;
-  color: #347DBB;
-  filter: drop-shadow(0 1px 1px rgba(255,255,255,.58));
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  border-radius: inherit;
+  user-select: none;
+  -webkit-user-drag: none;
 }
-.studymate-ai-logo--brand { width: 34px; height: 34px; }
-.studymate-ai-logo--header { width: 32px; height: 32px; }
-.studymate-ai-logo--launcher { width: 34px; height: 34px; }
-.studymate-ai-logo--hero { width: 48px; height: 48px; }
+.studymate-ai-logo--brand { width: 36px; height: 36px; border-radius: 12px; }
+.studymate-ai-logo--header { width: 34px; height: 34px; border-radius: 11px; }
+.studymate-ai-logo--launcher { width: 38px; height: 38px; border-radius: 13px; }
+.studymate-ai-logo--hero { width: 52px; height: 52px; border-radius: 17px; }
 .dark .studymate-ai-logo,
 html[data-studymate-theme="dark"] .studymate-ai-logo {
-  --sm-logo-blue: #1E5F98;
-  border-color: rgba(228,242,255,.88);
-  background:
-    radial-gradient(circle at 28% 20%,rgba(255,255,255,1) 0 9%,rgba(255,255,255,.38) 19%,transparent 39%),
-    radial-gradient(circle at 75% 82%,rgba(65,142,207,.28),transparent 48%),
-    linear-gradient(145deg,#F8FCFF 0%,#D6EEFF 42%,#A0D1F4 72%,#6FADE0 100%);
+  border-color: rgba(207,230,250,.54);
   box-shadow:
-    inset 2px 2px 5px rgba(255,255,255,.98),
-    inset -3px -4px 8px rgba(44,103,157,.22),
-    0 4px 14px rgba(0,0,0,.32),0 0 16px rgba(82,158,226,.15);
+    inset 0 1px 1px rgba(255,255,255,.82),
+    0 4px 14px rgba(0,0,0,.30),
+    0 0 18px rgba(74,158,228,.18);
 }
-.dark .studymate-ai-logo-glyph,
-html[data-studymate-theme="dark"] .studymate-ai-logo-glyph { color: #286FA8; }
 
-/* Replace the old graduation-cap app mark with the single StudyMate AI identity. */
-.brandmark {
+/* Keep the same logo dimensions in sidebar, mobile header and auth surfaces. */
+.brandmark,
+.auth-brandmark {
+  display: grid;
+  place-items: center;
   background: transparent !important;
   box-shadow: none !important;
 }
 .mobilebrand {
+  display: inline-flex;
+  align-items: center;
   gap: 9px !important;
-}
-.auth-brandmark {
-  background: transparent !important;
-  box-shadow: none !important;
 }
 .sm-ai-launcher-core {
   display: grid !important;
@@ -13444,20 +13423,20 @@ html[data-studymate-theme="dark"] .studymate-ai-logo-glyph { color: #286FA8; }
   transform: none !important;
 }
 .sm-ai-launcher-core::after { display: none !important; }
-.sm-ai-launcher-core .studymate-ai-logo { width: 34px; height: 34px; }
+.sm-ai-launcher-core .studymate-ai-logo { width: 38px; height: 38px; }
 .sm-ai-header-logo {
   display: grid !important;
   place-items: center !important;
-  flex: 0 0 34px !important;
-  width: 34px !important;
-  height: 34px !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
   padding: 0 !important;
   overflow: visible !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
 }
-.sm-ai-header-logo .studymate-ai-logo { width: 32px; height: 32px; }
+.sm-ai-header-logo .studymate-ai-logo { width: 34px; height: 34px; }
 .sm-ai-hero-orb .sm-ai-3d-orb {
   display: grid !important;
   place-items: center !important;
@@ -13466,7 +13445,7 @@ html[data-studymate-theme="dark"] .studymate-ai-logo-glyph { color: #286FA8; }
   box-shadow: none !important;
   animation: none !important;
 }
-.sm-ai-hero-orb .studymate-ai-logo { width: 48px; height: 48px; }
+.sm-ai-hero-orb .studymate-ai-logo { width: 52px; height: 52px; }
 
 /* Center the chat identity precisely. The right-hand clear action stays aligned. */
 .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
@@ -13996,3 +13975,159 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
     gap: 5px !important;
   }
 }
+
+
+/* ==========================================================
+   DEEP POLISH — ACCESSIBILITY, DENSITY AND GLASS CONTROLS
+   These rules apply the appearance preferences already stored
+   by the workspace, with stable behaviour in Light and Dark.
+========================================================== */
+:root {
+  --sm-brand: #1684DB;
+  --sm-brand-strong: #0866C6;
+  --sm-brand-soft: rgba(34,137,218,.12);
+  --sm-focus-ring: rgba(35,132,220,.48);
+  --sm-card-radius: 22px;
+  --sm-control-radius: 14px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html[data-studymate-theme="dark"] {
+  --sm-focus-ring: rgba(135,190,255,.68);
+}
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus-visible {
+  outline: 3px solid var(--sm-focus-ring) !important;
+  outline-offset: 3px !important;
+}
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]):focus:not(:focus-visible) {
+  outline: none;
+}
+button, input, select, textarea {
+  font-family: inherit;
+}
+button, [role="button"], a {
+  touch-action: manipulation;
+}
+img {
+  max-width: 100%;
+}
+@media (hover:hover) and (pointer:fine) {
+  .primary-button:not(:disabled):hover,
+  .secondary-button:not(:disabled):hover,
+  .primary:not(:disabled):hover,
+  .secondary:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  .iconbtn:not(:disabled):hover,
+  .lg-icon-btn:not(:disabled):hover {
+    border-color: rgba(83,148,215,.34);
+    color: var(--sm-brand-strong);
+  }
+}
+html[data-studymate-motion="reduced"],
+html[data-studymate-motion="reduced"] * ,
+html[data-studymate-motion="reduced"] *::before,
+html[data-studymate-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+}
+html[data-studymate-motion="reduced"] *,
+html[data-studymate-motion="reduced"] *::before,
+html[data-studymate-motion="reduced"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  transition-delay: 0ms !important;
+}
+html[data-studymate-transparency="reduced"] .lg-surface,
+html[data-studymate-transparency="reduced"] .sidebar,
+html[data-studymate-transparency="reduced"] .lg-header,
+html[data-studymate-transparency="reduced"] .mobile-nav,
+html[data-studymate-transparency="reduced"] .floating-ai-chat,
+html[data-studymate-transparency="reduced"] .authcard,
+html[data-studymate-transparency="reduced"] .tile,
+html[data-studymate-transparency="reduced"] .preferences-menu,
+html[data-studymate-transparency="reduced"] .modal,
+html[data-studymate-transparency="reduced"] .assignment-modal {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(250,252,255,.97) !important;
+  border-color: rgba(119,145,180,.22) !important;
+}
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .lg-surface,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .sidebar,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .lg-header,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .mobile-nav,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .floating-ai-chat,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .authcard,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .tile,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .preferences-menu,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .modal,
+html[data-studymate-theme="dark"][data-studymate-transparency="reduced"] .assignment-modal {
+  background-color: rgba(10,12,16,.98) !important;
+  border-color: rgba(255,255,255,.13) !important;
+}
+html[data-studymate-density="compact"] .content {
+  padding-top: clamp(18px,2.2vw,28px);
+  padding-bottom: clamp(28px,3vw,42px);
+}
+html[data-studymate-density="compact"] .tile,
+html[data-studymate-density="compact"] .authcard {
+  padding: clamp(13px,1.6vw,18px);
+  border-radius: 18px;
+}
+html[data-studymate-density="compact"] .gridcards,
+html[data-studymate-density="compact"] .sectiongrid {
+  gap: 10px;
+}
+html[data-studymate-density="compact"] .navitem {
+  min-height: 40px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+html[data-studymate-density="compact"] .content .sub {
+  margin-bottom: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 700px) {
+  .brandmark .studymate-ai-logo,
+  .mobilebrand .studymate-ai-logo { flex: 0 0 auto; }
+  .mobilebrand { min-height: 40px; font-size: 14px !important; }
+  .mobilebrand .studymate-ai-logo { width: 34px; height: 34px; }
+  .content { min-width: 0; }
+}
+
+
+/* Branded workspace signature */
+footer.studymate-footer-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 48px;
+  color: #8C99AB;
+  font-size: 11px;
+  line-height: 1.4;
+}
+footer.studymate-footer-brand .studymate-ai-logo {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+}
+footer.studymate-footer-brand strong {
+  color: #526A89;
+  font: 750 11px Manrope,sans-serif;
+  letter-spacing: -.01em;
+}
+footer.studymate-footer-brand > span { padding: 0 1px; }
+html[data-studymate-theme="dark"] footer.studymate-footer-brand { color: #8291A6; }
+html[data-studymate-theme="dark"] footer.studymate-footer-brand strong { color: #CAD8EA; }
