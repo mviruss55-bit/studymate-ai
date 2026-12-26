@@ -13939,8 +13939,9 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
 }
 
 
-/* Final iOS keyboard contract: anchor the composer to the live chat viewport.
-   A flex margin is not reliable when WKWebView changes its viewport mid-focus. */
+/* Final iOS keyboard contract: the visual/layout viewport already ends above
+   the native keyboard and its assistant row. Anchor the composer just above
+   that viewport edge; never subtract the native accessory height a second time. */
 @media (max-width: 700px) {
   html.studymate-keyboard-open .floating-ai-chat.sm-chat-sheet {
     position: fixed !important;
@@ -13960,7 +13961,7 @@ html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message
     z-index: 20 !important;
     left: 10px !important;
     right: 10px !important;
-    bottom: calc(var(--studymate-keyboard-accessory-height, 48px) + 6px) !important;
+    bottom: 6px !important;
     display: flex !important;
     flex: none !important;
     width: auto !important;
