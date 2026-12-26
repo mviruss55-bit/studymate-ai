@@ -7,25 +7,13 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#F4F9FF",
-  "theme_color": "#EAF5FF",
+  "theme_color": "#F4F9FF",
   "icons": [
     {
-      "src": "/brand/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/studymate-mark.svg",
+      "src": "/brand/studymate-mark-20261226.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/studymate-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
