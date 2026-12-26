@@ -10,7 +10,13 @@
   "theme_color": "#EAF5FF",
   "icons": [
     {
-      "src": "/brand/apple-touch-icon.png",
+      "src": "/brand/studymate-app-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/studymate-app-icon.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
