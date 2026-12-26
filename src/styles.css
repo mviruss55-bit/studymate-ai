@@ -14200,15 +14200,20 @@ img[src*="/brand/studymate-mark"] {
    These are deliberate final overrides for the mobile shell.
 ========================================================== */
 
-/* The raster assets already contain their finished glass tile. Never wrap
-   them in a second bordered/coloured tile in the application chrome. */
+/* Shared rounded-square treatment for the supplied complete artwork.
+   Transparent corners reveal the actual header canvas; no extra tile is added. */
 .mobilebrand .studymate-ai-logo,
 .brandmark .studymate-ai-logo,
 .auth-brandmark .studymate-ai-logo,
 footer.studymate-footer-brand .studymate-ai-logo {
-  overflow: visible !important;
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -14222,10 +14227,11 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   width: 100% !important;
   height: 100% !important;
   border: 0 !important;
-  border-radius: 0 !important;
-  object-fit: contain !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
   background: transparent !important;
   box-shadow: none !important;
+  filter: drop-shadow(0 2px 5px rgba(34, 111, 181, .13)) !important;
 }
 @media (max-width: 700px) {
   .app .main > .lg-header .mobilebrand {
@@ -14247,15 +14253,23 @@ footer.studymate-footer-brand .studymate-ai-logo img {
     height: 42px !important;
     min-width: 42px !important;
     padding: 0 !important;
+    border-radius: 23% !important;
+    clip-path: inset(0 round 23%) !important;
   }
 }
-
-/* The supplied chatbot mascot is also a complete icon. Keep its actual image
-   intact and remove the extra frame that made it look like a nested tile. */
 .studymate-ai-chatbot-icon {
-  overflow: visible !important;
+  position: relative !important;
+  isolation: isolate !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 23% !important;
+  clip-path: inset(0 round 23%) !important;
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -14267,176 +14281,16 @@ footer.studymate-footer-brand .studymate-ai-logo img {
   height: 100% !important;
   max-width: none !important;
   border: 0 !important;
-  border-radius: 0 !important;
-  object-fit: contain !important;
+  border-radius: inherit !important;
+  object-fit: cover !important;
+  object-position: center !important;
   background: transparent !important;
   box-shadow: none !important;
+  filter: drop-shadow(0 2px 5px rgba(30, 112, 184, .16)) !important;
 }
 .studymate-ai-chatbot-icon--launcher { width: 46px !important; height: 46px !important; }
 .studymate-ai-chatbot-icon--header { width: 40px !important; height: 40px !important; }
 .studymate-ai-chatbot-icon--hero { width: 60px !important; height: 60px !important; }
-.studymate-ai-chatbot-icon--message { width: 25px !important; height: 25px !important; }
-
-/* Keep all three chat header controls visible below the iOS safe area.
-   Earlier generations of the chat stylesheet disagreed about grid/flex and
-   icon visibility; this is the single final header contract. */
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
-  position: relative !important;
-  z-index: 30 !important;
-  display: grid !important;
-  grid-template-columns: 40px minmax(0, 1fr) 40px !important;
-  align-items: center !important;
-  justify-content: stretch !important;
-  flex: 0 0 auto !important;
-  flex-shrink: 0 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  min-height: calc(68px + env(safe-area-inset-top, 0px)) !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding:
-    calc(env(safe-area-inset-top, 0px) + 5px)
-    max(12px, env(safe-area-inset-right, 0px))
-    7px
-    max(12px, env(safe-area-inset-left, 0px)) !important;
-  box-sizing: border-box !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  overflow: visible !important;
-  background: rgba(248, 250, 254, .98) !important;
-  border: 0 !important;
-  border-bottom: 1px solid rgba(95, 120, 157, .15) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 3px 14px rgba(28, 47, 76, .045) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-}
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat,
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
-  display: grid !important;
-  place-items: center !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-minimize-chat {
-  grid-column: 1 !important;
-  justify-self: start !important;
-}
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-identity {
-  grid-column: 2 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  justify-self: stretch !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  margin: 0 !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-brand {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  width: auto !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: visible !important;
-  color: #24364D !important;
-  font-size: 15px !important;
-  line-height: 1.15 !important;
-  font-weight: 760 !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  white-space: nowrap !important;
-}
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-logo {
-  display: grid !important;
-  place-items: center !important;
-  flex: 0 0 40px !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  height: 40px !important;
-  min-height: 40px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  overflow: visible !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  clip-path: none !important;
-  contain: none !important;
-}
-.floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
-  display: inline-block !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-  color: #24364D !important;
-  font-size: 15px !important;
-  line-height: 1.15 !important;
-  font-weight: 760 !important;
-  letter-spacing: -.02em !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-.floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header > .sm-ai-clear-chat {
-  grid-column: 3 !important;
-  justify-self: end !important;
-}
-html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet > .floating-ai-chat-header {
-  color: #F4F7FC !important;
-  background: rgba(7, 9, 13, .98) !important;
-  border-bottom-color: rgba(225, 235, 249, .12) !important;
-}
-html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-brand,
-html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-header-title {
-  color: #F4F7FC !important;
-}
-
-/* Assistant identity is a real brand line, not a tiny 17px icon hidden
-   beside a 10px caption. The source mascot is shown at its natural ratio. */
-.floating-ai-chat.sm-chat-sheet .sm-ai-message-brand,
-.floating-ai-chat.sm-chat-sheet .sm-thinking-wrap .sm-ai-message-brand {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 8px !important;
-  min-height: 27px !important;
-  margin: 0 0 8px !important;
-  padding: 0 !important;
-  color: #637F9F !important;
-  font-size: 12px !important;
-  line-height: 1.2 !important;
-  font-weight: 760 !important;
-  letter-spacing: .015em !important;
-  opacity: 1 !important;
-}
-html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-ai-message-brand,
-html[data-studymate-theme="dark"] .floating-ai-chat.sm-chat-sheet .sm-thinking-wrap .sm-ai-message-brand {
-  color: #B6C9E0 !important;
-}
-.floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages {
-  min-width: 0 !important;
-  width: 100% !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  overscroll-behavior-y: contain !important;
-  -webkit-overflow-scrolling: touch !important;
-}
 
 /* Course selection: size the dialog against the physical viewport, not the
    intrinsic width of its longest heading or a nested grid track. */

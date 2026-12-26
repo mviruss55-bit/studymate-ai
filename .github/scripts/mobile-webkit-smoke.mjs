@@ -217,12 +217,18 @@ try {
         borderWidth: style.borderTopWidth,
         background: style.backgroundColor,
         shadow: style.boxShadow,
+        cornerRadius: Number.parseFloat(style.borderTopLeftRadius),
+        overflow: style.overflow,
+        clipPath: style.clipPath,
       };
     });
     if (mobileBrandSurface.width < 38 || mobileBrandSurface.height < 38
       || mobileBrandSurface.borderWidth !== '0px'
       || mobileBrandSurface.background !== 'rgba(0, 0, 0, 0)'
-      || mobileBrandSurface.shadow !== 'none') {
+      || mobileBrandSurface.shadow !== 'none'
+      || mobileBrandSurface.cornerRadius < 7
+      || mobileBrandSurface.overflow !== 'hidden'
+      || !mobileBrandSurface.clipPath.includes('round')) {
       throw new Error(theme + ': approved header logo must blend directly into the header without a second tile: ' + JSON.stringify(mobileBrandSurface));
     }
     console.log('PASS ' + theme + ' mobile brand mark has no secondary tile');
@@ -494,7 +500,10 @@ try {
       const s = getComputedStyle(el);
       const panel = el.parentElement.getBoundingClientRect();
       const title = el.querySelector('.sm-ai-header-title')?.getBoundingClientRect();
-      const logo = el.querySelector('.sm-ai-header-logo')?.getBoundingClientRect();
+      const logoElement = el.querySelector('.sm-ai-header-logo');
+      const logo = logoElement?.getBoundingClientRect();
+      const logoStyle = logoElement ? getComputedStyle(logoElement) : null;
+      const brand = el.querySelector('.sm-ai-header-brand')?.getBoundingClientRect();
       const min = el.querySelector('.sm-ai-minimize-chat')?.getBoundingClientRect();
       const clr = el.querySelector('.sm-ai-clear-chat')?.getBoundingClientRect();
       return {
@@ -505,6 +514,10 @@ try {
         visibility: s.visibility, opacity: Number.parseFloat(s.opacity),
         title: title ? { x: title.x, y: title.y, width: title.width, height: title.height } : null,
         logo: logo ? { x: logo.x, y: logo.y, width: logo.width, height: logo.height } : null,
+        brand: brand ? { x: brand.x, y: brand.y, width: brand.width, height: brand.height } : null,
+        logoOverflow: logoStyle?.overflow || '',
+        logoRadius: logoStyle?.borderTopLeftRadius || '',
+        logoClip: logoStyle?.clipPath || '',
         minimize: min ? { x: min.x, y: min.y, width: min.width, height: min.height } : null,
         clear: clr ? { x: clr.x, y: clr.y, width: clr.width, height: clr.height } : null,
       };
@@ -521,9 +534,16 @@ try {
       || headerGeometry.visibility !== 'visible' || headerGeometry.opacity < .95
       || titleText !== 'StudyMate AI'
       || !insideHeader(headerGeometry.title, 60, 14)
-      || !insideHeader(headerGeometry.logo, 26, 26)
+      || !insideHeader(headerGeometry.logo, 36, 36)
+      || !insideHeader(headerGeometry.brand, 100, 26)
       || !insideHeader(headerGeometry.minimize, 32, 32)
-      || !insideHeader(headerGeometry.clear, 32, 32)) {
+      || !insideHeader(headerGeometry.clear, 32, 32)
+      || headerGeometry.brand.x < headerGeometry.left + headerGeometry.width * 0.52
+      || headerGeometry.brand.x + headerGeometry.brand.width < headerGeometry.right - 26
+      || headerGeometry.clear.x + headerGeometry.clear.width > headerGeometry.brand.x - 2
+      || headerGeometry.logoOverflow !== 'hidden'
+      || !headerGeometry.logoClip.includes('round')
+      || !headerGeometry.logoRadius) {
 
       throw new Error(theme + ': StudyMate AI chat top row is missing, clipped or outside the visible sheet: ' + JSON.stringify(headerGeometry));
     }
@@ -531,7 +551,35 @@ try {
       || !(await minimize.isVisible()) || !(await clear.isVisible())) {
       throw new Error(theme + ': AI chat brand or top controls are not visible.');
     }
-    console.log('PASS ' + theme + ' AI chat top bar, logo, title and controls remain visible above the transcript');
+    console.log('PASS ' + theme + ' chat top-right mascot/name, rounded corners and controls remain visible');
+
+    const assistantIdentity = await page.evaluate(() => {
+      const pane = document.querySelector('.floating-ai-chat.sm-chat-sheet .floating-ai-chat-messages');
+      if (!pane) throw new Error('AI transcript pane is missing.');
+      const article = document.createElement('article');
+      article.className = 'floating-ai-chat-message assistant sm-msg sm-msg--ai';
+      const label = document.createElement('small');
+      label.className = 'sm-ai-message-brand';
+      label.textContent = 'StudyMate AI';
+      const message = document.createElement('div');
+      message.className = 'chat-markdown';
+      message.textContent = 'This is a sample assistant response.';
+      article.append(label, message);
+      pane.appendChild(article);
+      const result = {
+        text: label.textContent.trim(),
+        iconCount: label.querySelectorAll('img, svg, .studymate-ai-chatbot-icon').length,
+        display: getComputedStyle(label).display,
+        fontSize: Number.parseFloat(getComputedStyle(label).fontSize),
+      };
+      article.remove();
+      return result;
+    });
+    if (assistantIdentity.text !== 'StudyMate AI' || assistantIdentity.iconCount !== 0
+      || assistantIdentity.display !== 'block' || assistantIdentity.fontSize < 11) {
+      throw new Error(theme + ': assistant reply bubble must show the StudyMate AI name only: ' + JSON.stringify(assistantIdentity));
+    }
+    console.log('PASS ' + theme + ' assistant reply bubble uses name-only sender identity');
 
     // Exercise the actual iOS focus path. Keep screen.height at the full
     // device height while WebKit shrinks the layout and visual viewports.
